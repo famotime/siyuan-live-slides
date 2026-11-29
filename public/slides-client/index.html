@@ -292,6 +292,24 @@
       --slide-text-secondary: #6e6e73 !important;
       --slide-accent: #0071e3 !important;
     }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-swiss,
+    .slide-viewport[data-theme="light"].slides-theme-swiss {
+      --slide-text: #111110 !important;
+      --slide-text-secondary: #57534e !important;
+      --slide-accent: #e3221b !important;
+    }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-aurora,
+    .slide-viewport[data-theme="light"].slides-theme-aurora {
+      --slide-text: #101736 !important;
+      --slide-text-secondary: #4c5878 !important;
+      --slide-accent: #0891b2 !important;
+    }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-luxury,
+    .slide-viewport[data-theme="light"].slides-theme-luxury {
+      --slide-text: #1c1917 !important;
+      --slide-text-secondary: #6b6455 !important;
+      --slide-accent: #a1811f !important;
+    }
     /* 单页为 dark 时高特异性覆盖，即使外层是 light 也强制生效 */
     [data-theme="light"] .slide-viewport[data-theme="dark"],
     .slide-viewport[data-theme="dark"] {
@@ -314,6 +332,24 @@
       --slide-text: #ffffff !important;
       --slide-text-secondary: #86868b !important;
       --slide-accent: #2997ff !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-swiss,
+    .slide-viewport[data-theme="dark"].slides-theme-swiss {
+      --slide-text: #f5f4f0 !important;
+      --slide-text-secondary: #a8a29e !important;
+      --slide-accent: #ef4444 !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-aurora,
+    .slide-viewport[data-theme="dark"].slides-theme-aurora {
+      --slide-text: #eaf2ff !important;
+      --slide-text-secondary: #9ba8d0 !important;
+      --slide-accent: #22d3ee !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-luxury,
+    .slide-viewport[data-theme="dark"].slides-theme-luxury {
+      --slide-text: #f5efe0 !important;
+      --slide-text-secondary: #a99f8c !important;
+      --slide-accent: #c9a227 !important;
     }
     .slides-theme-tech .layout-cover h1,
     .slides-theme-tech .layout-cover .slide-block h1 {
@@ -652,6 +688,206 @@
       padding: 18px 24px !important;
       font-size: 1.15rem !important;
       color: var(--slide-text) !important;
+    }
+
+
+    /* ===== 瑞士国际主义主题 (swiss)：纸白 + 墨黑 + 瑞士红，大字黑体平面化排版（P1-3 借鉴 01-swiss） ===== */
+    .slides-theme-swiss,
+    [data-slides-theme="swiss"] {
+      --slide-font: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
+      --slide-accent: #e3221b;
+      --slide-accent-secondary: #b91c1c;
+      letter-spacing: -0.02em;
+    }
+    [data-theme="light"][data-slides-theme="swiss"],
+    [data-theme="light"] .slides-theme-swiss {
+      --slide-bg: #f2f1ec;
+      --slide-text: #111110;
+      --slide-text-secondary: #57534e;
+      --slide-code-bg: #e9e7e0;
+      --slide-code-border: rgba(227, 34, 27, 0.18);
+      --slide-accent: #e3221b;
+      --slide-accent-secondary: #b91c1c;
+      --slide-card-bg: rgba(255, 255, 255, 0.72);
+      --slide-card-border: rgba(17, 17, 16, 0.14);
+      --slide-card-shadow: 0 2px 10px rgba(17, 17, 16, 0.06);
+    }
+    [data-theme="dark"][data-slides-theme="swiss"],
+    [data-theme="dark"] .slides-theme-swiss {
+      --slide-bg: #151412;
+      --slide-text: #f5f4f0;
+      --slide-text-secondary: #a8a29e;
+      --slide-code-bg: #201f1c;
+      --slide-code-border: rgba(239, 68, 68, 0.3);
+      --slide-accent: #ef4444;
+      --slide-accent-secondary: #f87171;
+      --slide-card-bg: rgba(32, 31, 28, 0.8);
+      --slide-card-border: rgba(239, 68, 68, 0.24);
+      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    .slides-theme-swiss,
+    .slides-theme-swiss .slide-content-wrapper {
+      font-family: var(--slide-font) !important;
+    }
+    .slides-theme-swiss h1,
+    .slides-theme-swiss h2,
+    .slides-theme-swiss h3,
+    .slides-theme-swiss h4,
+    .slides-theme-swiss h5,
+    .slides-theme-swiss h6 {
+      letter-spacing: -0.03em;
+      font-weight: 800;
+    }
+    .slides-theme-swiss .layout-cover h1 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text) !important;
+      font-size: 4.2rem !important;
+      font-weight: 900 !important;
+      letter-spacing: -0.04em !important;
+      line-height: 1.08 !important;
+    }
+    .slides-theme-swiss .layout-cover h1::before {
+      content: "";
+      display: block;
+      width: 42px;
+      height: 12px;
+      background: var(--slide-accent);
+      margin-bottom: 18px;
+    }
+    .slides-theme-swiss .layout-cover h2 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text-secondary) !important;
+      font-weight: 700 !important;
+    }
+
+    /* ===== 极光暗色玻璃主题 (aurora)：深蓝紫底 + 青色 accent + 高对比文字（P1-3 借鉴 03-aurora） ===== */
+    .slides-theme-aurora,
+    [data-slides-theme="aurora"] {
+      --slide-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --slide-accent: #22d3ee;
+      --slide-accent-secondary: #818cf8;
+    }
+    [data-theme="light"][data-slides-theme="aurora"],
+    [data-theme="light"] .slides-theme-aurora {
+      --slide-bg: #f4f7ff;
+      --slide-text: #101736;
+      --slide-text-secondary: #4c5878;
+      --slide-code-bg: #e8edff;
+      --slide-code-border: rgba(8, 145, 178, 0.22);
+      --slide-accent: #0891b2;
+      --slide-accent-secondary: #6366f1;
+      --slide-card-bg: rgba(255, 255, 255, 0.85);
+      --slide-card-border: rgba(99, 102, 241, 0.28);
+      --slide-card-shadow: 0 4px 14px rgba(16, 23, 54, 0.08);
+    }
+    [data-theme="dark"][data-slides-theme="aurora"],
+    [data-theme="dark"] .slides-theme-aurora {
+      --slide-bg: #0b1026;
+      --slide-text: #eaf2ff;
+      --slide-text-secondary: #9ba8d0;
+      --slide-code-bg: #131a3a;
+      --slide-code-border: rgba(34, 211, 238, 0.25);
+      --slide-accent: #22d3ee;
+      --slide-accent-secondary: #818cf8;
+      --slide-card-bg: rgba(19, 26, 58, 0.66);
+      --slide-card-border: rgba(34, 211, 238, 0.22);
+      --slide-card-shadow: 0 6px 20px rgba(3, 7, 18, 0.5);
+    }
+    .slides-theme-aurora,
+    .slides-theme-aurora .slide-content-wrapper {
+      font-family: var(--slide-font) !important;
+    }
+    .slides-theme-aurora .layout-cover h1 {
+      font-size: 4rem !important;
+      font-weight: 800 !important;
+      letter-spacing: -0.02em !important;
+      line-height: 1.12 !important;
+      background: linear-gradient(120deg, var(--slide-accent), var(--slide-accent-secondary)) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    .slides-theme-aurora blockquote {
+      border: 1px solid var(--slide-card-border) !important;
+      border-left: 3px solid var(--slide-accent) !important;
+      background: var(--slide-card-bg) !important;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-radius: 12px !important;
+    }
+
+    /* ===== 黑金奢华主题 (luxury)：近黑底 + 金色 accent + 衬线字体（P1-3 借鉴 05-luxury） ===== */
+    .slides-theme-luxury,
+    [data-slides-theme="luxury"] {
+      --slide-font: "PT Serif", "Charter", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+      --slide-accent: #c9a227;
+      --slide-accent-secondary: #e3c766;
+      letter-spacing: 0.02em;
+    }
+    [data-theme="light"][data-slides-theme="luxury"],
+    [data-theme="light"] .slides-theme-luxury {
+      --slide-bg: #faf7ef;
+      --slide-text: #1c1917;
+      --slide-text-secondary: #6b6455;
+      --slide-code-bg: #f1ebdc;
+      --slide-code-border: rgba(161, 129, 31, 0.24);
+      --slide-accent: #a1811f;
+      --slide-accent-secondary: #8a6d14;
+      --slide-card-bg: rgba(255, 252, 244, 0.8);
+      --slide-card-border: rgba(161, 129, 31, 0.3);
+      --slide-card-shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
+    }
+    [data-theme="dark"][data-slides-theme="luxury"],
+    [data-theme="dark"] .slides-theme-luxury {
+      --slide-bg: #0e0d0b;
+      --slide-text: #f5efe0;
+      --slide-text-secondary: #a99f8c;
+      --slide-code-bg: #1a1815;
+      --slide-code-border: rgba(201, 162, 39, 0.28);
+      --slide-accent: #c9a227;
+      --slide-accent-secondary: #e3c766;
+      --slide-card-bg: rgba(26, 24, 21, 0.8);
+      --slide-card-border: rgba(201, 162, 39, 0.26);
+      --slide-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .slides-theme-luxury,
+    .slides-theme-luxury .slide-content-wrapper {
+      font-family: var(--slide-font) !important;
+    }
+    .slides-theme-luxury h1,
+    .slides-theme-luxury h2,
+    .slides-theme-luxury h3,
+    .slides-theme-luxury h4,
+    .slides-theme-luxury h5,
+    .slides-theme-luxury h6 {
+      font-family: var(--slide-font) !important;
+      letter-spacing: 0.03em;
+      font-weight: 700;
+    }
+    .slides-theme-luxury .layout-cover h1 {
+      font-size: 4rem !important;
+      font-weight: 800 !important;
+      line-height: 1.15 !important;
+      background: linear-gradient(120deg, var(--slide-accent), var(--slide-accent-secondary)) !important;
+      -webkit-background-clip: text !important;
+      -webkit-text-fill-color: transparent !important;
+    }
+    .slides-theme-luxury .layout-cover h2 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text-secondary) !important;
+    }
+    .slides-theme-luxury .layout-cover h2::before {
+      content: "";
+      display: block;
+      width: 64px;
+      height: 1.5px;
+      background: linear-gradient(90deg, var(--slide-accent), transparent);
+      margin: 6px 0 14px;
     }
 
     /* 复杂背景防穿透文字保护 (Text Scrim & Backdrop Protection) */

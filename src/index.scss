@@ -1041,6 +1041,67 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
       background: #cbd5e1;
     }
   }
+
+  &.theme-preview--swiss {
+    background: #f2f1ec;
+
+    .spm-theme-card-title {
+      font-family: "Helvetica Neue", Arial, "PingFang SC", sans-serif;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      color: #111110;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 74%;
+      height: 3px;
+      background: #e3221b;
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 56%;
+      background: rgba(17, 17, 16, 0.35);
+    }
+  }
+
+  &.theme-preview--aurora {
+    background: #0b1026;
+
+    .spm-theme-card-title {
+      font-weight: 800;
+      color: #eaf2ff;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 78%;
+      background: linear-gradient(90deg, #22d3ee, #818cf8);
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 58%;
+      background: rgba(155, 168, 208, 0.5);
+    }
+  }
+
+  &.theme-preview--luxury {
+    background: #0e0d0b;
+
+    .spm-theme-card-title {
+      font-family: "PT Serif", Georgia, "Songti SC", serif;
+      font-weight: 700;
+      color: #c9a227;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 78%;
+      background: linear-gradient(90deg, #c9a227, #e3c766);
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 58%;
+      background: rgba(169, 159, 140, 0.45);
+    }
+  }
 }
 
 .spm-theme-card-label {

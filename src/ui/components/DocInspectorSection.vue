@@ -612,6 +612,21 @@ const themeOptions = [
     label: '优雅 seriph',
     desc: '典雅学术衬线风：书卷学术质感、衬线字体典雅庄重，适合学术论文、人文讲座与深度阅读',
   },
+  {
+    value: 'swiss',
+    label: '瑞士 swiss',
+    desc: '瑞士国际主义风：纸白底色、墨黑巨字与瑞士红点缀，平面化网格排版，适合观点宣言与设计感演示',
+  },
+  {
+    value: 'aurora',
+    label: '极光 aurora',
+    desc: '极光暗色玻璃风：深蓝紫底、青色高光与玻璃质感卡片，适合科技产品与数据可视化',
+  },
+  {
+    value: 'luxury',
+    label: '黑金 luxury',
+    desc: '黑金奢华风：近黑底色、金色衬线与典雅饰线，适合品牌发布、年度盛典与高端汇报',
+  },
 ]
 
 function onToggleWebServe(enabled: boolean) {
