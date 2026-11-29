@@ -590,6 +590,25 @@ export function getSlideRenderingSection(): string {
 
           tlContainer.appendChild(track);
           container.appendChild(tlContainer);
+        } else if (slide.frontmatter?.layout === "chapter") {
+          // 章节过渡页：超大章节序号 + 饰线 + 标题，序号显式指定优先，否则由编译器推导
+          const chapterNo = slide.frontmatter?.chapterNo;
+          const chapterBlocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right");
+          const chapterFirstH = chapterBlocks.find(isHeadingBlock);
+          if (chapterNo) {
+            const noEl = document.createElement("div");
+            noEl.className = "slides-chapter-no";
+            noEl.textContent = String(chapterNo).padStart(2, "0");
+            container.appendChild(noEl);
+            const ruleEl = document.createElement("div");
+            ruleEl.className = "slides-chapter-rule";
+            container.appendChild(ruleEl);
+          }
+          if (chapterFirstH) container.appendChild(renderBlock(chapterFirstH, "slides-page-first-heading-block"));
+          for (const block of chapterBlocks) {
+            if (block === chapterFirstH) continue;
+            container.appendChild(renderBlock(block, ""));
+          }
         } else {
           const isCover = slide.frontmatter?.layout === "cover";
           const validBlocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right");
@@ -613,6 +632,8 @@ export function getSlideRenderingSection(): string {
           }
           container.appendChild(bodyWrap);
         }
+
+        applySlideStagger(container, slide, data.config);
 
         updateMaskVisual();
         if (currentMaskConfig && maskLayerEl) {
@@ -658,6 +679,35 @@ export function getSlideRenderingSection(): string {
           setTimeout(doSync, 60);
           setTimeout(doSync, 200);
         }
+        // 页面级交错入场（stagger）：按 DOM 顺序为入场动效块写入递增 --stagger-i，
+        // 延迟在 CSS 层合成为 calc(--motion-delay + i * --stagger-step)；显式设置 --motion-delay 的块跳过自动交错。
+        // 页面未配置 stagger 时回退文档级 config.stagger；两者均无则不启用。
+        function applySlideStagger(rootEl, slideData, globalConfig) {
+          if (!rootEl) return;
+          const pageStagger = slideData && slideData.frontmatter ? slideData.frontmatter.stagger : undefined;
+          const rawStagger = pageStagger !== undefined && pageStagger !== null ? pageStagger : (globalConfig ? globalConfig.stagger : undefined);
+          if (rawStagger === undefined || rawStagger === null || rawStagger === "") return;
+          if (rawStagger === "false" || rawStagger === false || rawStagger === "off" || rawStagger === "none") return;
+          let stepMs = 100;
+          if (rawStagger !== "auto" && rawStagger !== "true" && rawStagger !== true) {
+            const n = parseFloat(String(rawStagger));
+            if (!isFinite(n) || n <= 0) return;
+            stepMs = Math.min(2000, Math.round(n));
+          }
+          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"]');
+          let idx = 0;
+          motionNodes.forEach((node) => {
+            if (node.classList.contains("v-click-hidden")) return;
+            // 显式延迟优先：已内联设置 --motion-delay 的块不参与自动交错编号
+            if (node.style && node.style.getPropertyValue("--motion-delay")) return;
+            node.style.setProperty("--stagger-i", String(idx));
+            idx++;
+          });
+          if (idx > 0) {
+            rootEl.style.setProperty("--stagger-step", stepMs + "ms");
+          }
+        }
+
         syncAutoplayVideos();
 
         function runSlideAnimations(container) {
@@ -715,7 +765,7 @@ export function getSlideRenderingSection(): string {
             }
           });
         }
-        runSlideAnimations(stage);
+        runSlideAnimations(container);
       }
 
       // Lightbox 控制逻辑

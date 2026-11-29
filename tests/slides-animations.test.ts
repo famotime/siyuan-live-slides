@@ -145,7 +145,15 @@ describe("Slides Animations (微动效与强调体系)", () => {
     it("运行时包含 runSlideAnimations 调度器并在进入页面时自动执行", () => {
       expect(script).toContain("function runSlideAnimations(container)")
       expect(script).toContain('container.querySelectorAll("[data-slides-anim]")')
-      expect(script).toContain("runSlideAnimations(stage);")
+      // 以 renderSlide 作用域内真实存在的 container 容器调用（修复历史遗留的未定义 stage 引用）
+      expect(script).toContain("runSlideAnimations(container);")
+    })
+
+    it("运行时包含页面级交错入场（stagger）应用器并在页面渲染时执行", () => {
+      expect(script).toContain("function applySlideStagger(rootEl, slideData, globalConfig)")
+      expect(script).toContain("applySlideStagger(container, slide, data.config);")
+      expect(script).toContain('--stagger-i')
+      expect(script).toContain('--stagger-step')
     })
 
     it("CountUp 分支使用 easeOutExpo 曲线与生产选择器链（含 strong 回退）", () => {
