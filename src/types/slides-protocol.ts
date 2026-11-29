@@ -31,6 +31,7 @@ export const ATTR_PAGE_CHAPTER_NO = "custom-slides-chapter-no"
 export const ATTR_PAGE_VERSUS_LABEL = "custom-slides-versus-label"
 export const ATTR_PAGE_BG_MOTION = "custom-slides-bg-motion"
 export const ATTR_PAGE_BG_KENBURNS = "custom-slides-bg-kenburns"
+export const ATTR_PAGE_PARALLAX = "custom-slides-parallax"
 export const ATTR_PAGE_MASK = "custom-slides-mask"
 export const ATTR_PAGE_MASK_RATIO = "custom-slides-mask-ratio"
 export const ATTR_PAGE_MASK_STYLE = "custom-slides-mask-style"
@@ -125,6 +126,24 @@ export function resolveBgKenburns(raw?: string | null): "in" | "out" | null {
 }
 
 /**
+ * 解析页面级 3D 鼠标视差强度（P2-1，IAL：custom-slides-parallax）
+ * - "on" / "true" / true → 默认强度 1（角度系数 ±1.5°）
+ * - 数字 1~10 → 自定义强度放大系数（越界钳制到 [1, 10]）
+ * - "off" / "none" / "false" / 0 / 非法值 → null（禁用视差）
+ */
+export function resolveParallaxIntensity(raw?: string | number | boolean | null): number | null {
+  if (raw === undefined || raw === null) return null
+  if (raw === true) return 1
+  if (raw === false) return null
+  const v = String(raw).trim().toLowerCase()
+  if (v === "on" || v === "true" || v === "") return 1
+  if (v === "false" || v === "off" || v === "none") return null
+  const n = parseFloat(v)
+  if (!Number.isFinite(n) || n <= 0) return null
+  return Math.max(1, Math.min(10, Math.round(n)))
+}
+
+/**
  * 判断指定版式是否属于多栏版式体系（统一 cols-header 或历史兼容 two-cols / two-cols-header / three-cols-header）
  */
 export function isColsHeaderLayout(layout?: string): boolean {
@@ -176,6 +195,8 @@ export interface ISlidePageFrontmatter {
   bgMotion?: string
   /** 页面级背景图 Ken Burns 慢推拉："in"（缓慢放大）| "out"（缓慢缩小）；仅背景为图片时生效 */
   bgKenburns?: string
+  /** 页面级 3D 鼠标视差强度："on"（默认 ±1.5°）或 1~10 放大系数；未设置时禁用 */
+  parallax?: string
   mask?: "down" | "right" | "clockwise" | "counter-clockwise" | "cw" | "ccw" | string
   maskRatio?: string
   maskStyle?: "solid" | "blur" | string

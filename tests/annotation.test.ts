@@ -178,8 +178,8 @@ describe("沙箱批注运行时与 UI 接线", () => {
     expect(html).toContain('"annotationEnabled":true')
   })
 
-  it("standalone 分节清单条件包含批注分节（默认 10 节）", () => {
-    expect(getStandaloneClientRuntimeSectionList()).toHaveLength(10)
+  it("standalone 分节清单条件包含批注分节（默认 11 节，P2-1 起含视差分节）", () => {
+    expect(getStandaloneClientRuntimeSectionList()).toHaveLength(11)
     expect(getStandaloneClientRuntimeScript()).toContain("slides-laser")
   })
 })

@@ -426,6 +426,61 @@
       </div>
     </div>
 
+    <!-- 3D 鼠标视差（P2-1）：指针位置驱动整页微旋转，触屏设备与 reduced-motion 自动禁用 -->
+    <div v-if="isParallaxEnabled" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="鼠标指针位置驱动当前页整体 3D 微旋转（rAF 节流 + lerp 平滑）；转场期间自动暂停，触屏设备与系统减弱动态效果时自动禁用"
+          >
+            <SlidesIcon name="motion" />
+            <span>3D 鼠标视差</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !pageParallax }"
+          @click="$emit('update:pageParallax', '')"
+        >
+          关闭
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageParallax === 'on' || pageParallax === '1' }"
+          @click="$emit('update:pageParallax', 'on')"
+        >
+          开启
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageParallax === '3' }"
+          @click="$emit('update:pageParallax', '3')"
+        >
+          中
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageParallax === '6' }"
+          @click="$emit('update:pageParallax', '6')"
+        >
+          强
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageParallax === '10' }"
+          @click="$emit('update:pageParallax', '10')"
+        >
+          最强
+        </button>
+      </div>
+      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+        「开启」为默认视角系数（±1.5°），中/强/最强逐档放大；翻页后自动归零复位
+      </div>
+    </div>
+
     <!-- 页面动态蒙版 (Dynamic Mask) -->
     <div class="spm-card-control">
       <div class="spm-control-header">
@@ -719,6 +774,7 @@ const props = defineProps<{
   pageStagger?: string
   pageBgMotion?: string
   pageBgKenburns?: string
+  pageParallax?: string
   pageSpacing?: string
   pageImage?: string
   pageNotes?: string
@@ -742,6 +798,7 @@ const emit = defineEmits<{
   (e: 'update:pageStagger', val: string): void
   (e: 'update:pageBgMotion', val: string): void
   (e: 'update:pageBgKenburns', val: string): void
+  (e: 'update:pageParallax', val: string): void
   (e: 'update:pageSpacing', val: string): void
   (e: 'update:pageImage', val: string): void
   (e: 'update:pageLayoutRatio', val: string): void
@@ -763,6 +820,9 @@ const emit = defineEmits<{
 
 // P1-2 动态背景分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
 const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))
+
+// P2-1 3D 鼠标视差分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
+const isParallaxEnabled = computed(() => isFeatureEnabled('parallax'))
 
 // 蒙版领域逻辑抽离：时钟/线性形态判定与比例升降级联动由 usePageMaskControls 提供
 const {

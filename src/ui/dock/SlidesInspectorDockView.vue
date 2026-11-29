@@ -77,6 +77,7 @@
         :page-stagger="pageStagger"
         :page-bg-motion="pageBgMotion"
         :page-bg-kenburns="pageBgKenburns"
+        :page-parallax="pageParallax"
         :page-spacing="pageSpacing"
         :page-image="pageImage"
         :page-notes="currentSlideNotes"
@@ -97,6 +98,7 @@
         @update:page-stagger="onStaggerChange"
         @update:page-bg-motion="onBgMotionChange"
         @update:page-bg-kenburns="onBgKenburnsChange"
+        @update:page-parallax="onParallaxChange"
         @update:page-spacing="onPageSpacingChange"
         @update:page-image="onImageChange"
         @add-note-block="onAddNoteBlock"
@@ -233,6 +235,7 @@ import {
   ATTR_PAGE_MOTION_STAGGER,
   ATTR_PAGE_BG_MOTION,
   ATTR_PAGE_BG_KENBURNS,
+  ATTR_PAGE_PARALLAX,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -381,6 +384,7 @@ const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITIO
 const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
 const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
 const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')
+const pageParallax = computed(() => activeBlockAttrs.value[ATTR_PAGE_PARALLAX] || '')
 const pageBackground = ref('')
 const pageImage = ref('')
 const pageSpacing = computed(() => activeBlockAttrs.value[ATTR_PAGE_SPACING] || 'inherit')
@@ -742,6 +746,11 @@ function onBgMotionChange(val: string) {
 
 function onBgKenburnsChange(val: string) {
   savePageAttr(ATTR_PAGE_BG_KENBURNS, val)
+}
+
+// P2-1 3D 鼠标视差变更：空值移除属性（关闭），"on" 或强度档位写入页面级属性
+function onParallaxChange(val: string) {
+  savePageAttr(ATTR_PAGE_PARALLAX, val)
 }
 
 function onImageChange(val: string) {

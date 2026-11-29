@@ -4,6 +4,7 @@
  * 运行时按功能分节维护（standalone-runtime-sections/），此处仅负责按序拼装。
  * 输出与分节拆分前字节级一致，由 tests/standalone-runtime-sections.test.ts 快照基线保障。
  * P1-4 放映批注分节受构建期 annotation 开关控制：关闭时整节不拼装（键位与 canvas 不注册）。
+ * P2-1 3D 视差分节受构建期 parallax 开关控制：关闭时整节不拼装（renderSlide 钩子 typeof 守卫降级）。
  */
 import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { getCoreStateSection } from "./standalone-runtime-sections/core-state"
@@ -12,12 +13,13 @@ import { getNavigationHelpersSection } from "./standalone-runtime-sections/navig
 import { getBlockRenderingSection } from "./standalone-runtime-sections/block-rendering"
 import { getSlideRenderingSection } from "./standalone-runtime-sections/slide-rendering"
 import { getAnnotationSection } from "./standalone-runtime-sections/annotation"
+import { getParallaxSection } from "./standalone-runtime-sections/parallax"
 import { getLightboxSection } from "./standalone-runtime-sections/lightbox"
 import { getJumpBadgeSection } from "./standalone-runtime-sections/jump-badge"
 import { getOverviewLayerSection } from "./standalone-runtime-sections/overview-layer"
 import { getKeyboardScrollInitSection } from "./standalone-runtime-sections/keyboard-scroll-init"
 
-/** 运行时分节清单（annotation 分节受构建期开关条件拼装），供拼装与测试共用 */
+/** 运行时分节清单（annotation / parallax 分节受构建期开关条件拼装），供拼装与测试共用 */
 export function getStandaloneClientRuntimeSectionList(): string[] {
   return [
     getCoreStateSection(),
@@ -26,6 +28,7 @@ export function getStandaloneClientRuntimeSectionList(): string[] {
     getBlockRenderingSection(),
     getSlideRenderingSection(),
     ...(isFeatureEnabled("annotation") ? [getAnnotationSection()] : []),
+    ...(isFeatureEnabled("parallax") ? [getParallaxSection()] : []),
     getLightboxSection(),
     getJumpBadgeSection(),
     getOverviewLayerSection(),

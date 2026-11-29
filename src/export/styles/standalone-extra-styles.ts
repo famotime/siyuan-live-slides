@@ -790,6 +790,24 @@ export function getStandaloneExtraStyles(): string {
       }
     }
 
+    /* ===== 页面 3D 鼠标视差（P2-1）：viewport 提供透视景深，内容容器由运行时 rAF+lerp 合成
+       scale(zoom)+rotateX/rotateY 内联 transform；转场期间（entering 动画）暂停写入避免撕裂 ===== */
+    .slides-parallax-stage {
+      perspective: 1200px;
+    }
+    .slides-parallax {
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    /* reduced-motion：运行时 JS 已跳过挂类与监听（主降级通道）；此处仅复位性能提示，
+       不做 transform:none 强制覆盖——避免误杀同页 zoom 内联缩放（与 P1 转场兜底同口径） */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-parallax {
+        will-change: auto !important;
+        transform-style: flat !important;
+      }
+    }
+
     /* ===== 页面转场（P1-1 幽灵节点方案，词表与沙箱 .transition-* 一致） ===== */
     /* 幽灵节点：旧页静态快照，绝对定位覆盖视口；z-index 位于蒙版层(50)之上、总览(900)/跳页角标(1000)/灯箱(999999)之下 */
     .slides-transition-ghost {

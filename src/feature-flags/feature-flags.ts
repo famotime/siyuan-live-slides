@@ -64,7 +64,8 @@ export type FeatureKey =
   | 'speakerNotesBlocks'
   | 'motionStagger'
   | 'bgMotion'
-  | 'annotation';
+  | 'annotation'
+  | 'parallax';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -146,6 +147,8 @@ export interface FeatureFlagConfig {
   bgMotion: boolean;
   /** 放映批注工具（激光笔/画笔/idle）总开关（P1-4） */
   annotation: boolean;
+  /** 页面级 3D 鼠标视差总开关（P2-1） */
+  parallax: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -165,6 +168,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   motionStagger: true,
   bgMotion: true,
   annotation: true,
+  parallax: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

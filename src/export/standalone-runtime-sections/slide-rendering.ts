@@ -120,8 +120,9 @@ export function getSlideRenderingSection(): string {
         // 新内容挂 entering 类播放入场动画；首屏（容器为空）无旧内容可克隆，直接渲染不启用转场
         const trName = resolveTransitionName(slide, direction);
         const isBackward = direction === "backward";
-        // 旧页若处于 zoom 缩放态（内联 transform），transform 类转场同样会覆盖幽灵节点缩放，降级为 fade
-        const hasZoomTransform = !!(container.style.transform && container.style.transform !== "none");
+        // 旧页若处于 zoom 缩放态（内联 scale transform），transform 类转场同样会覆盖幽灵节点缩放，降级为 fade；
+        // 按 scale( 前缀判定而非任意 transform——P2-1 视差页的 rotateX/rotateY 微旋转不应误触发降级
+        const hasZoomTransform = /scale\\(/.test(container.style.transform || "");
         if (trName && hasZoomTransform && SLIDES_TRANSFORM_TRANSITIONS.indexOf(trName) !== -1) trName = "fade";
         if (trName && container.childElementCount > 0 && viewport) {
           const ghost = container.cloneNode(true);
@@ -159,6 +160,12 @@ export function getSlideRenderingSection(): string {
           container.style.width = "100%";
           container.style.height = "100%";
           container.style.transform = "none";
+        }
+
+        // P2-1 页面 3D 鼠标视差：解析强度并挂类，视差页 transform 由视差运行时合成（zoom 前缀 + 微旋转）
+        // （typeof 守卫——parallax 分节受构建期开关控制，关闭时不拼装，此处安全降级）
+        if (typeof setupStandaloneParallax === "function") {
+          setupStandaloneParallax(slide, z);
         }
 
         function isLightColor(colorStr) {

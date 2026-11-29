@@ -42,6 +42,7 @@ import {
   ATTR_PAGE_VERSUS_LABEL,
   ATTR_PAGE_BG_MOTION,
   ATTR_PAGE_BG_KENBURNS,
+  ATTR_PAGE_PARALLAX,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -216,6 +217,11 @@ export function parsePageAttrs(
     frontmatter.bgKenburns = attrs[ATTR_PAGE_BG_KENBURNS].trim()
   }
 
+  // 页面级 3D 鼠标视差强度（"on" 或 1~10 数字，parallax 开关关闭时不进模型）
+  if (attrs[ATTR_PAGE_PARALLAX] && isFeatureEnabled("parallax")) {
+    frontmatter.parallax = attrs[ATTR_PAGE_PARALLAX].trim()
+  }
+
   if (attrs[ATTR_PAGE_MASK]) {
     frontmatter.mask = attrs[ATTR_PAGE_MASK].trim()
   }
@@ -254,6 +260,7 @@ export function parsePageAttrs(
         ATTR_PAGE_VERSUS_LABEL,
         ATTR_PAGE_BG_MOTION,
         ATTR_PAGE_BG_KENBURNS,
+        ATTR_PAGE_PARALLAX,
         ATTR_PAGE_MASK,
         ATTR_PAGE_MASK_RATIO,
         ATTR_PAGE_MASK_STYLE,
