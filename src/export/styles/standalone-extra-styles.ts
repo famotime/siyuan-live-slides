@@ -327,11 +327,66 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       transition: opacity 0.35s ease, filter 0.35s ease, background 0.35s ease;
     }
 
+    /* ===== 跑马灯（P2-4 marquee，借鉴 lanshu 04-brutalism marq）：内容双份拼接 + translateX(0→-50%)
+       线性无限循环；::after 复制文本（含等宽尾距保证 -50% 无缝衔接），仅单行文本块由运行时挂类生效 ===== */
+    .slides-anim-marquee {
+      overflow: hidden;
+    }
+    .slides-marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      padding-right: 3em;
+      will-change: transform;
+      animation: slidesMarqueeScroll var(--anim-duration, 8s) linear infinite;
+    }
+    .slides-marquee-track::after {
+      content: attr(data-marquee-text);
+      padding-right: 3em;
+    }
+    @keyframes slidesMarqueeScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ===== 翻牌滚轮（P2-4 odo，借鉴 lanshu 15-kinetic odo strip）：目标文本逐字符竖向滚轮，
+       数字位经 strip translateY 步进至目标字符，非数字字符（汉字/符号）直接淡入（开放问题决议）；
+       DOM 结构化改造与步进编排由双端运行时 odo 分支驱动 ===== */
+    .slides-odo-display {
+      display: inline-flex;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .slides-odo-char {
+      display: inline-block;
+      height: 1.25em;
+      line-height: 1.25;
+      overflow: hidden;
+      white-space: pre;
+    }
+    .slides-odo-char.slides-odo-fadein {
+      animation: slidesMotionFadeIn 0.4s ease both;
+    }
+    .slides-odo-strip {
+      display: inline-flex;
+      flex-direction: column;
+      transition: transform var(--odo-step-ms, 160ms) cubic-bezier(0.3, 0.1, 0.3, 1);
+      will-change: transform;
+    }
+    .slides-odo-item {
+      display: block;
+      height: 1.25em;
+      line-height: 1.25;
+    }
+
     .v-click-hidden.slides-anim-pulse,
     .v-click-hidden.slides-anim-float,
-    .v-click-hidden.slides-anim-shimmer {
+    .v-click-hidden.slides-anim-shimmer,
+    .v-click-hidden.slides-anim-marquee {
       animation: none !important;
       opacity: 0 !important;
+    }
+    .v-click-hidden.slides-anim-marquee .slides-marquee-track {
+      animation: none !important;
     }
 
     /* 新增入场预设（blur-in / wipe 四向）在 v-click 隐藏态下禁用动画 */
@@ -341,6 +396,17 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
     .v-click-hidden.slides-motion-wipe-left,
     .v-click-hidden.slides-motion-wipe-right {
       animation: none !important;
+    }
+
+    /* P2-4 循环/长时动画 reduced-motion 静态化降级：跑马灯静止呈现原文、odo 直出终态 */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-marquee-track {
+        animation: none !important;
+        transform: none !important;
+      }
+      .slides-odo-strip {
+        transition: none !important;
+      }
     }
 
     /* 页面级交错入场（stagger）：容器承载步长，运行时按序为入场块写入 --stagger-i */

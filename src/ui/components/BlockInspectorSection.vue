@@ -425,19 +425,32 @@
             </div>
           </div>
 
-          <!-- 持续时长微调 (紧凑 3 选项) -->
+          <!-- 持续时长微调 (紧凑 3 选项)；P2-4 跑马灯为无缝循环滚动，特化更长周期档位 -->
           <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; opacity: 0.8;">循环时长</span>
+            <span style="font-size: 11px; opacity: 0.8;">{{ currentAnimType === 'marquee' ? '循环周期' : '循环时长' }}</span>
             <div class="spm-quick-chips" style="margin: 0;">
-              <button
-                v-for="opt in EMPHASIS_DURATION_OPTIONS"
-                :key="opt.value"
-                class="spm-chip"
-                :class="{ active: currentAnimDuration === opt.value }"
-                @click="setAnimDuration(opt.value)"
-              >
-                {{ opt.label }}
-              </button>
+              <template v-if="currentAnimType === 'marquee'">
+                <button
+                  v-for="d in [8000, 12000, 16000]"
+                  :key="d"
+                  class="spm-chip"
+                  :class="{ active: currentAnimDuration === d }"
+                  @click="setAnimDuration(d)"
+                >
+                  {{ (d / 1000).toFixed(0) }}s
+                </button>
+              </template>
+              <template v-else>
+                <button
+                  v-for="opt in EMPHASIS_DURATION_OPTIONS"
+                  :key="opt.value"
+                  class="spm-chip"
+                  :class="{ active: currentAnimDuration === opt.value }"
+                  @click="setAnimDuration(opt.value)"
+                >
+                  {{ opt.label }}
+                </button>
+              </template>
             </div>
           </div>
         </div>
@@ -462,6 +475,9 @@
                 <div v-else-if="item.name === 'typewriter'" class="mini-text-typewriter-wrap">
                   <span class="mini-typewriter-dots">abc</span>
                   <span class="mini-typewriter-cursor">|</span>
+                </div>
+                <div v-else-if="item.name === 'odo'" class="mini-text-odo-wrap">
+                  <span class="mini-odo-digits">42</span>
                 </div>
               </div>
               <span class="spm-motion-item-label">{{ item.label }}</span>
@@ -566,6 +582,27 @@
                   {{ (d / 1000).toFixed(1) }}s
                 </button>
               </div>
+            </div>
+          </div>
+
+          <!-- P2-4 Odo 翻牌滚轮参数配置（速度面板对齐 countup 持续耗时手法） -->
+          <div v-else-if="currentAnimType === 'odo'" class="spm-odo-config" style="background: rgba(125,125,125,0.06); padding: 8px; border-radius: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <span style="font-size: 11px; opacity: 0.8;">滚动总耗时</span>
+              <div class="spm-quick-chips" style="margin: 0;">
+                <button
+                  v-for="d in [1000, 1500, 2000, 3000]"
+                  :key="d"
+                  class="spm-chip"
+                  :class="{ active: currentAnimDuration === d }"
+                  @click="setAnimDuration(d)"
+                >
+                  {{ (d / 1000).toFixed(1) }}s
+                </button>
+              </div>
+            </div>
+            <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+              目标文本取自块内容：数字位逐位翻滚到位（左侧数字滚最久），汉字与符号直接淡入
             </div>
           </div>
         </div>

@@ -129,7 +129,7 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     if (typeof parsedAnimProps.value.duration === 'number' && parsedAnimProps.value.duration > 0) {
       return parsedAnimProps.value.duration
     }
-    return currentAnimType.value === 'countup' || currentAnimType.value === 'typewriter' ? 1500 : 2400
+    return ['countup', 'typewriter', 'odo'].includes(currentAnimType.value) ? 1500 : 2400
   })
 
   // ── Tab 状态：根据当前生效的属性初始化/自适应 Tab ──
@@ -140,9 +140,9 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     ([motion, anim, tabs]) => {
       let targetTab: TAnimTab | null = null
       if (anim) {
-        if (['pulse', 'float', 'shimmer'].includes(anim) && hasEmphasisEffects.value) {
+        if (['pulse', 'float', 'shimmer', 'marquee'].includes(anim) && hasEmphasisEffects.value) {
           targetTab = 'emphasis'
-        } else if (['countup', 'typewriter'].includes(anim) && hasTextEffects.value) {
+        } else if (['countup', 'typewriter', 'odo'].includes(anim) && hasTextEffects.value) {
           targetTab = 'text'
         }
       } else if (motion && isEntranceEnabled.value) {
@@ -171,10 +171,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
         : (availableAnimTabs.value[0] || 'entrance')
 
       if (tabToActivate === 'emphasis' && hasEmphasisEffects.value) {
-        const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : 'shimmer'
+        const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : isEffectEnabled('shimmer') ? 'shimmer' : 'marquee'
         setEmphasisType(effect)
       } else if (tabToActivate === 'text' && hasTextEffects.value) {
-        const effect = isEffectEnabled('countup') ? 'countup' : 'typewriter'
+        const effect = isEffectEnabled('countup') ? 'countup' : isEffectEnabled('typewriter') ? 'typewriter' : 'odo'
         setTextAnimType(effect)
       } else if (tabToActivate === 'entrance' && isEntranceEnabled.value) {
         emit('update:elemMotion', 'slide-up')
@@ -190,10 +190,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
       emit('update:elemAnim', '')
       emit('update:elemMotion', currentPreset.value || 'slide-up')
     } else if (tab === 'emphasis') {
-      const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : 'shimmer'
+      const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : isEffectEnabled('shimmer') ? 'shimmer' : 'marquee'
       setEmphasisType(effect)
     } else if (tab === 'text') {
-      const effect = isEffectEnabled('countup') ? 'countup' : 'typewriter'
+      const effect = isEffectEnabled('countup') ? 'countup' : isEffectEnabled('typewriter') ? 'typewriter' : 'odo'
       setTextAnimType(effect)
     }
   }
@@ -315,6 +315,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
       if (currentAnimType.value === 'typewriter') {
         const dur = (currentAnimDuration.value / 1000).toFixed(1) + 's'
         return `打字机 · 耗时${dur}`
+      }
+      if (currentAnimType.value === 'odo') {
+        const dur = (currentAnimDuration.value / 1000).toFixed(1) + 's'
+        return `翻牌滚轮 · 耗时${dur}`
       }
       return '文本动效'
     }

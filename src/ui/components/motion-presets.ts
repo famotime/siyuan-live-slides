@@ -45,14 +45,14 @@ export const MOTION_DELAY_OPTIONS = [
 
 /** 持续强调微动效预设接口 */
 export interface IEmphasisPreset {
-  name: 'pulse' | 'float' | 'shimmer'
+  name: 'pulse' | 'float' | 'shimmer' | 'marquee'
   label: string
   desc: string
   icon: string
   type: 'emphasis'
 }
 
-/** 3 种标准的持续强调微动效预设 */
+/** 4 种标准的持续强调微动效预设 */
 export const EMPHASIS_PRESETS: IEmphasisPreset[] = [
   {
     name: 'pulse',
@@ -75,18 +75,25 @@ export const EMPHASIS_PRESETS: IEmphasisPreset[] = [
     icon: 'sparkles',
     type: 'emphasis',
   },
+  {
+    name: 'marquee',
+    label: '跑马灯',
+    desc: '单行文本无缝横向循环滚动，适合标语口号与滚动快讯；多行块自动回退呼吸微光',
+    icon: 'motion',
+    type: 'emphasis',
+  },
 ]
 
 /** 文本微动效预设接口 */
 export interface ITextAnimPreset {
-  name: 'countup' | 'typewriter'
+  name: 'countup' | 'typewriter' | 'odo'
   label: string
   desc: string
   icon: string
   type: 'text'
 }
 
-/** 2 种标准的文本微动效预设 */
+/** 3 种标准的文本微动效预设 */
 export const TEXT_PRESETS: ITextAnimPreset[] = [
   {
     name: 'countup',
@@ -100,6 +107,13 @@ export const TEXT_PRESETS: ITextAnimPreset[] = [
     label: '终端打字机',
     desc: '逐字敲击输出并伴随光标跳动，营造终端命令行或手敲代码现场感',
     icon: 'code',
+    type: 'text',
+  },
+  {
+    name: 'odo',
+    label: '翻牌滚轮',
+    desc: '目标文本逐字符竖向滚轮翻牌，数字位机械滚动到位、汉字符号直接淡入，适合里程数与计时牌',
+    icon: 'step',
     type: 'text',
   },
 ]

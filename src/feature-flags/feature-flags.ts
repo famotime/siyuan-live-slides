@@ -111,12 +111,14 @@ export type EntranceEffectKey =
 export type EmphasisEffectKey =
   | 'pulse'
   | 'float'
-  | 'shimmer';
+  | 'shimmer'
+  | 'marquee';
 
 /** 文本微动效具体动效 key */
 export type TextEffectKey =
   | 'countup'
-  | 'typewriter';
+  | 'typewriter'
+  | 'odo';
 
 export type EntranceEffectFlagConfig = Record<EntranceEffectKey, boolean>;
 export type EmphasisEffectFlagConfig = Record<EmphasisEffectKey, boolean>;
@@ -218,6 +220,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
         pulse: true,
         float: true,
         shimmer: true,
+        marquee: true,
       },
     },
     text: {
@@ -225,6 +228,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
       effects: {
         countup: true,
         typewriter: true,
+        odo: true,
       },
     },
   },
@@ -254,12 +258,14 @@ export const EMPHASIS_EFFECT_KEYS: EmphasisEffectKey[] = [
   'pulse',
   'float',
   'shimmer',
+  'marquee',
 ];
 
 /** 文本动效分类包含的具体微动效列表 */
 export const TEXT_EFFECT_KEYS: TextEffectKey[] = [
   'countup',
   'typewriter',
+  'odo',
 ];
 
 /** 功能是否已被构建期配置关闭（入口不渲染、命令不注册） */

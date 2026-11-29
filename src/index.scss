@@ -2163,6 +2163,17 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
   }
 }
 
+/* P2-4 跑马灯微缩动画：迷你色块无缝横向循环滚动 */
+.spm-motion-item:hover .mini-anim-emphasis-marquee,
+.spm-motion-item.active .mini-anim-emphasis-marquee {
+  animation: miniEmphasisMarquee 1.6s infinite linear;
+}
+
+@keyframes miniEmphasisMarquee {
+  0% { transform: translateX(-14px); }
+  100% { transform: translateX(14px); }
+}
+
 @keyframes miniEmphasisPulse {
   0%, 100% { transform: scale(1); opacity: 0.85; }
   50% { transform: scale(1.15); opacity: 1; box-shadow: 0 0 6px var(--b3-theme-primary, #3b82f6); }
@@ -2220,6 +2231,33 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
 @keyframes miniCursorBlink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0; }
+}
+
+/* P2-4 翻牌滚轮微缩动画：数字竖向翻滚 */
+.mini-text-odo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: monospace;
+  color: var(--b3-theme-primary, #3b82f6);
+  line-height: 1;
+  height: 12px;
+  overflow: hidden;
+}
+
+.spm-motion-item:hover .mini-odo-digits,
+.spm-motion-item.active .mini-odo-digits {
+  display: inline-block;
+  animation: miniOdoRoll 1.2s infinite cubic-bezier(0.3, 0.1, 0.3, 1);
+}
+
+@keyframes miniOdoRoll {
+  0% { transform: translateY(10px); opacity: 0; }
+  40% { transform: translateY(0); opacity: 1; }
+  70% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-10px); opacity: 0; }
 }
 
 /* Tab 切换平滑淡入无撕裂 */

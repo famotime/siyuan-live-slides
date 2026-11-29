@@ -208,7 +208,13 @@ export function getBlockRenderingSection(): string {
         }
         if (block && block.anim && block.anim.type && block.anim.type !== "none") {
           const animType = String(block.anim.type).toLowerCase().trim();
-          div.classList.add("slides-anim-" + animType);
+          // P2-4 跑马灯仅对单行文本块语义正确：多行块回退 pulse（呼吸微光）
+          if (animType === "marquee") {
+            const marqueeMd = block.rawMarkdown || block.content || "";
+            div.classList.add(marqueeMd.indexOf("\\n") === -1 ? "slides-anim-marquee" : "slides-anim-pulse");
+          } else {
+            div.classList.add("slides-anim-" + animType);
+          }
           div.setAttribute("data-slides-anim", animType);
           if (typeof block.anim.duration === "number" && block.anim.duration > 0) {
             div.style.setProperty("--anim-duration", (block.anim.duration / 1000) + "s");

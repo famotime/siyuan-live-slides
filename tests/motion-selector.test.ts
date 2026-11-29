@@ -80,34 +80,38 @@ describe('MotionSelector - 入场微动效与多模式可视化选择器', () =>
     expect(delValues).toContain(150)
   })
 
-  it('应内置完整的 3 种持续强调微动效预设 (Pulse, Float, Shimmer)', () => {
+  it('应内置完整的 4 种持续强调微动效预设 (Pulse, Float, Shimmer, Marquee)', () => {
     expect(EMPHASIS_PRESETS).toBeDefined()
-    expect(EMPHASIS_PRESETS.length).toBe(3)
+    expect(EMPHASIS_PRESETS.length).toBe(4)
 
     const names = EMPHASIS_PRESETS.map((p: IEmphasisPreset) => p.name)
     expect(names).toContain('pulse')
     expect(names).toContain('float')
     expect(names).toContain('shimmer')
+    expect(names).toContain('marquee')
 
     const labels = EMPHASIS_PRESETS.map((p: IEmphasisPreset) => p.label)
     expect(labels).toContain('呼吸微光')
     expect(labels).toContain('3D 悬浮')
     expect(labels).toContain('流光掠过')
+    expect(labels).toContain('跑马灯')
 
     expect(EMPHASIS_DURATION_OPTIONS.length).toBe(3)
   })
 
-  it('应内置完整的 2 种文本微动效预设 (CountUp, Typewriter)', () => {
+  it('应内置完整的 3 种文本微动效预设 (CountUp, Typewriter, Odo)', () => {
     expect(TEXT_PRESETS).toBeDefined()
-    expect(TEXT_PRESETS.length).toBe(2)
+    expect(TEXT_PRESETS.length).toBe(3)
 
     const names = TEXT_PRESETS.map((p: ITextAnimPreset) => p.name)
     expect(names).toContain('countup')
     expect(names).toContain('typewriter')
+    expect(names).toContain('odo')
 
     const labels = TEXT_PRESETS.map((p: ITextAnimPreset) => p.label)
     expect(labels).toContain('数字滚动')
     expect(labels).toContain('终端打字机')
+    expect(labels).toContain('翻牌滚轮')
 
     expect(TYPEWRITER_SPEED_OPTIONS.length).toBe(3)
   })

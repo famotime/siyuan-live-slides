@@ -3864,11 +3864,74 @@
       transition: opacity 0.35s ease, filter 0.35s ease, background 0.35s ease;
     }
 
+    /* ===== 跑马灯（P2-4 marquee）：与 standalone-extra-styles 同构；内容双份拼接 + translateX(0→-50%) 无缝循环 ===== */
+    .slides-anim-marquee {
+      overflow: hidden;
+    }
+    .slides-marquee-track {
+      display: inline-block;
+      white-space: nowrap;
+      padding-right: 3em;
+      will-change: transform;
+      animation: slidesMarqueeScroll var(--anim-duration, 8s) linear infinite;
+    }
+    .slides-marquee-track::after {
+      content: attr(data-marquee-text);
+      padding-right: 3em;
+    }
+    @keyframes slidesMarqueeScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    /* ===== 翻牌滚轮（P2-4 odo）：数字位 strip 竖向滚轮、非数字字符直接淡入（开放问题决议） ===== */
+    .slides-odo-display {
+      display: inline-flex;
+      overflow: hidden;
+      vertical-align: bottom;
+    }
+    .slides-odo-char {
+      display: inline-block;
+      height: 1.25em;
+      line-height: 1.25;
+      overflow: hidden;
+      white-space: pre;
+    }
+    .slides-odo-char.slides-odo-fadein {
+      animation: slidesMotionFadeIn 0.4s ease both;
+    }
+    .slides-odo-strip {
+      display: inline-flex;
+      flex-direction: column;
+      transition: transform var(--odo-step-ms, 160ms) cubic-bezier(0.3, 0.1, 0.3, 1);
+      will-change: transform;
+    }
+    .slides-odo-item {
+      display: block;
+      height: 1.25em;
+      line-height: 1.25;
+    }
+
     .v-click-hidden.slides-anim-pulse,
     .v-click-hidden.slides-anim-float,
-    .v-click-hidden.slides-anim-shimmer {
+    .v-click-hidden.slides-anim-shimmer,
+    .v-click-hidden.slides-anim-marquee {
       animation: none !important;
       opacity: 0 !important;
+    }
+    .v-click-hidden.slides-anim-marquee .slides-marquee-track {
+      animation: none !important;
+    }
+
+    /* P2-4 循环/长时动画 reduced-motion 静态化降级 */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-marquee-track {
+        animation: none !important;
+        transform: none !important;
+      }
+      .slides-odo-strip {
+        transition: none !important;
+      }
     }
 
     /* Transitions */
@@ -6295,6 +6358,58 @@
       }
     }
 
+    // P2-4 翻牌滚轮（odo）：目标文本逐字符竖向滚轮——数字位 strip 逐步滚动到位（左起逐位错峰，
+    // 全部在 duration 内收敛），非数字字符（汉字/符号）直接淡入（开放问题决议）；返回取消函数
+    function startOdo(el, fullText, options = {}) {
+      const duration = options.duration || 1500
+      el.textContent = ''
+      const display = document.createElement('span')
+      display.className = 'slides-odo-display'
+      const chars = Array.from(String(fullText))
+      const timers = []
+
+      chars.forEach((ch, idx) => {
+        const col = document.createElement('span')
+        col.className = 'slides-odo-char'
+        if (/[0-9]/.test(ch)) {
+          const target = parseInt(ch, 10)
+          const strip = document.createElement('span')
+          strip.className = 'slides-odo-strip'
+          for (let d = 0; d <= target; d++) {
+            const item = document.createElement('span')
+            item.className = 'slides-odo-item'
+            item.textContent = String(d)
+            strip.appendChild(item)
+          }
+          col.appendChild(strip)
+          const stepMs = Math.max(40, Math.floor(duration / Math.max(target + 1, 1)))
+          let cur = 0
+          const stepFn = () => {
+            if (cur >= target) return
+            cur++
+            strip.style.transform = `translateY(-${(cur * 1.25).toFixed(2)}em)`
+            timers.push(setTimeout(stepFn, stepMs))
+          }
+          // 逐位错峰启动：左侧数字先起滚，营造里程感
+          timers.push(setTimeout(stepFn, 30 + idx * 40))
+        } else {
+          // 非数字字符直接淡入
+          col.classList.add('slides-odo-fadein')
+          col.textContent = ch
+        }
+        display.appendChild(col)
+      })
+
+      el.appendChild(display)
+
+      return () => {
+        for (const t of timers) {
+          clearTimeout(t)
+        }
+        timers.length = 0
+      }
+    }
+
     const app = createApp({
       setup() {
         const slides = ref([])
@@ -8185,7 +8300,13 @@
           if (block && block.anim && block.anim.type && block.anim.type !== "none") {
             if (!block.clicks || getBlockClickClass(block) === "v-click-visible") {
               const animType = String(block.anim.type).toLowerCase().trim()
-              classes.push("slides-anim-" + animType)
+              // P2-4 跑马灯仅对单行文本块语义正确：多行块回退 pulse（呼吸微光）
+              if (animType === "marquee") {
+                const marqueeMd = block.rawMarkdown || block.content || ""
+                classes.push(marqueeMd.includes("\n") ? "slides-anim-pulse" : "slides-anim-marquee")
+              } else {
+                classes.push("slides-anim-" + animType)
+              }
             }
           }
 
@@ -10984,7 +11105,7 @@
         }
 
         function getAnimTargetEl(node, animType) {
-          if (animType === "countup") {
+          if (animType === "countup" || animType === "odo") {
             return node.querySelector(".slides-countup-target") || node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node
           }
           if (animType === "typewriter") {
@@ -11032,7 +11153,19 @@
             const nodes = container.querySelectorAll("[data-slides-anim]")
             nodes.forEach(node => {
               const animType = node.getAttribute("data-slides-anim")
-              if (animType !== "countup" && animType !== "typewriter") return
+              // P2-4 跑马灯轨道装配：目标文本写入 data-marquee-text（::after 经 attr() 双份拼接无缝循环）
+              if (animType === "marquee") {
+                if (node.classList.contains("slides-anim-marquee") && !node.classList.contains("v-click-hidden")) {
+                  const trackEl = node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node
+                  const trackText = (trackEl.textContent || "").trim()
+                  if (trackText) {
+                    trackEl.setAttribute("data-marquee-text", trackText)
+                    trackEl.classList.add("slides-marquee-track")
+                  }
+                }
+                return
+              }
+              if (animType !== "countup" && animType !== "typewriter" && animType !== "odo") return
               const targetEl = getAnimTargetEl(node, animType)
               const isHidden = !!(node.closest(".v-click-hidden") || node.classList.contains("v-click-hidden"))
 
@@ -11088,6 +11221,16 @@
                 const fullText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || ""
                 const durationVal = parseInt(node.getAttribute("data-anim-duration") || "1500", 10)
                 const cancel = startTypewriter(targetEl, fullText, { duration: durationVal })
+                animNodeCleanups.set(node, cancel)
+                activeAnimCleanups.add(cancel)
+              } else if (animType === "odo") {
+                // P2-4 翻牌滚轮：目标文本逐字符竖向滚轮（数字位滚动、非数字位淡入）
+                if (!targetEl.getAttribute("data-anim-original")) {
+                  targetEl.setAttribute("data-anim-original", targetEl.textContent || "")
+                }
+                const odoText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || ""
+                const odoDuration = parseInt(node.getAttribute("data-anim-duration") || "1500", 10)
+                const cancel = startOdo(targetEl, odoText, { duration: odoDuration })
                 animNodeCleanups.set(node, cancel)
                 activeAnimCleanups.add(cancel)
               }

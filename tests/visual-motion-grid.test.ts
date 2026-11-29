@@ -16,10 +16,10 @@ describe('Visual Motion Grid & Shared Live Preview Stage (持续强调与文本�
   const blockInspectorContent = fs.readFileSync(blockInspectorPath, 'utf8')
   const scssContent = fs.readFileSync(scssPath, 'utf8')
 
-  it('1. 持续强调预设 (EMPHASIS_PRESETS) 必须包含 Pulse, Float, Shimmer 三大微动效且元数据完备', () => {
-    expect(EMPHASIS_PRESETS.length).toBe(3)
+  it('1. 持续强调预设 (EMPHASIS_PRESETS) 必须包含 Pulse, Float, Shimmer, Marquee 微动效且元数据完备', () => {
+    expect(EMPHASIS_PRESETS.length).toBe(4)
     const names = EMPHASIS_PRESETS.map(p => p.name)
-    expect(names).toEqual(['pulse', 'float', 'shimmer'])
+    expect(names).toEqual(['pulse', 'float', 'shimmer', 'marquee'])
 
     for (const p of EMPHASIS_PRESETS) {
       expect(p.label).toBeTruthy()
@@ -29,10 +29,10 @@ describe('Visual Motion Grid & Shared Live Preview Stage (持续强调与文本�
     }
   })
 
-  it('2. 文本动效预设 (TEXT_PRESETS) 必须包含 CountUp 与 Typewriter 且元数据完备', () => {
-    expect(TEXT_PRESETS.length).toBe(2)
+  it('2. 文本动效预设 (TEXT_PRESETS) 必须包含 CountUp, Typewriter 与 Odo 且元数据完备', () => {
+    expect(TEXT_PRESETS.length).toBe(3)
     const names = TEXT_PRESETS.map(p => p.name)
-    expect(names).toEqual(['countup', 'typewriter'])
+    expect(names).toEqual(['countup', 'typewriter', 'odo'])
 
     for (const p of TEXT_PRESETS) {
       expect(p.label).toBeTruthy()
