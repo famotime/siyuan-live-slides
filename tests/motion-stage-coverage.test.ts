@@ -15,14 +15,15 @@ describe("即时试播舞台 stage-motion 样式覆盖测试", () => {
       .map(part => part.charAt(0).toUpperCase() + part.slice(1))
       .join("")
 
-  it("index.scss 应为全部 12 种入场预设定义 stage-motion-<preset> 舞台类", () => {
-    expect(MOTION_PRESETS.length).toBe(12)
+  it("index.scss 应为全部入场预设定义 stage-motion-<preset> 舞台类", () => {
+    // 词表可能随批次扩充（如 P2 新增 draw 描线），覆盖测试跟随注册表动态断言
+    expect(MOTION_PRESETS.length).toBeGreaterThanOrEqual(12)
     for (const preset of MOTION_PRESETS) {
       expect(content).toContain(`.stage-motion-${preset.name} {`)
     }
   })
 
-  it("index.scss 应为全部 12 种入场预设定义对应 stageMotion<Pascal> keyframes", () => {
+  it("index.scss 应为全部入场预设定义对应 stageMotion<Pascal> keyframes", () => {
     for (const preset of MOTION_PRESETS) {
       expect(content).toContain(`@keyframes stageMotion${toPascalCase(preset.name)}`)
     }

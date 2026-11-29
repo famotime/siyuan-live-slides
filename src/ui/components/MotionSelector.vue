@@ -559,6 +559,12 @@ function onDelayChange(val: number) {
   animation: miniAnimWipeRight 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+.spm-motion-item:hover .mini-anim-draw,
+.spm-motion-item.active .mini-anim-draw {
+  transform-origin: left center;
+  animation: miniAnimDraw 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @keyframes miniAnimSlideUp {
   0% { transform: translateY(7px); opacity: 0; }
   40%, 75% { transform: translateY(0); opacity: 1; }
@@ -631,6 +637,13 @@ function onDelayChange(val: number) {
   0% { clip-path: inset(0 100% 0 0); }
   45%, 75% { clip-path: inset(0 0 0 0); }
   100% { clip-path: inset(0 0 0 100%); }
+}
+
+/* 描线（draw）：网格迷你元素自左向右生长，近似 SVG 描线质感 */
+@keyframes miniAnimDraw {
+  0% { transform: scaleX(0); opacity: 0.35; }
+  45%, 75% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(0); opacity: 0.35; }
 }
 
 /* 3. 时长与延迟参数精细调节 */

@@ -1851,6 +1851,12 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
 .stage-motion-wipe-right {
   animation: stageMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
 }
+/* 描线（draw）：放映端由运行时 --len 驱动 SVG stroke 生长；舞台样例无 SVG，
+   以样例卡片自左向右生长近似呈现描线质感 */
+.stage-motion-draw {
+  transform-origin: left center;
+  animation: stageMotionDraw var(--motion-duration, 1.2s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
 
 @keyframes stageMotionFadeIn {
   from { opacity: 0; }
@@ -1912,6 +1918,11 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
 @keyframes stageMotionWipeRight {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionDraw {
+  from { transform: scaleX(0); opacity: 0.4; }
+  to { transform: scaleX(1); opacity: 1; }
 }
 
 /* 入场类微缩动画循环 */
