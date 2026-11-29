@@ -908,6 +908,107 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       }
     }
 
+    /* ===== 手机遥控放映（P2-5）：M 键配对浮层（服务地址 + 6 位配对码 + 二维码展示）===== */
+    .slides-remote-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 9, 11, 0.72);
+      backdrop-filter: blur(6px);
+    }
+    .slides-remote-panel {
+      width: min(420px, 92vw);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #1b1e24;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 20px 22px;
+      color: #f1f5f9;
+      font-size: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+    .slides-remote-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .slides-remote-status {
+      font-size: 12px;
+      color: #f59e0b;
+      margin-bottom: 12px;
+    }
+    .slides-remote-input {
+      width: 100%;
+      box-sizing: border-box;
+      height: 38px;
+      margin-bottom: 10px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .slides-remote-input:focus {
+      border-color: var(--slide-accent, #3b82f6);
+    }
+    .slides-remote-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .slides-remote-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .slides-remote-btn--primary {
+      background: var(--slide-accent, #3b82f6);
+      border-color: var(--slide-accent, #3b82f6);
+      color: #ffffff;
+    }
+    .slides-remote-qr {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .slides-remote-qr .slides-remote-url {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+      margin-bottom: 8px;
+      color: #93c5fd;
+    }
+    .slides-remote-qr img {
+      width: 200px;
+      height: 200px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    .slides-remote-hint {
+      font-size: 11px;
+      opacity: 0.65;
+      line-height: 1.5;
+    }
+    /* 遥控配对浮层不进打印 */
+    @media print {
+      .slides-remote-overlay {
+        display: none !important;
+      }
+    }
+
     /* ===== 页面 3D 鼠标视差（P2-1）：viewport 提供透视景深，内容容器由运行时 rAF+lerp 合成
        scale(zoom)+rotateX/rotateY 内联 transform；转场期间（entering 动画）暂停写入避免撕裂 ===== */
     .slides-parallax-stage {

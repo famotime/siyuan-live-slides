@@ -995,6 +995,8 @@ export function getSlideRenderingSection(): string {
         // （均为 typeof 守卫调用——批注分节受 annotation 构建期开关控制，关闭时不拼装）
         if (typeof clearScreenShield === "function") clearScreenShield();
         if (typeof onStandalonePageRendered === "function") onStandalonePageRendered();
+        // 翻页后置钩子（P2-5）：遥控状态上报（remote 分节受构建期开关控制，关闭时不拼装）
+        if (typeof onRemotePageChanged === "function") onRemotePageChanged();
 
         function runSlideAnimations(container) {
           if (!container) return;

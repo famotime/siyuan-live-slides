@@ -67,7 +67,8 @@ export type FeatureKey =
   | 'annotation'
   | 'parallax'
   | 'cardStyle'
-  | 'motionPath';
+  | 'motionPath'
+  | 'remote';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -157,6 +158,8 @@ export interface FeatureFlagConfig {
   cardStyle: boolean;
   /** CSS Motion Path 元素路径运动总开关（P2-3） */
   motionPath: boolean;
+  /** 手机遥控放映总开关（P2-5，导出包内嵌遥控客户端） */
+  remote: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -179,6 +182,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   parallax: true,
   cardStyle: true,
   motionPath: true,
+  remote: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

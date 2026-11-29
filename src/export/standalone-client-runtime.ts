@@ -5,6 +5,7 @@
  * 输出与分节拆分前字节级一致，由 tests/standalone-runtime-sections.test.ts 快照基线保障。
  * P1-4 放映批注分节受构建期 annotation 开关控制：关闭时整节不拼装（键位与 canvas 不注册）。
  * P2-1 3D 视差分节受构建期 parallax 开关控制：关闭时整节不拼装（renderSlide 钩子 typeof 守卫降级）。
+ * P2-5 遥控客户端分节受构建期 remote 开关控制：关闭时整节不拼装（M 键配对与 SSE 客户端不注册）。
  */
 import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { getCoreStateSection } from "./standalone-runtime-sections/core-state"
@@ -14,6 +15,7 @@ import { getBlockRenderingSection } from "./standalone-runtime-sections/block-re
 import { getSlideRenderingSection } from "./standalone-runtime-sections/slide-rendering"
 import { getAnnotationSection } from "./standalone-runtime-sections/annotation"
 import { getParallaxSection } from "./standalone-runtime-sections/parallax"
+import { getRemoteSection } from "./standalone-runtime-sections/remote"
 import { getLightboxSection } from "./standalone-runtime-sections/lightbox"
 import { getJumpBadgeSection } from "./standalone-runtime-sections/jump-badge"
 import { getOverviewLayerSection } from "./standalone-runtime-sections/overview-layer"
@@ -29,6 +31,7 @@ export function getStandaloneClientRuntimeSectionList(): string[] {
     getSlideRenderingSection(),
     ...(isFeatureEnabled("annotation") ? [getAnnotationSection()] : []),
     ...(isFeatureEnabled("parallax") ? [getParallaxSection()] : []),
+    ...(isFeatureEnabled("remote") ? [getRemoteSection()] : []),
     getLightboxSection(),
     getJumpBadgeSection(),
     getOverviewLayerSection(),
