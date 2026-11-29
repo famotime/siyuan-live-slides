@@ -875,6 +875,25 @@
         return Math.max(0, Math.min(100, n));
       }
 
+      // 解析卡片风格取值（P2-2，IAL：custom-slides-card-style）："glass" | "none"（显式关闭）| null（未设置）
+      function resolveCardStyleStandalone(v) {
+        const s = String(v || "").trim().toLowerCase();
+        if (s === "glass") return "glass";
+        if (s === "none" || s === "off" || s === "false") return "none";
+        return null;
+      }
+
+      // 计算页面生效的卡片风格：页面级显式 > 文档级默认 > 主题预设（aurora 玻璃主题默认 glass，属性可覆盖）
+      function resolveEffectiveCardStyleStandalone(pageRaw, docRaw, theme) {
+        const page = resolveCardStyleStandalone(pageRaw);
+        if (page === "glass") return "glass";
+        if (page === "none") return null;
+        const doc = resolveCardStyleStandalone(docRaw);
+        if (doc === "glass") return "glass";
+        if (doc === "none") return null;
+        return String(theme || "").trim().toLowerCase() === "aurora" ? "glass" : null;
+      }
+
       function renderSlide(idx, direction) {
         if (slides.length === 0) return;
         // 转场节流：正在转场时仅缓存最后一次目标页，动画结束后直达，避免快速连翻叠加动画
@@ -1111,6 +1130,16 @@
         const bgKbVal = String(slide.frontmatter?.bgKenburns || "").trim().toLowerCase();
         if ((bgKbVal === "in" || bgKbVal === "out") && slideBg && /^(http|\/|data:|assets\/)/.test(slideBg)) {
           container.classList.add("slides-bg-kenburns-" + bgKbVal);
+        }
+
+        // P2-2 玻璃拟态卡片风格：页面级 cardStyle > 文档级默认 > 主题预设（aurora 默认 glass）
+        const cardStyleVal = resolveEffectiveCardStyleStandalone(
+          slide.frontmatter?.cardStyle,
+          data.config && data.config.cardStyle,
+          data.config && data.config.theme,
+        );
+        if (cardStyleVal === "glass") {
+          container.classList.add("slides-card-glass");
         }
 
         maskOverlayEl = null;

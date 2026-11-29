@@ -78,6 +78,7 @@
         :page-bg-motion="pageBgMotion"
         :page-bg-kenburns="pageBgKenburns"
         :page-parallax="pageParallax"
+        :page-card-style="pageCardStyle"
         :page-spacing="pageSpacing"
         :page-image="pageImage"
         :page-notes="currentSlideNotes"
@@ -99,6 +100,7 @@
         @update:page-bg-motion="onBgMotionChange"
         @update:page-bg-kenburns="onBgKenburnsChange"
         @update:page-parallax="onParallaxChange"
+        @update:page-card-style="onCardStyleChange"
         @update:page-spacing="onPageSpacingChange"
         @update:page-image="onImageChange"
         @add-note-block="onAddNoteBlock"
@@ -236,6 +238,7 @@ import {
   ATTR_PAGE_BG_MOTION,
   ATTR_PAGE_BG_KENBURNS,
   ATTR_PAGE_PARALLAX,
+  ATTR_PAGE_CARD_STYLE,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -385,6 +388,7 @@ const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGG
 const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
 const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')
 const pageParallax = computed(() => activeBlockAttrs.value[ATTR_PAGE_PARALLAX] || '')
+const pageCardStyle = computed(() => activeBlockAttrs.value[ATTR_PAGE_CARD_STYLE] || '')
 const pageBackground = ref('')
 const pageImage = ref('')
 const pageSpacing = computed(() => activeBlockAttrs.value[ATTR_PAGE_SPACING] || 'inherit')
@@ -751,6 +755,11 @@ function onBgKenburnsChange(val: string) {
 // P2-1 3D 鼠标视差变更：空值移除属性（关闭），"on" 或强度档位写入页面级属性
 function onParallaxChange(val: string) {
   savePageAttr(ATTR_PAGE_PARALLAX, val)
+}
+
+// P2-2 卡片风格变更：空值移除属性（跟随主题），glass/none 写入页面级属性
+function onCardStyleChange(val: string) {
+  savePageAttr(ATTR_PAGE_CARD_STYLE, val)
 }
 
 function onImageChange(val: string) {

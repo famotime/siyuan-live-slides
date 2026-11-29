@@ -758,8 +758,7 @@ export function getSharedLayoutStyles(): string {
 /**
  * 元素级独立水平对齐覆盖样式（置于模板末尾确保高于版式默认与规范化标题居中优先级）
  */
-export function getElementAlignmentStyles(): string {
-  const dirs: Array<{ dir: "left" | "center" | "right"; flexAlign: string; marginLeft: string; marginRight: string }> = [
+export function getElementAlignmentStyles(): string {  const dirs: Array<{ dir: "left" | "center" | "right"; flexAlign: string; marginLeft: string; marginRight: string }> = [
     { dir: "left", flexAlign: "flex-start", marginLeft: "0", marginRight: "auto" },
     { dir: "center", flexAlign: "center", marginLeft: "auto", marginRight: "auto" },
     { dir: "right", flexAlign: "flex-end", marginLeft: "auto", marginRight: "0" },
@@ -805,4 +804,57 @@ export function getElementAlignmentStyles(): string {
       margin-right: ${marginRight} !important;
     }`
   }).join("\n")
+}
+
+/**
+ * 玻璃拟态卡片风格样式（P2-2）：`.slides-card-glass` 容器内限定卡片类块应用
+ * 半透明底色 + backdrop-filter 高斯模糊增饱和 + 1px 高光描边 + 柔和投影
+ *
+ * 作用对象：fact 数据卡、clover 四象限块、顶层列表卡片项；
+ * 明暗双套微调（暗色底经嵌套 color-mix 提亮 8%）；slide-styled-block 用户自定义样式
+ * 经 :not() 排除，内联样式优先级双保险不冲突；PDF/打印端 backdrop-filter 自动失效
+ * 保留半透明底（与截图导出降级一致），功耗敏感点：backdrop-filter 为 GPU 实时采样，
+ * 低功耗设备建议页面级显式 card-style="none" 关闭。
+ */
+export function getCardGlassStyles(): string {
+  const cardSelectors = [
+    ".slides-card-glass .fact-stat-card",
+    ".slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block)",
+    ".slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li",
+  ].join(",\n    ")
+  const darkCardSelectors = cardSelectors
+    .split(",\n    ")
+    .map((sel) => `[data-theme="dark"] ${sel}, .theme-dark ${sel}`)
+    .join(",\n    ")
+  return `
+    /* ===== 玻璃拟态卡片风格（P2-2，借鉴 lanshu 03-aurora 亚克力窗口）===== */
+    ${cardSelectors} {
+      background: color-mix(in srgb, var(--slide-bg, #ffffff) 55%, transparent);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid color-mix(in srgb, var(--slide-text, #ffffff) 16%, transparent);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--slide-text, #ffffff) 20%, transparent), 0 8px 28px rgba(0, 0, 0, 0.14);
+      border-radius: 12px;
+    }
+    /* 暗色底微调：底色提亮 8%（嵌套 color-mix 92% bg + 8% white 后再 55% 透明化），描边略提亮增强可读 */
+    ${darkCardSelectors} {
+      background: color-mix(in srgb, color-mix(in srgb, var(--slide-bg, #121214) 92%, #ffffff) 55%, transparent);
+      border-color: color-mix(in srgb, var(--slide-text, #f1f5f9) 22%, transparent);
+    }
+    /* clover 象限块与列表卡片项需内边距承载玻璃卡视觉（fact 卡自带内边距不动） */
+    .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block) {
+      padding: 16px 18px;
+    }
+    .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
+      padding: 10px 14px;
+    }
+    /* 打印/截图端静态化：backdrop-filter 在打印与 html2canvas 截图路径不渲染，
+       半透明底自然保留（与 PDF 导出视觉一致），显式置 none 避免 Chromium 打印伪影 */
+    @media print {
+      ${cardSelectors} {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+    }
+  `
 }

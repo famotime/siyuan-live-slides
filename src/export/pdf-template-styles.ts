@@ -1,5 +1,5 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
-import { getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
+import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 
 export type TPdfPageRatio = "16:9" | "4:3" | "A4-landscape" | "A4-portrait"
 
@@ -1390,6 +1390,7 @@ export function generatePdfExportStyles(options?: {
     }
 
     ${getSharedLayoutStyles()}
+    ${getCardGlassStyles()}
 
     ${getElementAlignmentStyles()}
 

@@ -15,6 +15,7 @@ import {
   ATTR_DOC_BACKGROUND,
   ATTR_DOC_MOTION_STAGGER,
   ATTR_DOC_BG_MOTION,
+  ATTR_DOC_CARD_STYLE,
   ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS,
   ATTR_DOC_SHOW_ORDERED_LIST_MARKERS,
   ATTR_PAGE_SPACING,
@@ -43,6 +44,7 @@ import {
   ATTR_PAGE_BG_MOTION,
   ATTR_PAGE_BG_KENBURNS,
   ATTR_PAGE_PARALLAX,
+  ATTR_PAGE_CARD_STYLE,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -65,6 +67,8 @@ export const DEFAULT_SLIDES_CONFIG: ISlidesPluginConfig = {
   spacing: "normal",
   background: "",
   stagger: "",
+  bgMotion: "",
+  cardStyle: "",
   normalizeHeadingSizes: false,
   showUnorderedListMarkers: true,
   showOrderedListMarkers: true,
@@ -80,6 +84,8 @@ export function parseDocumentConfig(
   if (!attrs) {
     return {
       ...DEFAULT_SLIDES_CONFIG,
+      // cardStyle 开关关闭时显式置 none，压制运行时 aurora 主题预设默认（与 attrs 分支口径一致）
+      cardStyle: isFeatureEnabled("cardStyle") ? "" : "none",
       normalizeHeadingSizes: globalSettings.normalizeHeadingSizes,
       showUnorderedListMarkers: globalSettings.showUnorderedListMarkers,
       showOrderedListMarkers: globalSettings.showOrderedListMarkers,
@@ -91,6 +97,10 @@ export function parseDocumentConfig(
 
   // 文档级默认动态背景预设（页面级 bgMotion 未设置时由各渲染端回退到该值），bgMotion 开关关闭时不进模型
   const docBgMotion = isFeatureEnabled("bgMotion") ? (attrs[ATTR_DOC_BG_MOTION]?.trim() || "") : ""
+
+  // 文档级默认卡片风格：cardStyle 开关关闭时显式置 "none"——同时压制运行时 aurora 主题预设默认，
+  // 使关闭开关后的导出/预览与开启开关行为完全一致（页面级属性同步被解析层裁剪）
+  const docCardStyle = isFeatureEnabled("cardStyle") ? (attrs[ATTR_DOC_CARD_STYLE]?.trim() || "") : "none"
 
   const showUnorderedListMarkers =
     attrs[ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS] !== undefined
@@ -111,6 +121,7 @@ export function parseDocumentConfig(
     background: attrs[ATTR_DOC_BACKGROUND]?.trim() || "",
     stagger: docStagger,
     bgMotion: docBgMotion,
+    cardStyle: docCardStyle,
     normalizeHeadingSizes: globalSettings.normalizeHeadingSizes,
     showUnorderedListMarkers,
     showOrderedListMarkers,
@@ -222,6 +233,11 @@ export function parsePageAttrs(
     frontmatter.parallax = attrs[ATTR_PAGE_PARALLAX].trim()
   }
 
+  // 页面级卡片风格（"glass" 或 "none"，cardStyle 开关关闭时不进模型）
+  if (attrs[ATTR_PAGE_CARD_STYLE] && isFeatureEnabled("cardStyle")) {
+    frontmatter.cardStyle = attrs[ATTR_PAGE_CARD_STYLE].trim()
+  }
+
   if (attrs[ATTR_PAGE_MASK]) {
     frontmatter.mask = attrs[ATTR_PAGE_MASK].trim()
   }
@@ -261,6 +277,7 @@ export function parsePageAttrs(
         ATTR_PAGE_BG_MOTION,
         ATTR_PAGE_BG_KENBURNS,
         ATTR_PAGE_PARALLAX,
+        ATTR_PAGE_CARD_STYLE,
         ATTR_PAGE_MASK,
         ATTR_PAGE_MASK_RATIO,
         ATTR_PAGE_MASK_STYLE,

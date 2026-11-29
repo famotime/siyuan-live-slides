@@ -481,6 +481,47 @@
       </div>
     </div>
 
+    <!-- 卡片风格（P2-2）：玻璃拟态卡片样式，限定卡片类块（fact 卡/clover 象限/列表卡片项） -->
+    <div v-if="isCardStyleEnabled" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="卡片类块应用半透明底色与毛玻璃模糊（backdrop-filter）：fact 数据卡、clover 象限与列表卡片项；aurora 主题默认开启，可经此覆盖"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>卡片风格</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !pageCardStyle }"
+          @click="$emit('update:pageCardStyle', '')"
+        >
+          跟随主题
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageCardStyle === 'glass' }"
+          @click="$emit('update:pageCardStyle', 'glass')"
+        >
+          玻璃拟态
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageCardStyle === 'none' }"
+          @click="$emit('update:pageCardStyle', 'none')"
+        >
+          关闭
+        </button>
+      </div>
+      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+        「跟随主题」由主题决定（aurora 默认玻璃拟态）；PDF/打印与截图导出自动退化为半透明底色
+      </div>
+    </div>
+
     <!-- 页面动态蒙版 (Dynamic Mask) -->
     <div class="spm-card-control">
       <div class="spm-control-header">
@@ -775,6 +816,7 @@ const props = defineProps<{
   pageBgMotion?: string
   pageBgKenburns?: string
   pageParallax?: string
+  pageCardStyle?: string
   pageSpacing?: string
   pageImage?: string
   pageNotes?: string
@@ -799,6 +841,7 @@ const emit = defineEmits<{
   (e: 'update:pageBgMotion', val: string): void
   (e: 'update:pageBgKenburns', val: string): void
   (e: 'update:pageParallax', val: string): void
+  (e: 'update:pageCardStyle', val: string): void
   (e: 'update:pageSpacing', val: string): void
   (e: 'update:pageImage', val: string): void
   (e: 'update:pageLayoutRatio', val: string): void
@@ -823,6 +866,9 @@ const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))
 
 // P2-1 3D 鼠标视差分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
 const isParallaxEnabled = computed(() => isFeatureEnabled('parallax'))
+
+// P2-2 玻璃拟态卡片风格分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
+const isCardStyleEnabled = computed(() => isFeatureEnabled('cardStyle'))
 
 // 蒙版领域逻辑抽离：时钟/线性形态判定与比例升降级联动由 usePageMaskControls 提供
 const {

@@ -1,5 +1,5 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
-import { getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
+import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 import { getStandaloneExtraStyles } from "./styles/standalone-extra-styles"
 
 /**
@@ -1107,6 +1107,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     .layout-center-container p, .layout-center p { font-size: 1.35rem !important; line-height: 1.6 !important; max-width: 800px; margin-left: auto; margin-right: auto; }
 
     ${getSharedLayoutStyles()}
+    ${getCardGlassStyles()}
 
     /* 表头多栏内超级块子块首个列表项去圆点后居中显示标题/首行文本 (仅在存在超级块分栏时生效) */
     .has-superblock-cols .pdf-col > *:first-child .slide-list-item-title,

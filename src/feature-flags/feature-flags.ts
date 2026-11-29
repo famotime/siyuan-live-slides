@@ -65,7 +65,8 @@ export type FeatureKey =
   | 'motionStagger'
   | 'bgMotion'
   | 'annotation'
-  | 'parallax';
+  | 'parallax'
+  | 'cardStyle';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -149,6 +150,8 @@ export interface FeatureFlagConfig {
   annotation: boolean;
   /** 页面级 3D 鼠标视差总开关（P2-1） */
   parallax: boolean;
+  /** 玻璃拟态卡片风格总开关（P2-2） */
+  cardStyle: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -169,6 +172,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   bgMotion: true,
   annotation: true,
   parallax: true,
+  cardStyle: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

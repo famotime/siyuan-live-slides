@@ -130,7 +130,7 @@ describe("沙箱视差运行时与样式", () => {
     expect(sandboxHtml).toContain("function resolveParallaxIntensityLocal(raw)")
     expect(sandboxHtml).toContain("const parallaxIntensity = computed(() => {")
     expect(sandboxHtml).toContain('const parallaxClass = computed(() => parallaxIntensity.value !== null ? "slides-parallax" : "")')
-    expect(sandboxHtml).toContain("bgMotionClass, parallaxClass]")
+    expect(sandboxHtml).toContain("bgMotionClass, parallaxClass, cardStyleClass]")
     expect(sandboxHtml).toContain("'slides-parallax-stage': parallaxIntensity !== null")
   })
 

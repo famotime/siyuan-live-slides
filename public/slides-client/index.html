@@ -2405,6 +2405,42 @@
       position: relative;
     }
 
+    /* ===== 玻璃拟态卡片风格（P2-2，借鉴 lanshu 03-aurora 亚克力窗口）：与 shared-layout-styles.getCardGlassStyles 同构 ===== */
+    .slides-card-glass .fact-stat-card,
+    .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block),
+    .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
+      background: color-mix(in srgb, var(--slide-bg, #ffffff) 55%, transparent);
+      backdrop-filter: blur(18px) saturate(165%);
+      -webkit-backdrop-filter: blur(18px) saturate(165%);
+      border: 1px solid color-mix(in srgb, var(--slide-text, #ffffff) 16%, transparent);
+      box-shadow: inset 0 1px 0 color-mix(in srgb, var(--slide-text, #ffffff) 20%, transparent), 0 8px 28px rgba(0, 0, 0, 0.14);
+      border-radius: 12px;
+    }
+    /* 暗色底微调：底色提亮 8%（嵌套 color-mix 92% bg + 8% white 后再 55% 透明化），描边略提亮增强可读 */
+    [data-theme="dark"] .slides-card-glass .fact-stat-card,
+    [data-theme="dark"] .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block),
+    [data-theme="dark"] .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li,
+    .theme-dark .slides-card-glass .fact-stat-card,
+    .theme-dark .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block),
+    .theme-dark .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
+      background: color-mix(in srgb, color-mix(in srgb, var(--slide-bg, #121214) 92%, #ffffff) 55%, transparent);
+      border-color: color-mix(in srgb, var(--slide-text, #f1f5f9) 22%, transparent);
+    }
+    /* clover 象限块与列表卡片项需内边距承载玻璃卡视觉（fact 卡自带内边距不动） */
+    .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block) {
+      padding: 16px 18px;
+    }
+    .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
+      padding: 10px 14px;
+    }
+    /* 图片导出（isCapturingImages）：backdrop-filter 在 html2canvas 截图路径不渲染，显式关闭保持与 PDF 一致 */
+    .is-capturing .slides-card-glass .fact-stat-card,
+    .is-capturing .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block),
+    .is-capturing .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
     .fact-value-wrapper,
     .fact-value-box,
     .fact-value-text {
@@ -4783,7 +4819,7 @@
             v-else-if="currentSlide"
             :key="currentSlide.pageIndex"
             class="slide-content-wrapper"
-            :class="['layout-' + (currentSlide.frontmatter.layout || 'default'), 'spacing-' + currentSpacing, currentSlide.frontmatter.class, currentSlide.frontmatter.layoutClass, bgMotionClass, parallaxClass]"
+            :class="['layout-' + (currentSlide.frontmatter.layout || 'default'), 'spacing-' + currentSpacing, currentSlide.frontmatter.class, currentSlide.frontmatter.layoutClass, bgMotionClass, parallaxClass, cardStyleClass]"
             :data-chapter-no="chapterDisplayNo"
             :style="contentWrapperStyle"
           >
@@ -7719,6 +7755,23 @@
           return intensity
         })
         const parallaxClass = computed(() => parallaxIntensity.value !== null ? "slides-parallax" : "")
+
+        // P2-2 玻璃拟态卡片风格：页面级 cardStyle > 文档级默认 > 主题预设（aurora 玻璃主题默认 glass，属性可覆盖）
+        function resolveCardStyleLocal(v) {
+          const s = String(v || "").trim().toLowerCase()
+          if (s === "glass") return "glass"
+          if (s === "none" || s === "off" || s === "false") return "none"
+          return null
+        }
+        const cardStyleClass = computed(() => {
+          const slide = currentSlide.value
+          if (!slide) return ""
+          const pageCard = resolveCardStyleLocal(slide.frontmatter?.cardStyle)
+          if (pageCard) return pageCard === "glass" ? "slides-card-glass" : ""
+          const docCard = resolveCardStyleLocal(config.value?.cardStyle)
+          if (docCard) return docCard === "glass" ? "slides-card-glass" : ""
+          return String(config.value?.theme || "").trim().toLowerCase() === "aurora" ? "slides-card-glass" : ""
+        })
         const parallaxZoomPrefix = computed(() => {
           const z = currentSlideZoom.value
           return z !== 1 ? `scale(${z}) ` : ""
@@ -11139,6 +11192,7 @@
           bgMotionClass,
           parallaxIntensity,
           parallaxClass,
+          cardStyleClass,
           laserActive,
           penActive,
           penColorValue,

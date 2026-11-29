@@ -12,6 +12,7 @@ export const ATTR_DOC_SPACING = "custom-slides-spacing"
 export const ATTR_DOC_BACKGROUND = "custom-slides-background"
 export const ATTR_DOC_MOTION_STAGGER = "custom-slides-motion-stagger"
 export const ATTR_DOC_BG_MOTION = "custom-slides-bg-motion"
+export const ATTR_DOC_CARD_STYLE = "custom-slides-card-style"
 export const ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS = "custom-slides-show-unordered-list-markers"
 export const ATTR_DOC_SHOW_ORDERED_LIST_MARKERS = "custom-slides-show-ordered-list-markers"
 
@@ -32,6 +33,7 @@ export const ATTR_PAGE_VERSUS_LABEL = "custom-slides-versus-label"
 export const ATTR_PAGE_BG_MOTION = "custom-slides-bg-motion"
 export const ATTR_PAGE_BG_KENBURNS = "custom-slides-bg-kenburns"
 export const ATTR_PAGE_PARALLAX = "custom-slides-parallax"
+export const ATTR_PAGE_CARD_STYLE = "custom-slides-card-style"
 export const ATTR_PAGE_MASK = "custom-slides-mask"
 export const ATTR_PAGE_MASK_RATIO = "custom-slides-mask-ratio"
 export const ATTR_PAGE_MASK_STYLE = "custom-slides-mask-style"
@@ -76,6 +78,8 @@ export interface ISlidesPluginConfig {
   stagger?: string
   /** 文档级默认动态背景预设（页面未设置时继承）："aurora" | "grain" | "snow" | "grid-flow" */
   bgMotion?: string
+  /** 文档级默认卡片风格（页面未设置时继承）："glass"；"none" 显式关闭并压制主题预设 */
+  cardStyle?: string
   normalizeHeadingSizes?: boolean
   showUnorderedListMarkers?: boolean
   showOrderedListMarkers?: boolean
@@ -144,6 +148,37 @@ export function resolveParallaxIntensity(raw?: string | number | boolean | null)
 }
 
 /**
+ * 解析卡片风格取值（P2-2，IAL：custom-slides-card-style）
+ * - "glass" → 玻璃拟态卡片
+ * - "none" / "off" / "false" → 显式关闭
+ * - 其余（含未设置/非法值）→ null（视为未设置，由上层回退链决定）
+ */
+export function resolveCardStyle(raw?: string | null): "glass" | "none" | null {
+  const v = String(raw || "").trim().toLowerCase()
+  if (v === "glass") return "glass"
+  if (v === "none" || v === "off" || v === "false") return "none"
+  return null
+}
+
+/**
+ * 计算页面生效的卡片风格（P2-2）：页面级显式 > 文档级默认 > 主题预设
+ * 主题预设默认开（开放问题决议：aurora 玻璃主题默认 glass，页面/文档属性可覆盖关闭）
+ */
+export function resolveEffectiveCardStyle(
+  pageRaw?: string | null,
+  docRaw?: string | null,
+  theme?: string | null,
+): "glass" | null {
+  const page = resolveCardStyle(pageRaw)
+  if (page === "glass") return "glass"
+  if (page === "none") return null
+  const doc = resolveCardStyle(docRaw)
+  if (doc === "glass") return "glass"
+  if (doc === "none") return null
+  return String(theme || "").trim().toLowerCase() === "aurora" ? "glass" : null
+}
+
+/**
  * 判断指定版式是否属于多栏版式体系（统一 cols-header 或历史兼容 two-cols / two-cols-header / three-cols-header）
  */
 export function isColsHeaderLayout(layout?: string): boolean {
@@ -197,6 +232,8 @@ export interface ISlidePageFrontmatter {
   bgKenburns?: string
   /** 页面级 3D 鼠标视差强度："on"（默认 ±1.5°）或 1~10 放大系数；未设置时禁用 */
   parallax?: string
+  /** 页面级卡片风格："glass"（玻璃拟态）；"none" 显式关闭；未设置时继承文档级默认与主题预设 */
+  cardStyle?: string
   mask?: "down" | "right" | "clockwise" | "counter-clockwise" | "cw" | "ccw" | string
   maskRatio?: string
   maskStyle?: "solid" | "blur" | string
