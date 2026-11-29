@@ -11,6 +11,7 @@ export const ATTR_DOC_COLOR_SCHEMA = "custom-slides-color-schema"
 export const ATTR_DOC_SPACING = "custom-slides-spacing"
 export const ATTR_DOC_BACKGROUND = "custom-slides-background"
 export const ATTR_DOC_MOTION_STAGGER = "custom-slides-motion-stagger"
+export const ATTR_DOC_BG_MOTION = "custom-slides-bg-motion"
 export const ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS = "custom-slides-show-unordered-list-markers"
 export const ATTR_DOC_SHOW_ORDERED_LIST_MARKERS = "custom-slides-show-ordered-list-markers"
 
@@ -28,6 +29,8 @@ export const ATTR_PAGE_HEADER = "custom-slides-header"
 export const ATTR_PAGE_MOTION_STAGGER = "custom-slides-motion-stagger"
 export const ATTR_PAGE_CHAPTER_NO = "custom-slides-chapter-no"
 export const ATTR_PAGE_VERSUS_LABEL = "custom-slides-versus-label"
+export const ATTR_PAGE_BG_MOTION = "custom-slides-bg-motion"
+export const ATTR_PAGE_BG_KENBURNS = "custom-slides-bg-kenburns"
 export const ATTR_PAGE_MASK = "custom-slides-mask"
 export const ATTR_PAGE_MASK_RATIO = "custom-slides-mask-ratio"
 export const ATTR_PAGE_MASK_STYLE = "custom-slides-mask-style"
@@ -68,6 +71,8 @@ export interface ISlidesPluginConfig {
   background?: string
   /** 文档级默认交错入场（stagger）步长配置："auto" 或毫秒数字字符串 */
   stagger?: string
+  /** 文档级默认动态背景预设（页面未设置时继承）："aurora" | "grain" | "snow" | "grid-flow" */
+  bgMotion?: string
   normalizeHeadingSizes?: boolean
   showUnorderedListMarkers?: boolean
   showOrderedListMarkers?: boolean
@@ -95,6 +100,27 @@ export type TSlideLayout =
   | "timeline"
   | "steps"
   | string
+
+/** 动态背景预设词表（P1-2） */
+export const BG_MOTION_PRESETS = ["aurora", "grain", "snow", "grid-flow"] as const
+
+/**
+ * 解析动态背景预设取值：未设置 / "none" / 词表外取值返回 null（不挂动效层）
+ */
+export function resolveBgMotion(raw?: string | null): string | null {
+  const v = String(raw || "").trim().toLowerCase()
+  if (!v || v === "none" || v === "false" || v === "off") return null
+  return (BG_MOTION_PRESETS as readonly string[]).includes(v) ? v : null
+}
+
+/**
+ * 解析 Ken Burns 背景推拉取值："in"（缓慢放大）| "out"（缓慢缩小），其余返回 null（关闭）
+ */
+export function resolveBgKenburns(raw?: string | null): "in" | "out" | null {
+  const v = String(raw || "").trim().toLowerCase()
+  if (v === "in" || v === "out") return v
+  return null
+}
 
 /**
  * 判断指定版式是否属于多栏版式体系（统一 cols-header 或历史兼容 two-cols / two-cols-header / three-cols-header）
@@ -144,6 +170,10 @@ export interface ISlidePageFrontmatter {
   chapterNo?: number
   /** versus 对比版式中缝 VS 徽标文案（默认 "VS"） */
   versusLabel?: string
+  /** 页面级动态背景预设："aurora" | "grain" | "snow" | "grid-flow"；未设置时继承文档级默认 */
+  bgMotion?: string
+  /** 页面级背景图 Ken Burns 慢推拉："in"（缓慢放大）| "out"（缓慢缩小）；仅背景为图片时生效 */
+  bgKenburns?: string
   mask?: "down" | "right" | "clockwise" | "counter-clockwise" | "cw" | "ccw" | string
   maskRatio?: string
   maskStyle?: "solid" | "blur" | string

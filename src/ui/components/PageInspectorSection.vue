@@ -348,6 +348,84 @@
       </div>
     </div>
 
+    <!-- 动态背景（P1-2）：在静态背景之上叠加可选动态层（极光/颗粒/飘雪/地网），Ken Burns 仅对背景图生效 -->
+    <div v-if="isBgMotionEnabled" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="为静态背景叠加动态氛围层：极光光晕 / 胶片颗粒 / 飘雪粒子 / 透视地网；Ken Burns 慢推拉仅在页面背景为图片时生效"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>动态背景</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !pageBgMotion }"
+          @click="$emit('update:pageBgMotion', '')"
+        >
+          关闭
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgMotion === 'aurora' }"
+          @click="$emit('update:pageBgMotion', 'aurora')"
+        >
+          极光
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgMotion === 'grain' }"
+          @click="$emit('update:pageBgMotion', 'grain')"
+        >
+          颗粒
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgMotion === 'snow' }"
+          @click="$emit('update:pageBgMotion', 'snow')"
+        >
+          飘雪
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgMotion === 'grid-flow' }"
+          @click="$emit('update:pageBgMotion', 'grid-flow')"
+        >
+          地网
+        </button>
+      </div>
+      <div class="spm-segmented-group" style="margin-top: 6px;">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !pageBgKenburns }"
+          @click="$emit('update:pageBgKenburns', '')"
+        >
+          推拉关
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgKenburns === 'in' }"
+          @click="$emit('update:pageBgKenburns', 'in')"
+        >
+          缓慢放大
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageBgKenburns === 'out' }"
+          @click="$emit('update:pageBgKenburns', 'out')"
+        >
+          缓慢缩小
+        </button>
+      </div>
+      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+        极光/颗粒/飘雪/地网为常驻循环动画；背景推拉仅对「页面背景为图片」的页面生效，24s 缓速往返
+      </div>
+    </div>
+
     <!-- 页面动态蒙版 (Dynamic Mask) -->
     <div class="spm-card-control">
       <div class="spm-control-header">
@@ -639,6 +717,8 @@ const props = defineProps<{
   pageHeader?: boolean | string
   pageTransition: string
   pageStagger?: string
+  pageBgMotion?: string
+  pageBgKenburns?: string
   pageSpacing?: string
   pageImage?: string
   pageNotes?: string
@@ -660,6 +740,8 @@ const emit = defineEmits<{
   (e: 'update:pageHeader', val: boolean): void
   (e: 'update:pageTransition', val: string): void
   (e: 'update:pageStagger', val: string): void
+  (e: 'update:pageBgMotion', val: string): void
+  (e: 'update:pageBgKenburns', val: string): void
   (e: 'update:pageSpacing', val: string): void
   (e: 'update:pageImage', val: string): void
   (e: 'update:pageLayoutRatio', val: string): void
@@ -678,6 +760,9 @@ const emit = defineEmits<{
   (e: 'togglePageHide'): void
   (e: 'convertToSuperBlock'): void
 }>()
+
+// P1-2 动态背景分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
+const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))
 
 // 蒙版领域逻辑抽离：时钟/线性形态判定与比例升降级联动由 usePageMaskControls 提供
 const {

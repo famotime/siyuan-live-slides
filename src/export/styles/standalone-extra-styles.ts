@@ -590,6 +590,149 @@ export function getStandaloneExtraStyles(): string {
       opacity: 0 !important;
     }
 
+    /* ===== 动态背景预设（P1-2）：容器经 isolation 建立独立层叠上下文，动效层用负 z-index
+       位于页面背景之上、正文内容之下，不干扰蒙版层(z-index:50)；伪元素层分配：::before 专供 Ken Burns，::after 专供背景动效 ===== */
+    .slides-bg-motion-aurora,
+    .slides-bg-motion-grain,
+    .slides-bg-motion-snow,
+    .slides-bg-motion-grid-flow,
+    .slides-bg-kenburns-in,
+    .slides-bg-kenburns-out {
+      isolation: isolate;
+    }
+
+    /* aurora 极光 blob 漂移（借鉴 lanshu 03-aurora drift）——常驻循环动画，功耗敏感点：长时预览场景建议后续提供失焦暂停选项 */
+    .slides-bg-motion-aurora::after {
+      content: "";
+      position: absolute;
+      inset: -18%;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(38% 44% at 18% 26%, rgba(56, 189, 248, 0.34), transparent 70%),
+        radial-gradient(34% 40% at 80% 20%, rgba(167, 139, 250, 0.30), transparent 70%),
+        radial-gradient(46% 46% at 55% 84%, rgba(52, 211, 153, 0.24), transparent 70%);
+      filter: blur(44px) saturate(1.15);
+      animation: slidesBgAuroraDrift 18s ease-in-out infinite alternate;
+    }
+    @keyframes slidesBgAuroraDrift {
+      0% { transform: translate3d(-2.5%, -2%, 0) rotate(0deg) scale(1); }
+      50% { transform: translate3d(3.5%, 2.5%, 0) rotate(5deg) scale(1.07); }
+      100% { transform: translate3d(-1.5%, 3.5%, 0) rotate(-4deg) scale(1.03); }
+    }
+
+    /* grain 胶片颗粒（借鉴 lanshu 13-cinematic）：SVG feTurbulence 噪声平铺 + steps 抖动，避免 canvas 常驻 */
+    .slides-bg-motion-grain::after {
+      content: "";
+      position: absolute;
+      inset: -12%;
+      z-index: -1;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+      background-size: 220px 220px;
+      opacity: 0.16;
+      animation: slidesBgGrainJitter 0.9s steps(6) infinite;
+    }
+    @keyframes slidesBgGrainJitter {
+      0% { transform: translate3d(0, 0, 0); }
+      20% { transform: translate3d(-3%, 2%, 0); }
+      40% { transform: translate3d(2%, -3%, 0); }
+      60% { transform: translate3d(-2%, -2%, 0); }
+      80% { transform: translate3d(3%, 3%, 0); }
+      100% { transform: translate3d(0, 0, 0); }
+    }
+
+    /* snow 雪粒子双层粒径：粒子颜色取 currentColor（主题文字色）自动完成亮暗底适配（亮色底深粒子、暗色底亮粒子） */
+    .slides-bg-motion-snow::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        radial-gradient(3px 3px at 24px 36px, color-mix(in srgb, currentColor 62%, transparent) 49%, transparent 53%),
+        radial-gradient(2.2px 2.2px at 132px 118px, color-mix(in srgb, currentColor 50%, transparent) 49%, transparent 53%),
+        radial-gradient(1.6px 1.6px at 210px 52px, color-mix(in srgb, currentColor 40%, transparent) 49%, transparent 53%),
+        radial-gradient(2.6px 2.6px at 186px 214px, color-mix(in srgb, currentColor 54%, transparent) 49%, transparent 53%);
+      background-size: 260px 300px;
+      opacity: 0.7;
+      animation: slidesBgSnowFall 14s linear infinite;
+    }
+    @keyframes slidesBgSnowFall {
+      from { background-position: 0 0, 0 0, 0 0, 0 0; }
+      to { background-position: 0 300px, 0 300px, 0 300px, 0 300px; }
+    }
+
+    /* grid-flow 透视地网滚动（借鉴 lanshu 03-aurora floor）——常驻循环动画，功耗敏感点同 aurora */
+    .slides-bg-motion-grid-flow::after {
+      content: "";
+      position: absolute;
+      left: -55%;
+      right: -55%;
+      bottom: -14%;
+      height: 58%;
+      z-index: -1;
+      pointer-events: none;
+      background-image:
+        linear-gradient(color-mix(in srgb, currentColor 13%, transparent) 1.5px, transparent 1.5px),
+        linear-gradient(90deg, color-mix(in srgb, currentColor 13%, transparent) 1.5px, transparent 1.5px);
+      background-size: 44px 44px;
+      transform: perspective(420px) rotateX(58deg);
+      transform-origin: center top;
+      animation: slidesBgGridFlow 2.6s linear infinite;
+      mask-image: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85) 42%, #000 78%, transparent 100%);
+      -webkit-mask-image: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.85) 42%, #000 78%, transparent 100%);
+    }
+    @keyframes slidesBgGridFlow {
+      from { background-position: 0 0, 0 0; }
+      to { background-position: 0 44px, 0 44px; }
+    }
+
+    /* Ken Burns 背景图慢推拉（借鉴 lanshu kb 24s cubic-bezier(.3,.1,.3,1)）：仅背景为图片时由运行时挂类生效；
+       ::before 经 background:inherit 复制页面背景图整体缩放，原始背景垫底避免缩放边缘露底 */
+    .slides-bg-kenburns-in::before,
+    .slides-bg-kenburns-out::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background: inherit;
+      background-size: cover;
+      background-position: center;
+      will-change: transform;
+      animation: slidesBgKenburns 24s cubic-bezier(0.3, 0.1, 0.3, 1) infinite alternate;
+    }
+    .slides-bg-kenburns-in::before {
+      animation-name: slidesBgKenburnsIn;
+    }
+    .slides-bg-kenburns-out::before {
+      animation-name: slidesBgKenburnsOut;
+    }
+    @keyframes slidesBgKenburnsIn {
+      from { transform: scale(1); }
+      to { transform: scale(1.14); }
+    }
+    @keyframes slidesBgKenburnsOut {
+      from { transform: scale(1.14); }
+      to { transform: scale(1); }
+    }
+
+    /* reduced-motion：动态背景与 Ken Burns 全部静态化（Ken Burns out 复位到 scale(1) 避免静止偏移） */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-bg-motion-aurora::after,
+      .slides-bg-motion-grain::after,
+      .slides-bg-motion-snow::after,
+      .slides-bg-motion-grid-flow::after,
+      .slides-bg-kenburns-in::before,
+      .slides-bg-kenburns-out::before {
+        animation: none !important;
+      }
+      .slides-bg-kenburns-out::before {
+        transform: none !important;
+      }
+    }
+
     /* ===== 页面转场（P1-1 幽灵节点方案，词表与沙箱 .transition-* 一致） ===== */
     /* 幽灵节点：旧页静态快照，绝对定位覆盖视口；z-index 位于蒙版层(50)之上、总览(900)/跳页角标(1000)/灯箱(999999)之下 */
     .slides-transition-ghost {

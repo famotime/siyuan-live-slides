@@ -14,6 +14,7 @@ import {
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
   ATTR_DOC_MOTION_STAGGER,
+  ATTR_DOC_BG_MOTION,
   ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS,
   ATTR_DOC_SHOW_ORDERED_LIST_MARKERS,
   ATTR_PAGE_SPACING,
@@ -39,6 +40,8 @@ import {
   ATTR_PAGE_MOTION_STAGGER,
   ATTR_PAGE_CHAPTER_NO,
   ATTR_PAGE_VERSUS_LABEL,
+  ATTR_PAGE_BG_MOTION,
+  ATTR_PAGE_BG_KENBURNS,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -85,6 +88,9 @@ export function parseDocumentConfig(
   // 文档级默认交错入场步长（页面级 stagger 未设置时由各渲染端回退到该值）
   const docStagger = isFeatureEnabled("motionStagger") ? (attrs[ATTR_DOC_MOTION_STAGGER]?.trim() || "") : ""
 
+  // 文档级默认动态背景预设（页面级 bgMotion 未设置时由各渲染端回退到该值），bgMotion 开关关闭时不进模型
+  const docBgMotion = isFeatureEnabled("bgMotion") ? (attrs[ATTR_DOC_BG_MOTION]?.trim() || "") : ""
+
   const showUnorderedListMarkers =
     attrs[ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS] !== undefined
       ? attrs[ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS] !== "false"
@@ -103,6 +109,7 @@ export function parseDocumentConfig(
     spacing: (attrs[ATTR_DOC_SPACING]?.trim() as any) || DEFAULT_SLIDES_CONFIG.spacing,
     background: attrs[ATTR_DOC_BACKGROUND]?.trim() || "",
     stagger: docStagger,
+    bgMotion: docBgMotion,
     normalizeHeadingSizes: globalSettings.normalizeHeadingSizes,
     showUnorderedListMarkers,
     showOrderedListMarkers,
@@ -201,6 +208,14 @@ export function parsePageAttrs(
     frontmatter.versusLabel = attrs[ATTR_PAGE_VERSUS_LABEL].trim()
   }
 
+  // 页面级动态背景预设与 Ken Burns 推拉（bgMotion 开关关闭时不进模型）
+  if (attrs[ATTR_PAGE_BG_MOTION] && isFeatureEnabled("bgMotion")) {
+    frontmatter.bgMotion = attrs[ATTR_PAGE_BG_MOTION].trim()
+  }
+  if (attrs[ATTR_PAGE_BG_KENBURNS] && isFeatureEnabled("bgMotion")) {
+    frontmatter.bgKenburns = attrs[ATTR_PAGE_BG_KENBURNS].trim()
+  }
+
   if (attrs[ATTR_PAGE_MASK]) {
     frontmatter.mask = attrs[ATTR_PAGE_MASK].trim()
   }
@@ -237,6 +252,8 @@ export function parsePageAttrs(
         ATTR_PAGE_MOTION_STAGGER,
         ATTR_PAGE_CHAPTER_NO,
         ATTR_PAGE_VERSUS_LABEL,
+        ATTR_PAGE_BG_MOTION,
+        ATTR_PAGE_BG_KENBURNS,
         ATTR_PAGE_MASK,
         ATTR_PAGE_MASK_RATIO,
         ATTR_PAGE_MASK_STYLE,

@@ -62,7 +62,8 @@ export type FeatureKey =
   | 'smartSplit'
   | 'smartAnimation'
   | 'speakerNotesBlocks'
-  | 'motionStagger';
+  | 'motionStagger'
+  | 'bgMotion';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -140,6 +141,8 @@ export interface FeatureFlagConfig {
   speakerNotesBlocks: boolean;
   /** 页面级交错入场（stagger）总开关 */
   motionStagger: boolean;
+  /** 动态背景预设与 Ken Burns 推拉总开关（P1-2） */
+  bgMotion: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -157,6 +160,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   smartAnimation: true,
   speakerNotesBlocks: true,
   motionStagger: true,
+  bgMotion: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

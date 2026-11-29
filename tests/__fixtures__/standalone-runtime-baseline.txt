@@ -1096,6 +1096,16 @@
           container.style.removeProperty("--slide-text");
         }
 
+        // P1-2 动态背景与 Ken Burns：页面级 bgMotion 优先，未设置时回退文档级默认；
+        // Ken Burns 仅在背景为图片（http//data:/assets/ 路径）时生效
+        const bgMotionRaw = String(slide.frontmatter?.bgMotion || (data.config && data.config.bgMotion) || "").trim().toLowerCase();
+        const bgMotionVal = (bgMotionRaw && bgMotionRaw !== "none" && ["aurora", "grain", "snow", "grid-flow"].indexOf(bgMotionRaw) !== -1) ? bgMotionRaw : null;
+        if (bgMotionVal) container.classList.add("slides-bg-motion-" + bgMotionVal);
+        const bgKbVal = String(slide.frontmatter?.bgKenburns || "").trim().toLowerCase();
+        if ((bgKbVal === "in" || bgKbVal === "out") && slideBg && /^(http|\/|data:|assets\/)/.test(slideBg)) {
+          container.classList.add("slides-bg-kenburns-" + bgKbVal);
+        }
+
         maskOverlayEl = null;
         maskDividerEl = null;
         const maskDir = slide.frontmatter?.mask;

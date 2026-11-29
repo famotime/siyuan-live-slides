@@ -75,6 +75,8 @@
         :detected-sb-info="detectedSbInfo"
         :page-transition="pageTransition"
         :page-stagger="pageStagger"
+        :page-bg-motion="pageBgMotion"
+        :page-bg-kenburns="pageBgKenburns"
         :page-spacing="pageSpacing"
         :page-image="pageImage"
         :page-notes="currentSlideNotes"
@@ -93,6 +95,8 @@
         @reset-superblock-ratio="onResetSuperBlockRatio"
         @update:page-transition="onTransitionChange"
         @update:page-stagger="onStaggerChange"
+        @update:page-bg-motion="onBgMotionChange"
+        @update:page-bg-kenburns="onBgKenburnsChange"
         @update:page-spacing="onPageSpacingChange"
         @update:page-image="onImageChange"
         @add-note-block="onAddNoteBlock"
@@ -227,6 +231,8 @@ import {
   ATTR_PAGE_LAYOUT_RATIO,
   ATTR_PAGE_HEADER,
   ATTR_PAGE_MOTION_STAGGER,
+  ATTR_PAGE_BG_MOTION,
+  ATTR_PAGE_BG_KENBURNS,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -373,6 +379,8 @@ const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITIO
 
 // 页面级交错入场步长（stagger）：空串表示未启用（关闭时移除属性）
 const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
+const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
+const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')
 const pageBackground = ref('')
 const pageImage = ref('')
 const pageSpacing = computed(() => activeBlockAttrs.value[ATTR_PAGE_SPACING] || 'inherit')
@@ -725,6 +733,15 @@ function onTransitionChange(val: string) {
 // 交错入场（stagger）步长变更：空值移除属性（关闭），"auto" 或毫秒数字写入页面级属性
 function onStaggerChange(val: string) {
   savePageAttr(ATTR_PAGE_MOTION_STAGGER, val)
+}
+
+// P1-2 动态背景与背景推拉变更：空值移除属性（关闭），预设值写入页面级属性
+function onBgMotionChange(val: string) {
+  savePageAttr(ATTR_PAGE_BG_MOTION, val)
+}
+
+function onBgKenburnsChange(val: string) {
+  savePageAttr(ATTR_PAGE_BG_KENBURNS, val)
 }
 
 function onImageChange(val: string) {
