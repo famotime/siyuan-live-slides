@@ -171,6 +171,7 @@ export function getStandaloneExtraStyles(): string {
       background: rgba(255, 255, 255, 0.45);
     }
     /* Slidev Micro-motion Keyframes & Presets */
+    /* 入场动画延迟统一公式：显式 --motion-delay 优先，叠加页面级交错步长（--stagger-i * --stagger-step，未启用时均为 0） */
     @keyframes slidesMotionFadeIn { from { opacity: 0; } to { opacity: 1; } }
     @keyframes slidesMotionSlideUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes slidesMotionSlideDown { from { opacity: 0; transform: translateY(-40px); } to { opacity: 1; transform: translateY(0); } }
@@ -183,13 +184,23 @@ export function getStandaloneExtraStyles(): string {
       80% { transform: translateY(4px); }
       100% { transform: translateY(0); }
     }
-    .slides-motion-fade-in { animation: slidesMotionFadeIn var(--motion-duration, 0.4s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-slide-up { animation: slidesMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-slide-down { animation: slidesMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-slide-left { animation: slidesMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-slide-right { animation: slidesMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-zoom-in, .slides-motion-pop { animation: slidesMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both; }
-    .slides-motion-bounce { animation: slidesMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both; }
+    @keyframes slidesMotionBlurIn { from { opacity: 0; filter: blur(18px); } to { opacity: 1; filter: blur(0); } }
+    @keyframes slidesMotionWipeUp { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+    @keyframes slidesMotionWipeDown { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+    @keyframes slidesMotionWipeLeft { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+    @keyframes slidesMotionWipeRight { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+    .slides-motion-fade-in { animation: slidesMotionFadeIn var(--motion-duration, 0.4s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-slide-up { animation: slidesMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-slide-down { animation: slidesMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-slide-left { animation: slidesMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-slide-right { animation: slidesMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-zoom-in, .slides-motion-pop { animation: slidesMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-bounce { animation: slidesMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-blur-in { animation: slidesMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-wipe-up { animation: slidesMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-wipe-down { animation: slidesMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-wipe-left { animation: slidesMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
+    .slides-motion-wipe-right { animation: slidesMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
 
     /* Slidev Emphasis & Advanced Micro-Animations */
     @keyframes slidesPulseGlow {
@@ -253,6 +264,29 @@ export function getStandaloneExtraStyles(): string {
     .v-click-hidden.slides-anim-shimmer {
       animation: none !important;
       opacity: 0 !important;
+    }
+
+    /* 新增入场预设（blur-in / wipe 四向）在 v-click 隐藏态下禁用动画 */
+    .v-click-hidden.slides-motion-blur-in,
+    .v-click-hidden.slides-motion-wipe-up,
+    .v-click-hidden.slides-motion-wipe-down,
+    .v-click-hidden.slides-motion-wipe-left,
+    .v-click-hidden.slides-motion-wipe-right {
+      animation: none !important;
+    }
+
+    /* 页面级交错入场（stagger）：容器承载步长，运行时按序为入场块写入 --stagger-i */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-motion-blur-in,
+      .slides-motion-wipe-up,
+      .slides-motion-wipe-down,
+      .slides-motion-wipe-left,
+      .slides-motion-wipe-right {
+        animation: none !important;
+        opacity: 1 !important;
+        filter: none !important;
+        clip-path: none !important;
+      }
     }
     .controls {
       position: absolute; bottom: 16px; display: flex; gap: 12px; align-items: center;

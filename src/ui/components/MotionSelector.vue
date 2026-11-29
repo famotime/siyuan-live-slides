@@ -350,6 +350,21 @@ function onDelayChange(val: number) {
 .stage-motion-bounce {
   animation: stageMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
 }
+.stage-motion-blur-in {
+  animation: stageMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-up {
+  animation: stageMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-down {
+  animation: stageMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-left {
+  animation: stageMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-right {
+  animation: stageMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
 
 @keyframes stageMotionFadeIn {
   from { opacity: 0; }
@@ -386,6 +401,31 @@ function onDelayChange(val: number) {
   60% { opacity: 1; transform: translateY(-5px); }
   80% { transform: translateY(2px); }
   100% { transform: translateY(0); }
+}
+
+@keyframes stageMotionBlurIn {
+  from { opacity: 0; filter: blur(12px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes stageMotionWipeUp {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeDown {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeLeft {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeRight {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 /* 2. 可视化微动效网格 */
@@ -494,6 +534,31 @@ function onDelayChange(val: number) {
   animation: miniAnimBounce 1.4s infinite cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+.spm-motion-item:hover .mini-anim-blur-in,
+.spm-motion-item.active .mini-anim-blur-in {
+  animation: miniAnimBlurIn 1.2s infinite ease-in-out;
+}
+
+.spm-motion-item:hover .mini-anim-wipe-up,
+.spm-motion-item.active .mini-anim-wipe-up {
+  animation: miniAnimWipeUp 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spm-motion-item:hover .mini-anim-wipe-down,
+.spm-motion-item.active .mini-anim-wipe-down {
+  animation: miniAnimWipeDown 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spm-motion-item:hover .mini-anim-wipe-left,
+.spm-motion-item.active .mini-anim-wipe-left {
+  animation: miniAnimWipeLeft 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spm-motion-item:hover .mini-anim-wipe-right,
+.spm-motion-item.active .mini-anim-wipe-right {
+  animation: miniAnimWipeRight 1.2s infinite cubic-bezier(0.16, 1, 0.3, 1);
+}
+
 @keyframes miniAnimSlideUp {
   0% { transform: translateY(7px); opacity: 0; }
   40%, 75% { transform: translateY(0); opacity: 1; }
@@ -536,6 +601,36 @@ function onDelayChange(val: number) {
   60% { transform: translateY(1px); }
   75%, 85% { transform: translateY(0); opacity: 1; }
   100% { transform: translateY(0); opacity: 0; }
+}
+
+@keyframes miniAnimBlurIn {
+  0% { opacity: 0; filter: blur(5px); }
+  45%, 75% { opacity: 1; filter: blur(0); }
+  100% { opacity: 0.1; filter: blur(0); }
+}
+
+@keyframes miniAnimWipeUp {
+  0% { clip-path: inset(100% 0 0 0); }
+  45%, 75% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 100% 0); }
+}
+
+@keyframes miniAnimWipeDown {
+  0% { clip-path: inset(0 0 100% 0); }
+  45%, 75% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(100% 0 0 0); }
+}
+
+@keyframes miniAnimWipeLeft {
+  0% { clip-path: inset(0 0 0 100%); }
+  45%, 75% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes miniAnimWipeRight {
+  0% { clip-path: inset(0 100% 0 0); }
+  45%, 75% { clip-path: inset(0 0 0 0); }
+  100% { clip-path: inset(0 0 0 100%); }
 }
 
 /* 3. 时长与延迟参数精细调节 */

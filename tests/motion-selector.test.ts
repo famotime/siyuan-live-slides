@@ -20,9 +20,9 @@ describe('MotionSelector - 入场微动效与多模式可视化选择器', () =>
     expect(typeof MotionSelector).toBe('object')
   })
 
-  it('应内置完整的 7 种入场微动效预设且包含完备的中文与描述', () => {
+  it('应内置完整的 12 种入场微动效预设且包含完备的中文与描述', () => {
     expect(MOTION_PRESETS).toBeDefined()
-    expect(MOTION_PRESETS.length).toBe(7)
+    expect(MOTION_PRESETS.length).toBe(12)
 
     const presetNames = MOTION_PRESETS.map((m: IMotionPreset) => m.name)
     expect(presetNames).toContain('slide-up')
@@ -32,6 +32,12 @@ describe('MotionSelector - 入场微动效与多模式可视化选择器', () =>
     expect(presetNames).toContain('slide-right')
     expect(presetNames).toContain('zoom-in')
     expect(presetNames).toContain('bounce')
+    // 借鉴 lanshu 扩充的入场词表：失焦 + 四向擦除
+    expect(presetNames).toContain('blur-in')
+    expect(presetNames).toContain('wipe-up')
+    expect(presetNames).toContain('wipe-down')
+    expect(presetNames).toContain('wipe-left')
+    expect(presetNames).toContain('wipe-right')
 
     for (const item of MOTION_PRESETS) {
       expect(item.name).toBeTruthy()
@@ -50,6 +56,11 @@ describe('MotionSelector - 入场微动效与多模式可视化选择器', () =>
     expect(map.get('slide-right')).toBe('右滑')
     expect(map.get('zoom-in')).toBe('缩放')
     expect(map.get('bounce')).toBe('弹性')
+    expect(map.get('blur-in')).toBe('失焦')
+    expect(map.get('wipe-up')).toBe('上擦')
+    expect(map.get('wipe-down')).toBe('下擦')
+    expect(map.get('wipe-left')).toBe('左擦')
+    expect(map.get('wipe-right')).toBe('右擦')
   })
 
   it('时长与延迟预设选项应涵盖常见演示节奏', () => {

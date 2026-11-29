@@ -9,7 +9,7 @@ export interface IMotionPreset {
   type: 'slide' | 'fade' | 'zoom' | 'bounce'
 }
 
-/** 7 种标准的入场微动效预设 */
+/** 12 种标准的入场微动效预设 */
 export const MOTION_PRESETS: IMotionPreset[] = [
   { name: 'slide-up', label: '上浮', desc: '自下向上平滑升起并淡入，最通用的优雅要点呈现', type: 'slide' },
   { name: 'fade-in', label: '淡入', desc: '原地平滑淡入，无位移干扰，适合学术与柔和叙事', type: 'fade' },
@@ -18,6 +18,11 @@ export const MOTION_PRESETS: IMotionPreset[] = [
   { name: 'slide-right', label: '右滑', desc: '从左向右平滑推入，适合逆向对比或回归说明', type: 'slide' },
   { name: 'zoom-in', label: '缩放', desc: '从小到大微缩放弹出，带有弹性视觉焦点冲击力', type: 'zoom' },
   { name: 'bounce', label: '弹性', desc: '带有自然物理弹跳回弹阻尼，极具现代科技发布会感', type: 'bounce' },
+  { name: 'blur-in', label: '失焦', desc: '由失焦模糊渐至清晰的聚焦式入场，富有镜头对焦质感', type: 'fade' },
+  { name: 'wipe-up', label: '上擦', desc: '自下向上擦除显露内容，如帷幕升起，适合分层逐条叙事', type: 'slide' },
+  { name: 'wipe-down', label: '下擦', desc: '自上向下擦除显露内容，如幕布垂落，适合逐级揭示', type: 'slide' },
+  { name: 'wipe-left', label: '左擦', desc: '自右向左横向擦除显露，方向感强，适合架构分层与推进叙事', type: 'slide' },
+  { name: 'wipe-right', label: '右擦', desc: '自左向右横向擦除显露，适合逆向回溯或双栏依次呈现', type: 'slide' },
 ]
 
 /** 常用持续时长预设 (ms) */
