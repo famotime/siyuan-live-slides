@@ -627,6 +627,21 @@ const themeOptions = [
     label: '黑金 luxury',
     desc: '黑金奢华风：近黑底色、金色衬线与典雅饰线，适合品牌发布、年度盛典与高端汇报',
   },
+  {
+    value: 'oriental',
+    label: '水墨 oriental',
+    desc: '水墨宣纸风：宣纸米色底、墨色衬线与朱砂印章点缀，适合人文讲座、文化活动与传统主题',
+  },
+  {
+    value: 'chalkboard',
+    label: '黑板 chalkboard',
+    desc: '黑板手写风：板绿底色、粉笔白文字与粉黄粉笔点缀，适合课堂教学、工作坊与轻松分享',
+  },
+  {
+    value: 'blueprint',
+    label: '蓝图 blueprint',
+    desc: '蓝图工程风：蓝图深蓝底、描线白文字与标注黄点缀，适合架构设计、技术方案与工程规划',
+  },
 ]
 
 function onToggleWebServe(enabled: boolean) {

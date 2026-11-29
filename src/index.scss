@@ -1102,6 +1102,67 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
       background: rgba(169, 159, 140, 0.45);
     }
   }
+
+  &.theme-preview--oriental {
+    background: #f7f3e9;
+
+    .spm-theme-card-title {
+      font-family: "Source Han Serif SC", "Songti SC", "SimSun", serif;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: #1c1a17;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 74%;
+      height: 3px;
+      background: #c13b2a;
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 56%;
+      background: rgba(28, 26, 23, 0.35);
+    }
+  }
+
+  &.theme-preview--chalkboard {
+    background: #2a3b33;
+
+    .spm-theme-card-title {
+      font-weight: 800;
+      color: #f4f1e8;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 76%;
+      background: #ffd866;
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 58%;
+      background: rgba(197, 204, 184, 0.5);
+    }
+  }
+
+  &.theme-preview--blueprint {
+    background: #0f2a43;
+
+    .spm-theme-card-title {
+      font-family: "Consolas", "JetBrains Mono", monospace;
+      font-weight: 700;
+      color: #e6eef7;
+    }
+
+    .spm-theme-card-line.is-primary {
+      width: 78%;
+      background: #f7c948;
+    }
+
+    .spm-theme-card-line.is-secondary {
+      width: 58%;
+      background: rgba(143, 169, 196, 0.5);
+    }
+  }
 }
 
 .spm-theme-card-label {

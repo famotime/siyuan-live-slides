@@ -99,6 +99,24 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       --slide-text-secondary: #6b6455 !important;
       --slide-accent: #a1811f !important;
     }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-oriental,
+    .slide-viewport[data-theme="light"].slides-theme-oriental {
+      --slide-text: #1c1a17 !important;
+      --slide-text-secondary: #6e675b !important;
+      --slide-accent: #c13b2a !important;
+    }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-chalkboard,
+    .slide-viewport[data-theme="light"].slides-theme-chalkboard {
+      --slide-text: #2c332e !important;
+      --slide-text-secondary: #5d6b60 !important;
+      --slide-accent: #a67f1a !important;
+    }
+    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-blueprint,
+    .slide-viewport[data-theme="light"].slides-theme-blueprint {
+      --slide-text: #0f2a43 !important;
+      --slide-text-secondary: #4a6076 !important;
+      --slide-accent: #a87f14 !important;
+    }
     /* 单页为 dark 时高特异性覆盖，即使外层是 light 也强制生效 */
     [data-theme="light"] .slide-viewport[data-theme="dark"],
     .slide-viewport[data-theme="dark"] {
@@ -139,6 +157,24 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       --slide-text: #f5efe0 !important;
       --slide-text-secondary: #a99f8c !important;
       --slide-accent: #c9a227 !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-oriental,
+    .slide-viewport[data-theme="dark"].slides-theme-oriental {
+      --slide-text: #f2ebdd !important;
+      --slide-text-secondary: #a69b85 !important;
+      --slide-accent: #d4634f !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-chalkboard,
+    .slide-viewport[data-theme="dark"].slides-theme-chalkboard {
+      --slide-text: #f4f1e8 !important;
+      --slide-text-secondary: #c5ccb8 !important;
+      --slide-accent: #ffd866 !important;
+    }
+    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-blueprint,
+    .slide-viewport[data-theme="dark"].slides-theme-blueprint {
+      --slide-text: #e6eef7 !important;
+      --slide-text-secondary: #8fa9c4 !important;
+      --slide-accent: #f7c948 !important;
     }
     .slides-theme-tech .layout-cover h1,
     .slides-theme-tech .layout-cover .slide-block h1 {
@@ -685,6 +721,208 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       height: 1.5px;
       background: linear-gradient(90deg, var(--slide-accent), transparent);
       margin: 6px 0 14px;
+    }
+
+    /* ===== 水墨宣纸主题 (oriental)：宣纸米色 + 墨色 + 朱砂 accent，衬线排版（P1-3 借鉴 08-oriental） ===== */
+    .slides-theme-oriental,
+    [data-slides-theme="oriental"] {
+      --slide-font: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      --slide-accent: #c13b2a;
+      --slide-accent-secondary: #8c2f23;
+      letter-spacing: 0.02em;
+    }
+    [data-theme="light"][data-slides-theme="oriental"],
+    [data-theme="light"] .slides-theme-oriental {
+      --slide-bg: #f7f3e9;
+      --slide-text: #1c1a17;
+      --slide-text-secondary: #6e675b;
+      --slide-code-bg: #efe9d9;
+      --slide-code-border: rgba(193, 59, 42, 0.22);
+      --slide-accent: #c13b2a;
+      --slide-accent-secondary: #8c2f23;
+      --slide-card-bg: rgba(255, 251, 240, 0.75);
+      --slide-card-border: rgba(28, 26, 23, 0.16);
+      --slide-card-shadow: 0 2px 10px rgba(28, 26, 23, 0.06);
+    }
+    [data-theme="dark"][data-slides-theme="oriental"],
+    [data-theme="dark"] .slides-theme-oriental {
+      --slide-bg: #16130e;
+      --slide-text: #f2ebdd;
+      --slide-text-secondary: #a69b85;
+      --slide-code-bg: #221e16;
+      --slide-code-border: rgba(212, 110, 96, 0.3);
+      --slide-accent: #d4634f;
+      --slide-accent-secondary: #e08b76;
+      --slide-card-bg: rgba(34, 30, 22, 0.8);
+      --slide-card-border: rgba(212, 110, 96, 0.26);
+      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+    }
+    .slides-theme-oriental,
+    .slides-theme-oriental .slide-content {
+      font-family: var(--slide-font) !important;
+    }
+    .slides-theme-oriental h1,
+    .slides-theme-oriental h2,
+    .slides-theme-oriental h3,
+    .slides-theme-oriental h4,
+    .slides-theme-oriental h5,
+    .slides-theme-oriental h6 {
+      font-family: var(--slide-font) !important;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+    }
+    /* 水墨封面：墨色衬线巨字 + 朱砂印章方块 */
+    .slides-theme-oriental .layout-cover h1 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text) !important;
+      font-size: 4rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.06em !important;
+      line-height: 1.2 !important;
+    }
+    .slides-theme-oriental .layout-cover h1::after {
+      content: "";
+      display: block;
+      width: 30px;
+      height: 30px;
+      background: var(--slide-accent);
+      border-radius: 3px;
+      margin-top: 18px;
+      opacity: 0.92;
+    }
+    .slides-theme-oriental .layout-cover h2 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text-secondary) !important;
+    }
+
+    /* ===== 黑板手写主题 (chalkboard)：板绿底 + 粉笔白 + 粉黄 accent（P1-3 借鉴 23-chalkboard） ===== */
+    .slides-theme-chalkboard,
+    [data-slides-theme="chalkboard"] {
+      --slide-font: "Segoe UI", "Trebuchet MS", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --slide-accent: #ffd866;
+      --slide-accent-secondary: #f7a8b8;
+    }
+    [data-theme="light"][data-slides-theme="chalkboard"],
+    [data-theme="light"] .slides-theme-chalkboard {
+      --slide-bg: #f2f1e7;
+      --slide-text: #2c332e;
+      --slide-text-secondary: #5d6b60;
+      --slide-code-bg: #e6e5d5;
+      --slide-code-border: rgba(166, 127, 26, 0.28);
+      --slide-accent: #a67f1a;
+      --slide-accent-secondary: #c26a7a;
+      --slide-card-bg: rgba(255, 253, 244, 0.8);
+      --slide-card-border: rgba(44, 51, 46, 0.18);
+      --slide-card-shadow: 0 2px 10px rgba(44, 51, 46, 0.07);
+    }
+    [data-theme="dark"][data-slides-theme="chalkboard"],
+    [data-theme="dark"] .slides-theme-chalkboard {
+      --slide-bg: #2a3b33;
+      --slide-text: #f4f1e8;
+      --slide-text-secondary: #c5ccb8;
+      --slide-code-bg: #22322b;
+      --slide-code-border: rgba(255, 216, 102, 0.3);
+      --slide-accent: #ffd866;
+      --slide-accent-secondary: #f7a8b8;
+      --slide-card-bg: rgba(34, 50, 43, 0.85);
+      --slide-card-border: rgba(255, 216, 102, 0.24);
+      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    }
+    .slides-theme-chalkboard,
+    .slides-theme-chalkboard .slide-content {
+      font-family: var(--slide-font) !important;
+    }
+    .slides-theme-chalkboard h1,
+    .slides-theme-chalkboard h2,
+    .slides-theme-chalkboard h3,
+    .slides-theme-chalkboard h4,
+    .slides-theme-chalkboard h5,
+    .slides-theme-chalkboard h6 {
+      font-weight: 700;
+    }
+    /* 粉笔封面：粉笔白大字 + 粉黄虚线下划饰线 */
+    .slides-theme-chalkboard .layout-cover h1 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text) !important;
+      font-size: 4rem !important;
+      font-weight: 800 !important;
+      line-height: 1.15 !important;
+      text-decoration: underline;
+      text-decoration-style: dashed;
+      text-decoration-color: var(--slide-accent);
+      text-decoration-thickness: 3px;
+      text-underline-offset: 12px;
+    }
+    .slides-theme-chalkboard .layout-cover h2 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text-secondary) !important;
+    }
+
+    /* ===== 蓝图工程主题 (blueprint)：蓝图深蓝 + 描线白 + 标注黄（P1-3 借鉴 27-blueprint） ===== */
+    .slides-theme-blueprint,
+    [data-slides-theme="blueprint"] {
+      --slide-font: "Consolas", "JetBrains Mono", "Cascadia Code", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+      --slide-accent: #f7c948;
+      --slide-accent-secondary: #ffdd75;
+      letter-spacing: 0.01em;
+    }
+    [data-theme="light"][data-slides-theme="blueprint"],
+    [data-theme="light"] .slides-theme-blueprint {
+      --slide-bg: #f0f4f8;
+      --slide-text: #0f2a43;
+      --slide-text-secondary: #4a6076;
+      --slide-code-bg: #e2eaf3;
+      --slide-code-border: rgba(168, 127, 20, 0.28);
+      --slide-accent: #a87f14;
+      --slide-accent-secondary: #8c690e;
+      --slide-card-bg: rgba(255, 255, 255, 0.85);
+      --slide-card-border: rgba(15, 42, 67, 0.2);
+      --slide-card-shadow: 0 2px 10px rgba(15, 42, 67, 0.08);
+    }
+    [data-theme="dark"][data-slides-theme="blueprint"],
+    [data-theme="dark"] .slides-theme-blueprint {
+      --slide-bg: #0f2a43;
+      --slide-text: #e6eef7;
+      --slide-text-secondary: #8fa9c4;
+      --slide-code-bg: #12314e;
+      --slide-code-border: rgba(247, 201, 72, 0.3);
+      --slide-accent: #f7c948;
+      --slide-accent-secondary: #ffdd75;
+      --slide-card-bg: rgba(18, 49, 78, 0.7);
+      --slide-card-border: rgba(247, 201, 72, 0.22);
+      --slide-card-shadow: 0 6px 20px rgba(2, 12, 27, 0.45);
+    }
+    .slides-theme-blueprint,
+    .slides-theme-blueprint .slide-content {
+      font-family: var(--slide-font) !important;
+    }
+    /* 蓝图封面：描线白工程字 + 标注黄角标线 */
+    .slides-theme-blueprint .layout-cover h1 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text) !important;
+      font-size: 3.9rem !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.02em !important;
+      line-height: 1.15 !important;
+      border-left: 4px solid var(--slide-accent);
+      padding-left: 18px;
+    }
+    .slides-theme-blueprint .layout-cover h2 {
+      background: none !important;
+      -webkit-background-clip: initial !important;
+      -webkit-text-fill-color: initial !important;
+      color: var(--slide-text-secondary) !important;
+      font-weight: 500 !important;
     }
 
     /* 复杂背景防穿透文字保护 (Text Scrim & Backdrop Protection) */
