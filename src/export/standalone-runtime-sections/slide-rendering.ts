@@ -909,6 +909,11 @@ export function getSlideRenderingSection(): string {
 
         syncAutoplayVideos();
 
+        // 翻页后置钩子（P1-4）：退出 B/W 黑白屏遮罩、重放当前页批注
+        // （均为 typeof 守卫调用——批注分节受 annotation 构建期开关控制，关闭时不拼装）
+        if (typeof clearScreenShield === "function") clearScreenShield();
+        if (typeof onStandalonePageRendered === "function") onStandalonePageRendered();
+
         function runSlideAnimations(container) {
           if (!container) return;
           // P1-6 SVG 描线入场准备：为 draw 预设块内描边元素计算 getTotalLength 写入 --len，

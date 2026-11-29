@@ -7,20 +7,39 @@ import { getOverviewDomSection } from "../src/export/standalone-runtime-sections
 import { getNavigationHelpersSection } from "../src/export/standalone-runtime-sections/navigation-helpers"
 import { getBlockRenderingSection } from "../src/export/standalone-runtime-sections/block-rendering"
 import { getSlideRenderingSection } from "../src/export/standalone-runtime-sections/slide-rendering"
+import { getAnnotationSection } from "../src/export/standalone-runtime-sections/annotation"
 import { getLightboxSection } from "../src/export/standalone-runtime-sections/lightbox"
 import { getJumpBadgeSection } from "../src/export/standalone-runtime-sections/jump-badge"
 import { getOverviewLayerSection } from "../src/export/standalone-runtime-sections/overview-layer"
 import { getKeyboardScrollInitSection } from "../src/export/standalone-runtime-sections/keyboard-scroll-init"
+import { FEATURE_FLAGS } from "../src/feature-flags/feature-flags"
 
 /**
  * RF-018 快照基线测试：分节拆分后的运行时输出必须与拆分前完全一致（字节级）。
  * 基线文件由拆分前的 getStandaloneClientRuntimeScript() 输出固化生成。
+ * P1-4 起：放映批注分节受 annotation 构建期开关条件拼装（默认开启）。
  */
 
 const BASELINE_PATH = path.join(__dirname, "__fixtures__", "standalone-runtime-baseline.txt")
 
 function readBaseline(): string {
   return fs.readFileSync(BASELINE_PATH, "utf8")
+}
+
+/** 与 getStandaloneClientRuntimeScript 相同的分节清单（默认 flag 状态下含批注分节） */
+function getSectionList(): string[] {
+  return [
+    getCoreStateSection(),
+    getOverviewDomSection(),
+    getNavigationHelpersSection(),
+    getBlockRenderingSection(),
+    getSlideRenderingSection(),
+    ...(FEATURE_FLAGS.annotation ? [getAnnotationSection()] : []),
+    getLightboxSection(),
+    getJumpBadgeSection(),
+    getOverviewLayerSection(),
+    getKeyboardScrollInitSection(),
+  ]
 }
 
 describe("standalone client runtime 分节拼装 (RF-018)", () => {
@@ -48,18 +67,9 @@ describe("standalone client runtime 分节拼装 (RF-018)", () => {
     expect(() => new Function(script)).not.toThrow()
   })
 
-  it("九个功能分节均应为非空字符串", () => {
-    const sections = [
-      getCoreStateSection(),
-      getOverviewDomSection(),
-      getNavigationHelpersSection(),
-      getBlockRenderingSection(),
-      getSlideRenderingSection(),
-      getLightboxSection(),
-      getJumpBadgeSection(),
-      getOverviewLayerSection(),
-      getKeyboardScrollInitSection(),
-    ]
+  it("各功能分节均应为非空字符串", () => {
+    const sections = getSectionList()
+    expect(sections.length).toBe(10)
     for (const section of sections) {
       expect(typeof section).toBe("string")
       expect(section.length).toBeGreaterThan(0)
@@ -67,18 +77,24 @@ describe("standalone client runtime 分节拼装 (RF-018)", () => {
   })
 
   it("分节按序拼接应还原完整输出", () => {
-    const joined = [
-      getCoreStateSection(),
-      getOverviewDomSection(),
-      getNavigationHelpersSection(),
-      getBlockRenderingSection(),
-      getSlideRenderingSection(),
-      getLightboxSection(),
-      getJumpBadgeSection(),
-      getOverviewLayerSection(),
-      getKeyboardScrollInitSection(),
-    ].join("")
+    const joined = getSectionList().join("")
     expect(joined).toBe(getStandaloneClientRuntimeScript())
+  })
+
+  it("annotation 开关关闭时批注分节不拼装（键位与 canvas 不注册）", () => {
+    const original = FEATURE_FLAGS.annotation
+    try {
+      FEATURE_FLAGS.annotation = false
+      const script = getStandaloneClientRuntimeScript()
+      expect(script).not.toContain(getAnnotationSection())
+      expect(script).not.toContain("slides-laser")
+      expect(script).not.toContain("SLIDES_PEN_COLORS")
+      // 其余分节不受影响：翻页钩子为 typeof 守卫调用
+      expect(script).toContain("typeof onStandalonePageRendered === \"function\"")
+      expect(script).toContain("typeof clearScreenShield === \"function\"")
+    } finally {
+      FEATURE_FLAGS.annotation = original
+    }
   })
 
   it("block-rendering 分节的 cleanInlineKramdownStandalone 与 formatInlineStandalone 应正确处理带 IAL 的图片", () => {

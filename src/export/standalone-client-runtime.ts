@@ -3,27 +3,36 @@
  *
  * 运行时按功能分节维护（standalone-runtime-sections/），此处仅负责按序拼装。
  * 输出与分节拆分前字节级一致，由 tests/standalone-runtime-sections.test.ts 快照基线保障。
+ * P1-4 放映批注分节受构建期 annotation 开关控制：关闭时整节不拼装（键位与 canvas 不注册）。
  */
+import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { getCoreStateSection } from "./standalone-runtime-sections/core-state"
 import { getOverviewDomSection } from "./standalone-runtime-sections/overview-dom"
 import { getNavigationHelpersSection } from "./standalone-runtime-sections/navigation-helpers"
 import { getBlockRenderingSection } from "./standalone-runtime-sections/block-rendering"
 import { getSlideRenderingSection } from "./standalone-runtime-sections/slide-rendering"
+import { getAnnotationSection } from "./standalone-runtime-sections/annotation"
 import { getLightboxSection } from "./standalone-runtime-sections/lightbox"
 import { getJumpBadgeSection } from "./standalone-runtime-sections/jump-badge"
 import { getOverviewLayerSection } from "./standalone-runtime-sections/overview-layer"
 import { getKeyboardScrollInitSection } from "./standalone-runtime-sections/keyboard-scroll-init"
 
-export function getStandaloneClientRuntimeScript(): string {
+/** 运行时分节清单（annotation 分节受构建期开关条件拼装），供拼装与测试共用 */
+export function getStandaloneClientRuntimeSectionList(): string[] {
   return [
     getCoreStateSection(),
     getOverviewDomSection(),
     getNavigationHelpersSection(),
     getBlockRenderingSection(),
     getSlideRenderingSection(),
+    ...(isFeatureEnabled("annotation") ? [getAnnotationSection()] : []),
     getLightboxSection(),
     getJumpBadgeSection(),
     getOverviewLayerSection(),
     getKeyboardScrollInitSection(),
-  ].join("")
+  ]
+}
+
+export function getStandaloneClientRuntimeScript(): string {
+  return getStandaloneClientRuntimeSectionList().join("")
 }

@@ -590,6 +590,63 @@ export function getStandaloneExtraStyles(): string {
       opacity: 0 !important;
     }
 
+    /* ===== 放映批注工具（P1-4）：批注画布 / 激光笔与画笔光标 / 颜色角标 / idle 光标隐藏 / B-W 黑白屏 ===== */
+    /* 批注画布层：位于页面内容之上、总览(900)/跳页角标(1000)/灯箱(999999)之下 */
+    .slides-annot-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 800;
+      display: none;
+    }
+    .slides-annot-canvas.is-active {
+      display: block;
+    }
+    body.slides-annot-laser,
+    body.slides-annot-pen {
+      cursor: crosshair;
+    }
+    .slides-annot-color-badge {
+      position: fixed;
+      right: 18px;
+      bottom: 64px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      z-index: 1001;
+      pointer-events: auto;
+    }
+    /* idle 光标隐藏：2.6s 无输入后整页隐藏光标，mousemove/keydown 唤醒 */
+    body.slides-idle,
+    body.slides-idle * {
+      cursor: none !important;
+    }
+    /* B/W 黑白屏遮罩：位于批注画布之上、总览之下；翻页自动退出 */
+    .slides-screen-shield {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      pointer-events: none;
+    }
+    .slides-screen-shield--black {
+      background: #000000;
+    }
+    .slides-screen-shield--white {
+      background: #ffffff;
+    }
+    /* 批注会话内存态不进打印：打印时强制隐藏画布与遮罩层 */
+    @media print {
+      .slides-annot-canvas,
+      .slides-screen-shield,
+      .slides-annot-color-badge {
+        display: none !important;
+      }
+    }
+
     /* ===== 动态背景预设（P1-2）：容器经 isolation 建立独立层叠上下文，动效层用负 z-index
        位于页面背景之上、正文内容之下，不干扰蒙版层(z-index:50)；伪元素层分配：::before 专供 Ken Burns，::after 专供背景动效 ===== */
     .slides-bg-motion-aurora,

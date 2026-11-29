@@ -4027,6 +4027,47 @@
       transform: none !important;
     }
 
+    /* ===== 放映批注工具（P1-4）：批注画布 / 激光笔与画笔光标 / 颜色角标 / idle 光标隐藏 ===== */
+    .slides-annot-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 800;
+      display: none;
+    }
+    .slides-annot-canvas.is-active {
+      display: block;
+    }
+    body.slides-annot-laser,
+    body.slides-annot-pen {
+      cursor: crosshair;
+    }
+    .slides-annot-color-badge {
+      position: fixed;
+      right: 18px;
+      bottom: 64px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+      z-index: 1001;
+      pointer-events: auto;
+    }
+    body.slides-idle,
+    body.slides-idle * {
+      cursor: none !important;
+    }
+    /* 批注会话内存态不进打印与导出：打印时强制隐藏画布层 */
+    @media print {
+      .slides-annot-canvas,
+      .slides-annot-color-badge {
+        display: none !important;
+      }
+    }
+
     /* Bottom Control Bar (悬浮播放控制条) */
     .controls-bar {
       position: absolute;
@@ -4094,6 +4135,20 @@
       opacity: 0.25;
       cursor: not-allowed;
       background: transparent;
+    }
+
+    /* P1-4 批注按钮激活态与颜色指示点 */
+    .controls-bar button.is-active {
+      background: rgba(255, 255, 255, 0.2);
+      opacity: 1;
+    }
+    .annot-color-dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
     }
 
     .controls-bar .controls-page-badge {
@@ -5264,6 +5319,25 @@
           </svg>
         </button>
         <span class="controls-divider"></span>
+        <!-- P1-4 放映批注工具：激光笔 / 画笔 / 批注换色（annotation 构建期开关经宿主注入 config.annotationEnabled 门控） -->
+        <template v-if="isAnnotationEnabled">
+          <button :class="{ 'is-active': laserActive }" @click="toggleLaser" title="激光笔 (L)">
+            <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 21l6-6"></path>
+              <path d="M14.5 9.5 21 3"></path>
+              <circle cx="12" cy="12" r="2.6"></circle>
+            </svg>
+          </button>
+          <button :class="{ 'is-active': penActive }" @click="togglePen" title="画笔批注 (D)">
+            <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1 1-5z"></path>
+            </svg>
+          </button>
+          <button @click="cyclePenColor" :title="'批注换色 (C)'">
+            <span class="annot-color-dot" :style="{ background: penColorValue }"></span>
+          </button>
+          <span class="controls-divider"></span>
+        </template>
         <button @click="toggleTheme" title="切换明暗主题">
           <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="9"></circle>
@@ -9557,6 +9631,297 @@
           }
         }
 
+        // ===== 放映批注工具（P1-4）：激光笔拖尾 + 画笔批注（会话内存态，按页存储，不进导出与打印） =====
+        const SLIDES_PEN_COLORS = ['#ff5a5a', '#ffb84d', '#ffe066', '#5ad19b', '#5aa9ff', '#e05aff']
+        const SLIDES_LASER_TTL_MS = 240
+        const SLIDES_IDLE_HIDE_MS = 2600
+        const laserActive = ref(false)
+        const penActive = ref(false)
+        const penColorIdx = ref(0)
+        const penColorValue = computed(() => SLIDES_PEN_COLORS[penColorIdx.value] || SLIDES_PEN_COLORS[0])
+        let lastColorKeyAt = 0
+        // strokes 按页存储：Map<pageIndex, Path[]>，翻页保留、Ctrl+Z 逐笔撤销、双击 C 清当前页
+        const penStrokesByPage = new Map()
+        let penCurrentStroke = null
+        let laserPoints = []
+        let laserRafId = 0
+        let laserCanvasEl = null
+        let penCanvasEl = null
+        let idleHideTimer = 0
+
+        // annotation 开关经宿主注入 config.annotationEnabled（构建期 annotation flag 的运行时镜像）；未注入时默认开启
+        const isAnnotationEnabled = computed(() => config.value?.annotationEnabled !== false)
+
+        function ensureAnnotCanvases() {
+          if (laserCanvasEl && penCanvasEl) return
+          laserCanvasEl = document.createElement('canvas')
+          penCanvasEl = document.createElement('canvas')
+          laserCanvasEl.id = 'slides-laser'
+          penCanvasEl.id = 'slides-pen'
+          laserCanvasEl.className = 'slides-annot-canvas slides-annot-canvas--laser'
+          penCanvasEl.className = 'slides-annot-canvas slides-annot-canvas--pen'
+          document.body.appendChild(laserCanvasEl)
+          document.body.appendChild(penCanvasEl)
+          if (!document.querySelector('.slides-annot-color-badge')) {
+            const badge = document.createElement('div')
+            badge.className = 'slides-annot-color-badge'
+            badge.style.display = 'none'
+            document.body.appendChild(badge)
+          }
+          window.addEventListener('resize', resizeAnnotCanvases)
+          window.addEventListener('pointermove', onAnnotPointerMove, { passive: true })
+          window.addEventListener('pointerdown', onAnnotPointerDown, { passive: false })
+          window.addEventListener('pointerup', onAnnotPointerUp, { passive: true })
+          window.addEventListener('pointercancel', onAnnotPointerUp, { passive: true })
+          resizeAnnotCanvases()
+        }
+
+        function isAnnotIgnoredTarget(target) {
+          return !!(target && target.closest && target.closest('.controls-bar, .slides-overview, .slides-lightbox, button, a, input, textarea, select, .slides-annot-color-badge, .jump-page-indicator'))
+        }
+
+        function isAnnotationPointerMode() {
+          return laserActive.value || penActive.value
+        }
+
+        function resizeAnnotCanvases() {
+          if (!laserCanvasEl || !penCanvasEl) return
+          const dpr = window.devicePixelRatio || 1
+          for (const c of [laserCanvasEl, penCanvasEl]) {
+            c.width = Math.round(window.innerWidth * dpr)
+            c.height = Math.round(window.innerHeight * dpr)
+            const ctx = c.getContext('2d')
+            if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+          }
+          redrawPenStrokes()
+        }
+
+        function setPenColorBadge() {
+          const badge = document.querySelector('.slides-annot-color-badge')
+          if (badge) {
+            badge.style.background = penColorValue.value
+            badge.style.display = penActive.value ? 'block' : 'none'
+          }
+        }
+
+        function renderLaserFrame() {
+          if (!laserCanvasEl) return
+          const ctx = laserCanvasEl.getContext('2d')
+          const now = performance.now()
+          laserPoints = laserPoints.filter(p => now - p.t <= SLIDES_LASER_TTL_MS)
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          for (let i = 1; i < laserPoints.length; i++) {
+            const a = laserPoints[i - 1]
+            const b = laserPoints[i]
+            const alpha = Math.max(0, 1 - (now - b.t) / SLIDES_LASER_TTL_MS)
+            ctx.strokeStyle = 'rgba(255, 64, 64, ' + alpha.toFixed(3) + ')'
+            ctx.lineWidth = 3 + 5 * alpha
+            ctx.beginPath()
+            ctx.moveTo(a.x, a.y)
+            ctx.lineTo(b.x, b.y)
+            ctx.stroke()
+          }
+          if (laserActive.value) {
+            laserRafId = requestAnimationFrame(renderLaserFrame)
+          } else {
+            laserRafId = 0
+            ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+          }
+        }
+
+        function setLaserActive(on) {
+          laserActive.value = on
+          if (laserCanvasEl) laserCanvasEl.classList.toggle('is-active', on)
+          document.body.classList.toggle('slides-annot-laser', on)
+          if (!on) {
+            laserPoints = []
+            if (laserRafId) cancelAnimationFrame(laserRafId)
+            laserRafId = 0
+            if (laserCanvasEl) laserCanvasEl.getContext('2d').clearRect(0, 0, window.innerWidth, window.innerHeight)
+          } else if (!laserRafId) {
+            laserRafId = requestAnimationFrame(renderLaserFrame)
+          }
+          if (on) setPenActive(false)
+        }
+
+        function drawPenSegment(from, to, color) {
+          const ctx = penCanvasEl.getContext('2d')
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          ctx.strokeStyle = color
+          ctx.lineWidth = 3.5
+          ctx.beginPath()
+          ctx.moveTo(from.x, from.y)
+          ctx.lineTo(to.x, to.y)
+          ctx.stroke()
+        }
+
+        function redrawPenStrokes() {
+          if (!penCanvasEl) return
+          const ctx = penCanvasEl.getContext('2d')
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
+          const strokes = penStrokesByPage.get(currentPageIndex.value) || []
+          ctx.lineCap = 'round'
+          ctx.lineJoin = 'round'
+          for (const s of strokes) {
+            if (s.points.length === 1) {
+              ctx.fillStyle = s.color
+              ctx.beginPath()
+              ctx.arc(s.points[0].x, s.points[0].y, 2.2, 0, Math.PI * 2)
+              ctx.fill()
+              continue
+            }
+            ctx.strokeStyle = s.color
+            ctx.lineWidth = 3.5
+            ctx.beginPath()
+            ctx.moveTo(s.points[0].x, s.points[0].y)
+            for (let i = 1; i < s.points.length; i++) ctx.lineTo(s.points[i].x, s.points[i].y)
+            ctx.stroke()
+          }
+        }
+
+        function setPenActive(on) {
+          penActive.value = on
+          if (penCanvasEl) penCanvasEl.classList.toggle('is-active', on)
+          document.body.classList.toggle('slides-annot-pen', on)
+          if (!on) penCurrentStroke = null
+          if (on) setLaserActive(false)
+          setPenColorBadge()
+        }
+
+        function undoPenStroke() {
+          const list = penStrokesByPage.get(currentPageIndex.value)
+          if (list && list.length > 0) {
+            list.pop()
+            redrawPenStrokes()
+          }
+        }
+
+        function clearPenPage() {
+          if (penStrokesByPage.delete(currentPageIndex.value)) {
+            redrawPenStrokes()
+          }
+        }
+
+        function toggleLaser() {
+          if (!isAnnotationEnabled.value) return
+          if (!laserCanvasEl) {
+            ensureAnnotCanvases()
+          }
+          setLaserActive(!laserActive.value)
+        }
+
+        function togglePen() {
+          if (!isAnnotationEnabled.value) return
+          if (!penCanvasEl) {
+            ensureAnnotCanvases()
+          }
+          setPenActive(!penActive.value)
+        }
+
+        function cyclePenColor() {
+          if (!isAnnotationEnabled.value) return
+          penColorIdx.value = (penColorIdx.value + 1) % SLIDES_PEN_COLORS.length
+          setPenColorBadge()
+        }
+
+        // 翻页后重放当前页批注（画布常驻，strokes 按页保留）
+        function syncAnnotationPage() {
+          if (penCanvasEl) redrawPenStrokes()
+        }
+
+        // idle 光标隐藏：2.6s 无输入 body.slides-idle；批注指针模式永不 idle
+        function armIdleHideTimer() {
+          document.body.classList.remove('slides-idle')
+          if (idleHideTimer) clearTimeout(idleHideTimer)
+          if (isAnnotationPointerMode()) return
+          idleHideTimer = setTimeout(() => {
+            if (isAnnotationPointerMode()) return
+            document.body.classList.add('slides-idle')
+          }, SLIDES_IDLE_HIDE_MS)
+        }
+
+        // 批注指针事件：canvas 层 pointer-events:none，事件挂 window（激光笔采样 + 画笔落笔）
+        function onAnnotPointerMove(e) {
+          if (laserActive.value) {
+            const coalesced = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e]
+            for (const pe of coalesced) {
+              laserPoints.push({ x: pe.clientX, y: pe.clientY, t: performance.now() })
+            }
+          }
+          if (penActive.value && penCurrentStroke) {
+            const coalesced = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e]
+            for (const pe of coalesced) {
+              const arr = penCurrentStroke.points
+              const last = arr[arr.length - 1]
+              const p = { x: pe.clientX, y: pe.clientY }
+              if (last && Math.abs(p.x - last.x) + Math.abs(p.y - last.y) < 1.2) continue
+              arr.push(p)
+              if (last) drawPenSegment(last, p, penCurrentStroke.color)
+            }
+          }
+        }
+
+        function onAnnotPointerDown(e) {
+          if (!penActive.value) return
+          if (isAnnotIgnoredTarget(e.target)) return
+          penCurrentStroke = { color: penColorValue.value, points: [{ x: e.clientX, y: e.clientY }] }
+          const list = penStrokesByPage.get(currentPageIndex.value) || []
+          list.push(penCurrentStroke)
+          penStrokesByPage.set(currentPageIndex.value, list)
+          e.preventDefault()
+        }
+
+        function onAnnotPointerUp() {
+          penCurrentStroke = null
+        }
+
+        // 批注快捷键分流（onKeyDown 内调用）：L/D/C/Ctrl+Z/Esc
+        function handleAnnotationKeys(e) {
+          if (!isAnnotationEnabled.value) return false
+          const t = e.target
+          if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return false
+          const k = String(e.key || '').toLowerCase()
+          if (k === 'l') {
+            e.preventDefault()
+            toggleLaser()
+            return true
+          }
+          if (k === 'd') {
+            e.preventDefault()
+            togglePen()
+            return true
+          }
+          if (k === 'c') {
+            e.preventDefault()
+            const now = Date.now()
+            if (now - lastColorKeyAt < 400) {
+              clearPenPage()
+              lastColorKeyAt = 0
+            } else {
+              cyclePenColor()
+              lastColorKeyAt = now
+            }
+            return true
+          }
+          if ((e.ctrlKey || e.metaKey) && k === 'z') {
+            if (penActive.value) {
+              e.preventDefault()
+              undoPenStroke()
+            }
+            return true
+          }
+          if ((e.key === 'Escape' || e.key === 'Esc') && isAnnotationPointerMode()) {
+            setLaserActive(false)
+            setPenActive(false)
+            e.preventDefault()
+            return true
+          }
+          return false
+        }
+
         // 监听键盘快捷键
         function onKeyDown(e) {
           if (activeLightbox.value) {
@@ -9574,6 +9939,8 @@
             handleOverviewKeyDown(e)
             return
           }
+          // 批注快捷键分流（P1-4）：L 激光笔 / D 画笔 / C 换色 / Ctrl+Z 撤销 / Esc 退出批注
+          if (handleAnnotationKeys(e)) return
           // 「数字+回车」跳页：可输入元素、修饰键、IME 组合输入中不拦截
           if (!e.ctrlKey && !e.metaKey && !e.altKey && !e.isComposing && !isEditableKeyTarget(e)) {
             if (/^[0-9]$/.test(e.key)) {
@@ -9718,6 +10085,9 @@
         // 全局拦截思源块引用与网页链接点击，转由宿主原位浮层呈现；并在未点中页面组件的空白区域响应鼠标左键左右侧翻页
         function onDocumentClick(e) {
           if (e.button !== 0) return
+
+          // P1-4 批注指针模式（激光笔/画笔）下点击不触发翻页与跳转
+          if (isAnnotationPointerMode()) return
 
           // 核心保护：若媒体灯箱处于打开放大状态，点击媒体外部自动关闭返回，绝不翻页！
           if (activeLightbox && activeLightbox.value) {
@@ -9946,6 +10316,13 @@
             cacheBust: false,
             filter: (node) => {
               if (node && node.tagName === "VIDEO") {
+                return false
+              }
+              // P1-4 批注会话内存态不进导出：截图时排除批注画布与颜色角标
+              if (node && node.classList && node.classList.contains && node.classList.contains("slides-annot-canvas")) {
+                return false
+              }
+              if (node && node.classList && node.classList.contains && node.classList.contains("slides-annot-color-badge")) {
                 return false
               }
               return true
@@ -10437,6 +10814,8 @@
 
         watch(currentPageIndex, () => {
           clearAllActiveAnimations()
+          // P1-4：翻页后重放当前页批注（strokes 按页保留）
+          syncAnnotationPage()
         })
         watch([currentPageIndex, currentStep], () => {
           triggerSlideAnimations()
@@ -10451,6 +10830,9 @@
           window.addEventListener("resize", updateScale)
           document.addEventListener("fullscreenchange", updateScale)
           window.addEventListener("pointerdown", () => syncAutoplayVideos(), { passive: true })
+          // P1-4 idle 光标隐藏：输入活动唤醒计时器（批注指针模式永不 idle）
+          window.addEventListener("mousemove", armIdleHideTimer, { passive: true })
+          armIdleHideTimer()
 
           if (window.ResizeObserver && stageContainerRef.value) {
             resizeObserver = new ResizeObserver(() => {
@@ -10623,6 +11005,13 @@
           versusSplit,
           versusLabel,
           bgMotionClass,
+          laserActive,
+          penActive,
+          penColorValue,
+          isAnnotationEnabled,
+          toggleLaser,
+          togglePen,
+          cyclePenColor,
           timelineStepItems
         }
       }

@@ -4,6 +4,7 @@ import type {
   THostToSlidesAction,
 } from "../types/ipc-messages"
 import type { ISlidesPluginConfig, ISlidesVirtualPage } from "../types/slides-protocol"
+import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { detectSiYuanThemeMode } from "../utils/color-utils"
 
 export type TSlideChangedHandler = (
@@ -154,6 +155,7 @@ export class WebSandboxBridge {
       ? {
           ...config,
           hostThemeMode: config.hostThemeMode || detectSiYuanThemeMode(),
+          annotationEnabled: isFeatureEnabled("annotation"),
         }
       : undefined
     this.postMessage("UPDATE_SLIDES", {

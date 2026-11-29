@@ -65,6 +65,8 @@ export interface ISlidesPluginConfig {
   colorSchema: "auto" | "dark" | "light"
   /** 运行时由宿主注入的思源当前明暗模式（不持久化到块属性） */
   hostThemeMode?: "light" | "dark"
+  /** 运行时由宿主注入的放映批注工具开关（annotation 构建期开关取值，不持久化到块属性） */
+  annotationEnabled?: boolean
   /** 运行时标志：原文档非空但所有页面均被隐藏（不持久化到块属性） */
   allSlidesHidden?: boolean
   spacing?: "compact" | "normal" | "loose"

@@ -510,11 +510,5 @@ export function getOverviewLayerSection(): string {
         if (e.key === "ArrowLeft" || e.key === "ArrowUp") goPrev();
         if (e.key === "f" || e.key === "F") btnFullscreen.click();
       });
-
-      // 监听鼠标滚轮上下翻页调度
-      let lastWheelTime = 0;
-      const WHEEL_COOLDOWN_MS = 280;
-      const WHEEL_DELTA_THRESHOLD = 15;
-
 `;
 }

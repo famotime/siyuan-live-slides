@@ -63,7 +63,8 @@ export type FeatureKey =
   | 'smartAnimation'
   | 'speakerNotesBlocks'
   | 'motionStagger'
-  | 'bgMotion';
+  | 'bgMotion'
+  | 'annotation';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -143,6 +144,8 @@ export interface FeatureFlagConfig {
   motionStagger: boolean;
   /** 动态背景预设与 Ken Burns 推拉总开关（P1-2） */
   bgMotion: boolean;
+  /** 放映批注工具（激光笔/画笔/idle）总开关（P1-4） */
+  annotation: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -161,6 +164,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   speakerNotesBlocks: true,
   motionStagger: true,
   bgMotion: true,
+  annotation: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

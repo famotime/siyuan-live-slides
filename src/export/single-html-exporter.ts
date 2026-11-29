@@ -2,6 +2,7 @@ import type { ISlidesDocument, ISlidesBlockItem } from "../types/slides-protocol
 import { getVisibleSlidesDoc } from "../types/slides-protocol"
 import { escapeHtml } from "./markdown-renderer"
 import { generateStandaloneExportStyles } from "./standalone-template-styles"
+import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { getStandaloneClientRuntimeScript } from "./standalone-client-runtime"
 import { resolveEffectiveColorSchema } from "../utils/color-utils"
 import { extractCleanImageUrl } from "../utils/markdown-utils"
@@ -361,6 +362,7 @@ export function buildStandaloneHtml(
   const configJson = JSON.stringify({
     ...processedConfig,
     hostThemeMode: processedConfig.hostThemeMode || effectiveTheme,
+    annotationEnabled: isFeatureEnabled("annotation"),
   })
 
   return `<!DOCTYPE html>
