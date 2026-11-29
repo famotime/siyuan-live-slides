@@ -13,6 +13,7 @@ import {
   ATTR_DOC_THEME,
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
+  ATTR_DOC_MOTION_STAGGER,
   ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS,
   ATTR_DOC_SHOW_ORDERED_LIST_MARKERS,
   ATTR_PAGE_SPACING,
@@ -35,6 +36,8 @@ import {
   ATTR_PAGE_LAYOUT,
   ATTR_PAGE_LAYOUT_RATIO,
   ATTR_PAGE_HEADER,
+  ATTR_PAGE_MOTION_STAGGER,
+  ATTR_PAGE_CHAPTER_NO,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -44,7 +47,7 @@ import {
   ATTR_PAGE_TRANSITION,
   ATTR_PAGE_HIDE,
 } from "../types/slides-protocol"
-import { isAnimationEnabled, isElementAnimationEnabled } from "../feature-flags/feature-flags"
+import { isAnimationEnabled, isElementAnimationEnabled, isFeatureEnabled } from "../feature-flags/feature-flags"
 
 import { getRuntimeSettings } from "../settings"
 
@@ -56,6 +59,7 @@ export const DEFAULT_SLIDES_CONFIG: ISlidesPluginConfig = {
   colorSchema: "auto",
   spacing: "normal",
   background: "",
+  stagger: "",
   normalizeHeadingSizes: false,
   showUnorderedListMarkers: true,
   showOrderedListMarkers: true,
@@ -77,6 +81,9 @@ export function parseDocumentConfig(
     }
   }
 
+  // 文档级默认交错入场步长（页面级 stagger 未设置时由各渲染端回退到该值）
+  const docStagger = isFeatureEnabled("motionStagger") ? (attrs[ATTR_DOC_MOTION_STAGGER]?.trim() || "") : ""
+
   const showUnorderedListMarkers =
     attrs[ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS] !== undefined
       ? attrs[ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS] !== "false"
@@ -94,6 +101,7 @@ export function parseDocumentConfig(
     colorSchema: (attrs[ATTR_DOC_COLOR_SCHEMA]?.trim() as any) || DEFAULT_SLIDES_CONFIG.colorSchema,
     spacing: (attrs[ATTR_DOC_SPACING]?.trim() as any) || DEFAULT_SLIDES_CONFIG.spacing,
     background: attrs[ATTR_DOC_BACKGROUND]?.trim() || "",
+    stagger: docStagger,
     normalizeHeadingSizes: globalSettings.normalizeHeadingSizes,
     showUnorderedListMarkers,
     showOrderedListMarkers,
@@ -174,6 +182,19 @@ export function parsePageAttrs(
     frontmatter.layoutRatio = attrs[ATTR_PAGE_LAYOUT_RATIO].trim()
   }
 
+  // 页面级交错入场步长（stagger）："auto" 或毫秒数字，motionStagger 开关关闭时不进模型
+  if (attrs[ATTR_PAGE_MOTION_STAGGER] && isFeatureEnabled("motionStagger")) {
+    frontmatter.stagger = attrs[ATTR_PAGE_MOTION_STAGGER].trim()
+  }
+
+  // chapter 版式章节序号：显式指定优先，否则由 slides-ast-builder 按可见顺序推导
+  if (attrs[ATTR_PAGE_CHAPTER_NO]) {
+    const chapterNo = parseInt(attrs[ATTR_PAGE_CHAPTER_NO].trim(), 10)
+    if (Number.isFinite(chapterNo) && chapterNo > 0) {
+      frontmatter.chapterNo = chapterNo
+    }
+  }
+
   if (attrs[ATTR_PAGE_MASK]) {
     frontmatter.mask = attrs[ATTR_PAGE_MASK].trim()
   }
@@ -207,6 +228,8 @@ export function parsePageAttrs(
         ATTR_PAGE_LAYOUT,
         ATTR_PAGE_LAYOUT_RATIO,
         ATTR_PAGE_HEADER,
+        ATTR_PAGE_MOTION_STAGGER,
+        ATTR_PAGE_CHAPTER_NO,
         ATTR_PAGE_MASK,
         ATTR_PAGE_MASK_RATIO,
         ATTR_PAGE_MASK_STYLE,

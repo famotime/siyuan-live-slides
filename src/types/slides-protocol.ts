@@ -10,6 +10,7 @@ export const ATTR_DOC_DEFAULT_TRANSITION = "custom-slides-default-transition"
 export const ATTR_DOC_COLOR_SCHEMA = "custom-slides-color-schema"
 export const ATTR_DOC_SPACING = "custom-slides-spacing"
 export const ATTR_DOC_BACKGROUND = "custom-slides-background"
+export const ATTR_DOC_MOTION_STAGGER = "custom-slides-motion-stagger"
 export const ATTR_DOC_SHOW_UNORDERED_LIST_MARKERS = "custom-slides-show-unordered-list-markers"
 export const ATTR_DOC_SHOW_ORDERED_LIST_MARKERS = "custom-slides-show-ordered-list-markers"
 
@@ -24,6 +25,8 @@ export const ATTR_PAGE_CLASS = "custom-slides-class"
 export const ATTR_PAGE_SPACING = "custom-slides-spacing"
 export const ATTR_PAGE_LAYOUT_RATIO = "custom-slides-layout-ratio"
 export const ATTR_PAGE_HEADER = "custom-slides-header"
+export const ATTR_PAGE_MOTION_STAGGER = "custom-slides-motion-stagger"
+export const ATTR_PAGE_CHAPTER_NO = "custom-slides-chapter-no"
 export const ATTR_PAGE_MASK = "custom-slides-mask"
 export const ATTR_PAGE_MASK_RATIO = "custom-slides-mask-ratio"
 export const ATTR_PAGE_MASK_STYLE = "custom-slides-mask-style"
@@ -61,6 +64,8 @@ export interface ISlidesPluginConfig {
   allSlidesHidden?: boolean
   spacing?: "compact" | "normal" | "loose"
   background?: string
+  /** 文档级默认交错入场（stagger）步长配置："auto" 或毫秒数字字符串 */
+  stagger?: string
   normalizeHeadingSizes?: boolean
   showUnorderedListMarkers?: boolean
   showOrderedListMarkers?: boolean
@@ -83,6 +88,7 @@ export type TSlideLayout =
   | "intro"
   | "quote"
   | "statement"
+  | "chapter"
   | "timeline"
   | "steps"
   | string
@@ -129,6 +135,10 @@ export interface ISlidePageFrontmatter {
   class?: string
   clicks?: number
   layoutRatio?: string
+  /** 页面级交错入场（stagger）步长配置："auto" 或毫秒数字（字符串/数字） */
+  stagger?: string | number
+  /** chapter 版式章节序号（未显式指定时由编译器按可见顺序推导） */
+  chapterNo?: number
   mask?: "down" | "right" | "clockwise" | "counter-clockwise" | "cw" | "ccw" | string
   maskRatio?: string
   maskStyle?: "solid" | "blur" | string
@@ -140,6 +150,21 @@ export interface ISlidePageFrontmatter {
 /** 判断是否为顺时针时钟蒙版 */
 export function isClockwiseMask(mask?: string): boolean {
   return mask === "clockwise" || mask === "cw"
+}
+
+/**
+ * 解析页面级交错入场（stagger）步长配置
+ * - "auto" / "true" / true / 空串 → 默认步长 100ms
+ * - 正数（数字或数字字符串）→ 自定义步长毫秒（上限 2000ms 防误配）
+ * - false / "false" / "off" / "none" / 0 / 非法值 → null（关闭交错）
+ */
+export function resolveStaggerStep(raw?: string | number | boolean | null): number | null {
+  if (raw === undefined || raw === null) return null
+  if (raw === true || raw === "auto" || raw === "true" || raw === "") return 100
+  if (raw === false || raw === "false" || raw === "off" || raw === "none") return null
+  const n = typeof raw === "number" ? raw : parseFloat(String(raw).trim())
+  if (Number.isFinite(n) && n > 0) return Math.min(2000, Math.round(n))
+  return null
 }
 
 /** 判断是否为逆时针时钟蒙版 */

@@ -17,6 +17,7 @@ import {
   ATTR_PAGE_LAYOUT_RATIO,
   isColsHeaderLayout,
   isHeadingBlock,
+  isSlideHidden,
 } from "../types/slides-protocol"
 import type { IAssetRewriteOptions } from "./assets-rewriter"
 import { extractBlockMarkdown, parseKramdownIAL } from "./ast-crawler"
@@ -1129,6 +1130,18 @@ export function buildSlidesDocument(
       .filter(Boolean)
       .join("\n\n")
       .trim()
+  }
+
+  // chapter 版式章节序号推导：按可见页面顺序为未显式指定 chapterNo 的 chapter 页编号（隐藏页不参与计数）
+  let chapterCounter = 0
+  for (const chapterPage of slides) {
+    if (chapterPage.frontmatter?.layout !== "chapter") continue
+    // 隐藏页不参与章节计数（isSlideHidden 兼容 boolean 与字符串两种 IAL 形态）
+    if (isSlideHidden(chapterPage)) continue
+    chapterCounter += 1
+    if (!chapterPage.frontmatter.chapterNo) {
+      chapterPage.frontmatter.chapterNo = chapterCounter
+    }
   }
 
   return {
