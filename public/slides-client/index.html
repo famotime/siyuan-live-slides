@@ -970,6 +970,93 @@
       letter-spacing: 0.05em;
     }
 
+    /* Statement 宣言版式 (沙箱)：整页反色巨字宣言，前景/背景随主题对调 */
+    .slide-content-wrapper.layout-statement {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-sizing: border-box;
+      padding: 48px 72px;
+      overflow: hidden;
+      gap: 6px;
+      background: var(--slide-text, #111110);
+      color: var(--slide-bg, #ffffff);
+    }
+    .slide-content-wrapper.layout-statement .slide-block {
+      max-width: 900px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .slide-content-wrapper.layout-statement :is(h1, h2) {
+      font-size: clamp(2.4rem, 6vw, 4.6rem) !important;
+      font-weight: 800 !important;
+      line-height: 1.18 !important;
+      letter-spacing: 0.01em;
+      margin: 0 0 10px !important;
+    }
+    .slide-content-wrapper.layout-statement :is(h3, h4) {
+      font-size: clamp(1.4rem, 3vw, 2.2rem) !important;
+      font-weight: 700 !important;
+      line-height: 1.3 !important;
+      margin: 0 0 8px !important;
+    }
+    .slide-content-wrapper.layout-statement p {
+      font-size: clamp(1.1rem, 2.2vw, 1.5rem) !important;
+      line-height: 1.65 !important;
+      opacity: 0.85 !important;
+      margin: 4px 0 !important;
+    }
+    .slide-content-wrapper.layout-statement ul,
+    .slide-content-wrapper.layout-statement ol {
+      text-align: left;
+      opacity: 0.85;
+      font-size: clamp(1.05rem, 2vw, 1.4rem) !important;
+    }
+    /* 底部强调色饰块：flex 末项自然居中 */
+    .slide-content-wrapper.layout-statement::after {
+      content: "";
+      display: block;
+      width: 56px;
+      height: 10px;
+      background: var(--slide-accent, #3b82f6);
+      margin-top: 24px;
+      flex-shrink: 0;
+    }
+
+    /* Chapter 章节过渡页 (沙箱)：超大章节序号 + 饰线 + 标题；序号经 data-chapter-no 伪元素渲染 */
+    .slide-content-wrapper.layout-chapter {
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      box-sizing: border-box;
+      padding: 48px 72px;
+      overflow: hidden;
+      gap: 4px;
+    }
+    .slide-content-wrapper.layout-chapter[data-chapter-no]::before {
+      content: attr(data-chapter-no);
+      font-size: clamp(5.5rem, 16vw, 12rem);
+      line-height: 0.95;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--slide-accent, #3b82f6);
+      opacity: 0.9;
+      margin: 0 0 14px;
+      padding: 0 18px 10px;
+      border-bottom: 3px solid var(--slide-accent, #3b82f6);
+    }
+    .slide-content-wrapper.layout-chapter :is(h1, h2) {
+      font-size: clamp(2rem, 5vw, 3.6rem) !important;
+      font-weight: 800 !important;
+      line-height: 1.25 !important;
+      margin: 0 !important;
+    }
+    .slide-content-wrapper.layout-chapter p {
+      font-size: clamp(1.1rem, 2.4vw, 1.45rem) !important;
+      opacity: 0.72 !important;
+      margin: 16px 0 0 !important;
+    }
+
     /* Intro 介绍版式 (沙箱) */
     .layout-intro-container {
       display: flex;
@@ -2916,27 +3003,63 @@
       80% { transform: translateY(4px); }
       100% { transform: translateY(0); }
     }
+    @keyframes slidesMotionBlurIn {
+      from { opacity: 0; filter: blur(18px); }
+      to { opacity: 1; filter: blur(0); }
+    }
+    @keyframes slidesMotionWipeUp {
+      from { clip-path: inset(100% 0 0 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+    @keyframes slidesMotionWipeDown {
+      from { clip-path: inset(0 0 100% 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+    @keyframes slidesMotionWipeLeft {
+      from { clip-path: inset(0 0 0 100%); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+    @keyframes slidesMotionWipeRight {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
 
+    /* 入场动画延迟统一公式：显式 --motion-delay 优先，叠加页面级交错步长（--stagger-i * --stagger-step，未启用时均为 0） */
     .slides-motion-fade-in {
-      animation: slidesMotionFadeIn var(--motion-duration, 0.4s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionFadeIn var(--motion-duration, 0.4s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-slide-up {
-      animation: slidesMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-slide-down {
-      animation: slidesMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-slide-left {
-      animation: slidesMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-slide-right {
-      animation: slidesMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-zoom-in, .slides-motion-pop {
-      animation: slidesMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
     .slides-motion-bounce {
-      animation: slidesMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
+      animation: slidesMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-blur-in {
+      animation: slidesMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-wipe-up {
+      animation: slidesMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-wipe-down {
+      animation: slidesMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-wipe-left {
+      animation: slidesMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-wipe-right {
+      animation: slidesMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
     }
 
     .v-click-hidden.slides-motion-fade-in,
@@ -2946,8 +3069,27 @@
     .v-click-hidden.slides-motion-slide-right,
     .v-click-hidden.slides-motion-zoom-in,
     .v-click-hidden.slides-motion-pop,
-    .v-click-hidden.slides-motion-bounce {
+    .v-click-hidden.slides-motion-bounce,
+    .v-click-hidden.slides-motion-blur-in,
+    .v-click-hidden.slides-motion-wipe-up,
+    .v-click-hidden.slides-motion-wipe-down,
+    .v-click-hidden.slides-motion-wipe-left,
+    .v-click-hidden.slides-motion-wipe-right {
       animation: none !important;
+    }
+
+    /* 新增入场预设的无障碍降级：reduced-motion 下直接呈现终态 */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-motion-blur-in,
+      .slides-motion-wipe-up,
+      .slides-motion-wipe-down,
+      .slides-motion-wipe-left,
+      .slides-motion-wipe-right {
+        animation: none !important;
+        opacity: 1 !important;
+        filter: none !important;
+        clip-path: none !important;
+      }
     }
 
     /* Slidev Emphasis & Advanced Micro-Animations */
@@ -3074,6 +3216,79 @@
     .transition-zoom-leave-to {
       opacity: 0;
       transform: scale(1.15);
+    }
+
+    /* 扩展转场词表（借鉴 lanshu）：dip 黑场 / flash 闪光 / dissolve 溶解 / inkwash 水墨 / wipe 擦除 */
+    .transition-dip-enter-active,
+    .transition-dip-leave-active {
+      transition: opacity 0.7s ease, filter 0.7s ease;
+    }
+    .transition-dip-enter-from {
+      opacity: 0;
+      filter: brightness(0);
+    }
+    .transition-dip-leave-to {
+      opacity: 0;
+      filter: brightness(0);
+    }
+
+    .transition-flash-enter-active {
+      animation: transitionFlashIn 0.65s ease-out;
+    }
+    .transition-flash-leave-active {
+      transition: opacity 0.25s ease;
+    }
+    .transition-flash-leave-to {
+      opacity: 0;
+    }
+    @keyframes transitionFlashIn {
+      0% { opacity: 0; filter: brightness(6) contrast(1.6); }
+      35% { opacity: 1; filter: brightness(2.4) contrast(1.2); }
+      100% { opacity: 1; filter: brightness(1); }
+    }
+
+    .transition-dissolve-enter-active,
+    .transition-dissolve-leave-active {
+      transition: opacity 0.5s ease, filter 0.5s ease;
+    }
+    .transition-dissolve-enter-from {
+      opacity: 0;
+      filter: blur(10px);
+    }
+    .transition-dissolve-leave-to {
+      opacity: 0;
+      filter: blur(6px);
+    }
+
+    .transition-inkwash-enter-active {
+      animation: transitionInkwashIn 1.1s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .transition-inkwash-leave-active {
+      transition: opacity 0.45s ease, filter 0.45s ease;
+    }
+    .transition-inkwash-leave-to {
+      opacity: 0;
+      filter: blur(5px) saturate(0.4);
+    }
+    @keyframes transitionInkwashIn {
+      0% { opacity: 0; filter: blur(8px) saturate(0.2); }
+      55% { opacity: 1; filter: blur(3px) saturate(0.7); }
+      100% { opacity: 1; filter: blur(0) saturate(1); }
+    }
+
+    .transition-wipe-enter-active {
+      animation: transitionWipeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .transition-wipe-leave-active {
+      animation: transitionWipeOut 0.4s cubic-bezier(0.4, 0, 1, 1);
+    }
+    @keyframes transitionWipeIn {
+      from { clip-path: inset(0 100% 0 0); }
+      to { clip-path: inset(0 0 0 0); }
+    }
+    @keyframes transitionWipeOut {
+      from { clip-path: inset(0 0 0 0); }
+      to { clip-path: inset(0 0 0 100%); }
     }
 
     /* Bottom Control Bar (悬浮播放控制条) */
@@ -3740,7 +3955,7 @@
         :style="viewportStyle"
       >
         <div class="ambient-glow" v-if="currentSlideThemeMode === 'dark'"></div>
-        <transition :name="transitionClass" mode="out-in">
+        <transition :name="transitionClass" mode="out-in" @enter="onSlideTransitionEnter">
           <div
             v-if="hiddenPagePlaceholder"
             :key="'hidden-' + hiddenPagePlaceholder.pageIndex"
@@ -3755,6 +3970,7 @@
             :key="currentSlide.pageIndex"
             class="slide-content-wrapper"
             :class="['layout-' + (currentSlide.frontmatter.layout || 'default'), 'spacing-' + currentSpacing, currentSlide.frontmatter.class, currentSlide.frontmatter.layoutClass]"
+            :data-chapter-no="chapterDisplayNo"
             :style="contentWrapperStyle"
           >
             <!-- 带表头的多栏布局 (通用 cols-header 与历史兼容 two-cols-header, three-cols-header) -->
@@ -5712,6 +5928,14 @@
           if (isCapturingImages.value) return ""
           const t = currentSlide.value?.frontmatter?.transition || config.value.defaultTransition || "slide-left"
           return `transition-${t}`
+        })
+
+        // chapter 版式章节序号展示值（两位补零；非 chapter 页或未推导出序号时为 null 以隐藏序号伪元素）
+        const chapterDisplayNo = computed(() => {
+          const slide = currentSlide.value
+          if (!slide || slide.frontmatter?.layout !== 'chapter') return null
+          const no = slide.frontmatter?.chapterNo
+          return no ? String(no).padStart(2, '0') : null
         })
 
         // 分栏布局块过滤（参数化布局分组：主渲染路径与缩略图总览共用同一套分组规则）
@@ -9175,6 +9399,10 @@
         watch(slides, () => {
           triggerSlideAnimations()
         })
+        // 幻灯片数据更新（重编译）后按新配置重写当前页交错变量
+        watch(slides, () => {
+          applySlideStaggerToCurrentPage()
+        })
 
         const activeAnimCleanups = new Set()
         const animNodeCleanups = new WeakMap()
@@ -9182,6 +9410,46 @@
         function clearAllActiveAnimations() {
           activeAnimCleanups.forEach(c => { try { c() } catch(e){} })
           activeAnimCleanups.clear()
+        }
+
+        // 页面级交错入场（stagger）：对当前页入场动效块按 DOM 顺序写入递增 --stagger-i（显式 --motion-delay 优先）。
+        // 页面未配置 stagger 时回退文档级 config.stagger；CSS 侧延迟公式为 calc(--motion-delay + i * --stagger-step)
+        function applySlideStaggerToEl(rootEl, slideData, globalConfig) {
+          if (!rootEl || !rootEl.querySelectorAll) return
+          const pageStagger = slideData && slideData.frontmatter ? slideData.frontmatter.stagger : undefined
+          const rawStagger = pageStagger !== undefined && pageStagger !== null ? pageStagger : (globalConfig ? globalConfig.stagger : undefined)
+          if (rawStagger === undefined || rawStagger === null || rawStagger === "") return
+          if (rawStagger === "false" || rawStagger === false || rawStagger === "off" || rawStagger === "none") return
+          let stepMs = 100
+          if (rawStagger !== "auto" && rawStagger !== "true" && rawStagger !== true) {
+            const n = parseFloat(String(rawStagger))
+            if (!isFinite(n) || n <= 0) return
+            stepMs = Math.min(2000, Math.round(n))
+          }
+          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"]')
+          let idx = 0
+          motionNodes.forEach(node => {
+            if (node.classList.contains("v-click-hidden")) return
+            if (node.style && node.style.getPropertyValue("--motion-delay")) return
+            node.style.setProperty("--stagger-i", String(idx))
+            idx++
+          })
+          if (idx > 0) {
+            rootEl.style.setProperty("--stagger-step", stepMs + "ms")
+          }
+        }
+
+        // 转场进入钩子：新页 DOM 插入后、首帧绘制前写入交错变量，确保入场动画按时序错峰启动
+        function onSlideTransitionEnter(el) {
+          applySlideStaggerToEl(el, currentSlide.value, config.value)
+        }
+
+        function applySlideStaggerToCurrentPage() {
+          nextTick(() => {
+            const viewport = document.querySelector(".slide-viewport")
+            const wrapper = viewport ? viewport.querySelector(".slide-content-wrapper") : null
+            applySlideStaggerToEl(wrapper, currentSlide.value, config.value)
+          })
         }
 
         function cleanupNodeAnim(node) {
@@ -9302,6 +9570,7 @@
             updateScale()
             syncAutoplayVideos()
             triggerSlideAnimations()
+            applySlideStaggerToCurrentPage()
           })
 
           // 告知宿主客户端沙箱已准备就绪并上报初始页码
@@ -9372,6 +9641,8 @@
           currentSlide,
           hiddenPagePlaceholder,
           currentStep,
+          onSlideTransitionEnter,
+          chapterDisplayNo,
           jumpDisplay,
           jumpInvalid,
           showOverview,
