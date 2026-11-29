@@ -9,7 +9,7 @@ export interface IMotionPreset {
   type: 'slide' | 'fade' | 'zoom' | 'bounce'
 }
 
-/** 12 种标准的入场微动效预设 */
+/** 13 种标准的入场微动效预设 */
 export const MOTION_PRESETS: IMotionPreset[] = [
   { name: 'slide-up', label: '上浮', desc: '自下向上平滑升起并淡入，最通用的优雅要点呈现', type: 'slide' },
   { name: 'fade-in', label: '淡入', desc: '原地平滑淡入，无位移干扰，适合学术与柔和叙事', type: 'fade' },
@@ -23,6 +23,7 @@ export const MOTION_PRESETS: IMotionPreset[] = [
   { name: 'wipe-down', label: '下擦', desc: '自上向下擦除显露内容，如幕布垂落，适合逐级揭示', type: 'slide' },
   { name: 'wipe-left', label: '左擦', desc: '自右向左横向擦除显露，方向感强，适合架构分层与推进叙事', type: 'slide' },
   { name: 'wipe-right', label: '右擦', desc: '自左向右横向擦除显露，适合逆向回溯或双栏依次呈现', type: 'slide' },
+  { name: 'draw', label: '描线', desc: 'SVG 线条按路径生长描画入场，适合流程图、航线与手绘示意图', type: 'fade' },
 ]
 
 /** 常用持续时长预设 (ms) */

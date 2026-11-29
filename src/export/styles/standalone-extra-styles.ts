@@ -202,6 +202,22 @@ export function getStandaloneExtraStyles(): string {
     .slides-motion-wipe-left { animation: slidesMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
     .slides-motion-wipe-right { animation: slidesMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both; }
 
+    /* ===== SVG 描线入场（P1-6 draw）：stroke-dashoffset 由运行时写入的 --len（getTotalLength）驱动线条按路径生长 ===== */
+    @keyframes slidesMotionDraw {
+      from { stroke-dashoffset: var(--len, 1200); }
+      to { stroke-dashoffset: 0; }
+    }
+    .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
+      stroke-dasharray: var(--len, 1200) var(--len, 1200);
+      stroke-dashoffset: var(--len, 1200);
+      animation: slidesMotionDraw var(--motion-duration, 1.2s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    /* v-click 隐藏态抑制：显出时描线动画从头播放 */
+    .v-click-hidden.slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon),
+    .v-click-hidden .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
+      animation: none !important;
+    }
+
     /* Slidev Emphasis & Advanced Micro-Animations */
     @keyframes slidesPulseGlow {
       0%, 100% {
@@ -291,6 +307,12 @@ export function getStandaloneExtraStyles(): string {
       .fact-stat-bar {
         animation: none !important;
         transform: none !important;
+      }
+      /* SVG 描线降级：完整呈现线条终态 */
+      .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
+        animation: none !important;
+        stroke-dasharray: none !important;
+        stroke-dashoffset: 0 !important;
       }
     }
     .controls {

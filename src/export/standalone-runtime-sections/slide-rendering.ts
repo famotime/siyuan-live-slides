@@ -901,6 +901,31 @@ export function getSlideRenderingSection(): string {
 
         function runSlideAnimations(container) {
           if (!container) return;
+          // P1-6 SVG 描线入场准备：为 draw 预设块内描边元素计算 getTotalLength 写入 --len，
+          // 供 stroke-dashoffset 动画读取；块内无描边元素时回退 fade-in
+          const drawNodes = container.querySelectorAll(".slides-motion-draw");
+          drawNodes.forEach(node => {
+            const shapes = node.querySelectorAll("svg path, svg circle, svg line, svg polyline, svg rect, svg ellipse, svg polygon");
+            let prepared = 0;
+            shapes.forEach(shape => {
+              let len = 0;
+              try {
+                if (typeof shape.getTotalLength === "function") {
+                  len = shape.getTotalLength();
+                }
+              } catch (e) {
+                len = 0;
+              }
+              // getTotalLength 失败/不可用（兼容性与隐藏场景）时的兜底长度
+              if (!isFinite(len) || len <= 0) len = 1200;
+              shape.style.setProperty("--len", String(Math.ceil(len)));
+              prepared++;
+            });
+            if (prepared === 0) {
+              node.classList.remove("slides-motion-draw");
+              node.classList.add("slides-motion-fade-in");
+            }
+          });
           const animNodes = container.querySelectorAll("[data-slides-anim]");
           animNodes.forEach(node => {
             if (node.classList.contains("v-click-hidden")) return;

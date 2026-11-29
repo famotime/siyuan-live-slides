@@ -99,7 +99,8 @@ export type EntranceEffectKey =
   | 'wipe-up'
   | 'wipe-down'
   | 'wipe-left'
-  | 'wipe-right';
+  | 'wipe-right'
+  | 'draw';
 
 /** 持续强调具体微动效 key */
 export type EmphasisEffectKey =
@@ -188,6 +189,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
         'wipe-down': true,
         'wipe-left': true,
         'wipe-right': true,
+        'draw': true,
       },
     },
     emphasis: {
@@ -224,6 +226,7 @@ export const ENTRANCE_EFFECT_KEYS: EntranceEffectKey[] = [
   'wipe-down',
   'wipe-left',
   'wipe-right',
+  'draw',
 ];
 
 /** 持续强调分类包含的具体微动效列表 */
