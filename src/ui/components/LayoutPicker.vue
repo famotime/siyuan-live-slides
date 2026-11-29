@@ -80,6 +80,8 @@ const layoutGroups: ILayoutGroup[] = [
       { name: 'quote', label: '引言', desc: '名人名言、金句与右对齐出处' },
       { name: 'intro', label: '介绍', desc: '演讲者头像与个人履历名片' },
       { name: 'center', label: '居中', desc: '内容全屏垂直水平居中' },
+      { name: 'statement', label: '宣言', desc: '整页反色巨字宣言页，适合观点表态与金句强调' },
+      { name: 'chapter', label: '章节页', desc: '超大章节序号与标题的过渡页，自动按顺序编号' },
     ],
   },
 ]

@@ -479,6 +479,29 @@
       <line x1="12.5" y1="16.5" x2="17.5" y2="16.5" stroke-width="1.2" opacity="0.8" />
     </g>
 
+    <!-- 12. 版式：宣言 (statement) - 反色巨字宣言与底部强调饰块 -->
+    <g v-else-if="name === 'layout-statement' || name === 'statement'">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <!-- 反色底：内部填充暗块表达整页反色 -->
+      <rect x="4" y="6" width="16" height="12" rx="1" fill="currentColor" stroke="none" opacity="0.22" />
+      <!-- 巨字标题两行 -->
+      <line x1="6.5" y1="10" x2="17.5" y2="10" stroke-width="1.8" />
+      <line x1="8" y1="13" x2="16" y2="13" stroke-width="1.4" />
+      <!-- 底部强调饰块 -->
+      <rect x="10" y="15.4" width="4" height="1.4" rx="0.4" fill="currentColor" stroke="none" />
+    </g>
+
+    <!-- 13. 版式：章节过渡页 (chapter) - 超大章节序号与饰线 -->
+    <g v-else-if="name === 'layout-chapter' || name === 'chapter'">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <!-- 超大章节序号 -->
+      <text x="12" y="13.4" text-anchor="middle" font-size="9" font-weight="800" fill="currentColor" stroke="none" opacity="0.9">01</text>
+      <!-- 序号下方饰线 -->
+      <line x1="9.5" y1="15.2" x2="14.5" y2="15.2" stroke-width="1.6" />
+      <!-- 章节标题短线 -->
+      <line x1="7" y1="17.4" x2="17" y2="17.4" stroke-width="1.2" opacity="0.8" />
+    </g>
+
     <!-- 桌面端视图 (Desktop / Monitor) -->
     <g v-else-if="name === 'desktop' || name === 'monitor'">
       <rect x="2" y="3" width="20" height="14" rx="2" />

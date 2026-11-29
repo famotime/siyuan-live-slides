@@ -567,6 +567,22 @@ export function renderSlideBlocksToHtml(
     return `<div class="layout-cover-container">${innerHtml}</div>`
   }
 
+  // 8.5 宣言版式 (statement)：整页反色巨字宣言，容器类驱动样式，块走默认流式
+  if (layout === "statement") {
+    const innerHtml = blocks.map(b => convertBlockToHtml(b, b === pageFirstH ? { ...options, extraClassName: "slides-page-first-heading-block" } : options)).join("\n")
+    return `<div class="layout-statement-container">${innerHtml}</div>`
+  }
+
+  // 8.6 章节过渡页版式 (chapter)：超大章节序号 + 饰线 + 标题（序号显式指定优先，否则由编译器按可见顺序推导）
+  if (layout === "chapter") {
+    const chapterNo = slide.frontmatter?.chapterNo
+    const chapterNoHtml = chapterNo
+      ? `<div class="slides-chapter-no">${escapeHtml(String(chapterNo).padStart(2, "0"))}</div><div class="slides-chapter-rule" aria-hidden="true"></div>`
+      : ""
+    const innerHtml = blocks.map(b => convertBlockToHtml(b, b === pageFirstH ? { ...options, extraClassName: "slides-page-first-heading-block" } : options)).join("\n")
+    return `<div class="layout-chapter-container">${chapterNoHtml}${innerHtml}</div>`
+  }
+
   // 9. 默认流式布局
   return blocks.map(b => {
     const extraClass = b === pageFirstH ? "slides-page-first-heading-block" : ""

@@ -544,7 +544,128 @@ export function getSharedLayoutStyles(): string {
       word-break: break-word;
       white-space: normal;
     }
-    .pdf-col * {
+
+    /* Statement 宣言版式：整页反色巨字宣言（借鉴 lanshu 瑞士宣言页，前景/背景随主题对调） */
+    .layout-statement,
+    .layout-statement-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 48px 72px;
+      overflow: hidden;
+      flex: 1;
+      background: var(--slide-text, #111110);
+      color: var(--slide-bg, #ffffff);
+      text-align: center;
+      gap: 6px;
+    }
+    .layout-statement :is(h1, h2),
+    .layout-statement-container :is(h1, h2) {
+      font-size: clamp(2.4rem, 6vw, 4.6rem) !important;
+      font-weight: 800 !important;
+      line-height: 1.18 !important;
+      letter-spacing: 0.01em;
+      margin: 0 0 10px !important;
+    }
+    .layout-statement :is(h3, h4),
+    .layout-statement-container :is(h3, h4) {
+      font-size: clamp(1.4rem, 3vw, 2.2rem) !important;
+      font-weight: 700 !important;
+      line-height: 1.3 !important;
+      margin: 0 0 8px !important;
+    }
+    .layout-statement p,
+    .layout-statement-container p {
+      font-size: clamp(1.1rem, 2.2vw, 1.5rem) !important;
+      line-height: 1.65 !important;
+      opacity: 0.85 !important;
+      margin: 4px 0 !important;
+      max-width: 900px;
+    }
+    .layout-statement ul,
+    .layout-statement ol,
+    .layout-statement-container ul,
+    .layout-statement-container ol {
+      text-align: left;
+      opacity: 0.85;
+      font-size: clamp(1.05rem, 2vw, 1.4rem) !important;
+    }
+    /* 底部强调色饰块：flex 末项自然居中 */
+    .layout-statement::after,
+    .layout-statement-container::after {
+      content: "";
+      display: block;
+      width: 56px;
+      height: 10px;
+      background: var(--slide-accent, #3b82f6);
+      margin-top: 24px;
+      flex-shrink: 0;
+    }
+
+    /* Chapter 章节过渡页：超大章节序号 + 饰线 + 标题（借鉴 lanshu editorial chapter） */
+    .layout-chapter,
+    .layout-chapter-container {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      padding: 48px 72px;
+      overflow: hidden;
+      flex: 1;
+      text-align: center;
+      gap: 4px;
+    }
+    .slides-chapter-no {
+      font-size: clamp(5.5rem, 16vw, 12rem);
+      line-height: 0.95;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--slide-accent, #3b82f6);
+      opacity: 0.9;
+      margin: 0 0 4px;
+    }
+    .slides-chapter-rule {
+      width: 64px;
+      height: 3px;
+      border-radius: 2px;
+      background: var(--slide-accent, #3b82f6);
+      opacity: 0.75;
+      margin: 10px 0 26px;
+    }
+    .layout-chapter :is(h1, h2),
+    .layout-chapter-container :is(h1, h2) {
+      font-size: clamp(2rem, 5vw, 3.6rem) !important;
+      font-weight: 800 !important;
+      line-height: 1.25 !important;
+      margin: 0 !important;
+    }
+    .layout-chapter p,
+    .layout-chapter-container p {
+      font-size: clamp(1.1rem, 2.4vw, 1.45rem) !important;
+      opacity: 0.72 !important;
+      margin: 16px 0 0 !important;
+    }
+    /* 沙箱 CSS-only 路径：经 data-chapter-no 伪元素渲染超大序号（带下划饰线） */
+    .layout-chapter[data-chapter-no]::before {
+      content: attr(data-chapter-no);
+      font-size: clamp(5.5rem, 16vw, 12rem);
+      line-height: 0.95;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--slide-accent, #3b82f6);
+      opacity: 0.9;
+      margin: 0 0 14px;
+      padding: 0 18px 10px;
+      border-bottom: 3px solid var(--slide-accent, #3b82f6);
+    }
+    .pdf-col *
   `;
 }
 
