@@ -17,13 +17,13 @@ const ALL_CATEGORIES: ElementAnimationCategoryKey[] = [
 ]
 
 describe("Animation FeatureFlags (元素动效三大分类及微动效构建期功能开关)", () => {
-  it("默认状态下发布配置符合构建预期（入场开启、持续强调与文本动效关闭）", () => {
+  it("默认状态下发布配置符合构建预期（入场、持续强调与文本动效均开启）", () => {
     expect(FEATURE_FLAGS.elementAnimations.entrance.enabled).toBe(true)
     expect(isElementAnimationEnabled("entrance")).toBe(true)
-    expect(FEATURE_FLAGS.elementAnimations.emphasis.enabled).toBe(false)
-    expect(isElementAnimationEnabled("emphasis")).toBe(false)
-    expect(FEATURE_FLAGS.elementAnimations.text.enabled).toBe(false)
-    expect(isElementAnimationEnabled("text")).toBe(false)
+    expect(FEATURE_FLAGS.elementAnimations.emphasis.enabled).toBe(true)
+    expect(isElementAnimationEnabled("emphasis")).toBe(true)
+    expect(FEATURE_FLAGS.elementAnimations.text.enabled).toBe(true)
+    expect(isElementAnimationEnabled("text")).toBe(true)
     expect(isAnyElementAnimationEnabled()).toBe(true)
   })
 

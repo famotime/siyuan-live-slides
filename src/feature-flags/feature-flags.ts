@@ -61,7 +61,8 @@ export type FeatureKey =
   | 'aiScript'
   | 'smartSplit'
   | 'smartAnimation'
-  | 'speakerNotesBlocks';
+  | 'speakerNotesBlocks'
+  | 'motionStagger';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -75,7 +76,9 @@ export type LayoutKey =
   | 'fact'
   | 'quote'
   | 'intro'
-  | 'center';
+  | 'center'
+  | 'statement'
+  | 'chapter';
 
 export type LayoutFlagConfig = Record<LayoutKey, boolean>;
 
@@ -90,7 +93,12 @@ export type EntranceEffectKey =
   | 'slide-left'
   | 'slide-right'
   | 'zoom-in'
-  | 'bounce';
+  | 'bounce'
+  | 'blur-in'
+  | 'wipe-up'
+  | 'wipe-down'
+  | 'wipe-left'
+  | 'wipe-right';
 
 /** 持续强调具体微动效 key */
 export type EmphasisEffectKey =
@@ -128,6 +136,8 @@ export interface FeatureFlagConfig {
   smartSplit: boolean;
   smartAnimation: boolean;
   speakerNotesBlocks: boolean;
+  /** 页面级交错入场（stagger）总开关 */
+  motionStagger: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -144,6 +154,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   smartSplit: true,
   smartAnimation: true,
   speakerNotesBlocks: true,
+  motionStagger: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,
@@ -156,6 +167,8 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
     'quote': true,
     'intro': true,
     'center': true,
+    'statement': true,
+    'chapter': true,
   },
   elementAnimations: {
     entrance: {
@@ -168,6 +181,11 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
         'slide-right': true,
         'zoom-in': true,
         'bounce': true,
+        'blur-in': true,
+        'wipe-up': true,
+        'wipe-down': true,
+        'wipe-left': true,
+        'wipe-right': true,
       },
     },
     emphasis: {
@@ -199,6 +217,11 @@ export const ENTRANCE_EFFECT_KEYS: EntranceEffectKey[] = [
   'slide-right',
   'zoom-in',
   'bounce',
+  'blur-in',
+  'wipe-up',
+  'wipe-down',
+  'wipe-left',
+  'wipe-right',
 ];
 
 /** 持续强调分类包含的具体微动效列表 */
