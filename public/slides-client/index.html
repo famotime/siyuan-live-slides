@@ -3682,6 +3682,92 @@
     .v-click-hidden .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
       animation: none !important;
     }
+
+    /* ===== CSS Motion Path 元素沿路径运动（P2-3）：与 standalone-extra-styles 组合规则同构 ===== */
+    @keyframes slidesMotionPathMove {
+      from { offset-distance: 0%; }
+      to { offset-distance: 100%; }
+    }
+    .slides-motion-path.slides-motion-slide-up {
+      animation:
+        slidesMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-fade-in {
+      animation:
+        slidesMotionFadeIn var(--motion-duration, 0.4s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-slide-down {
+      animation:
+        slidesMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-slide-left {
+      animation:
+        slidesMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-slide-right {
+      animation:
+        slidesMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-zoom-in {
+      animation:
+        slidesMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-bounce {
+      animation:
+        slidesMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-blur-in {
+      animation:
+        slidesMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-wipe-up {
+      animation:
+        slidesMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-wipe-down {
+      animation:
+        slidesMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-wipe-left {
+      animation:
+        slidesMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-wipe-right {
+      animation:
+        slidesMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .slides-motion-path.slides-motion-draw {
+      animation:
+        slidesMotionDraw var(--motion-duration, 1.2s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    /* 无入场预设兜底：仅路径位移动画 */
+    .slides-motion-path {
+      animation: slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    /* v-click 隐藏态抑制：显出时路径运动从头播放 */
+    .v-click-hidden.slides-motion-path {
+      animation: none !important;
+    }
+    /* reduced-motion：路径运动静态化回退常规位置（运行时 JS 同步跳过挂类） */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-motion-path {
+        animation: none !important;
+        offset-path: none !important;
+      }
+    }
     /* reduced-motion 降级：完整呈现线条终态 */
     @media (prefers-reduced-motion: reduce) {
       .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
@@ -8090,6 +8176,12 @@
             }
           }
 
+          // P2-3 CSS Motion Path：合法路径挂 slides-motion-path 类（位移动画与入场 preset 动画叠加）
+          const motionPathRaw = (block.motion && block.motion.path) || block.motionPath
+          if (motionPathRaw && resolveSandboxMotionPath(motionPathRaw) && (!block.clicks || getBlockClickClass(block) === "v-click-visible")) {
+            classes.push("slides-motion-path")
+          }
+
           if (block && block.anim && block.anim.type && block.anim.type !== "none") {
             if (!block.clicks || getBlockClickClass(block) === "v-click-visible") {
               const animType = String(block.anim.type).toLowerCase().trim()
@@ -8098,6 +8190,17 @@
           }
 
           return classes.join(" ")
+        }
+
+        // P2-3 CSS Motion Path 路径字符串校验（容错回退口径，与 slides-protocol.validateMotionPath 同构）：
+        // 以 M/m 指令起始，仅含 SVG path 指令字母与坐标数字字符，长度 ≤ 2000；非法返回 null 不挂 offset-path
+        function resolveSandboxMotionPath(raw) {
+          if (typeof raw !== "string") return null
+          const s = raw.trim()
+          if (!s || s.length > 2000) return null
+          if (!/^[Mm]/.test(s)) return null
+          if (!/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.\-+]+$/.test(s)) return null
+          return s
         }
 
         // 获取块的微动效内联样式与块级自定义样式
@@ -8120,6 +8223,11 @@
             }
             if (typeof block.motion.delay === "number" && block.motion.delay > 0) {
               style["--motion-delay"] = block.motion.delay + "ms"
+            }
+            // P2-3 CSS Motion Path：合法路径写入内联 offset-path（位移动画由 .slides-motion-path 组合规则驱动）
+            const motionPathVal = resolveSandboxMotionPath((block.motion && block.motion.path) || block.motionPath)
+            if (motionPathVal) {
+              style["offset-path"] = `path("${motionPathVal}")`
             }
           }
 

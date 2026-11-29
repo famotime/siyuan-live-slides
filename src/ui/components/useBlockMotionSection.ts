@@ -10,14 +10,16 @@
  */
 
 import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { isAnimationEnabled, isElementAnimationEnabled, isAnyElementAnimationEnabled } from '@/feature-flags/feature-flags'
+import { isAnimationEnabled, isElementAnimationEnabled, isAnyElementAnimationEnabled, isFeatureEnabled } from '@/feature-flags/feature-flags'
 import { MOTION_PRESETS, EMPHASIS_PRESETS } from '@/ui/components/motion-presets'
+import { MOTION_PATH_PRESETS } from '@/types/slides-protocol'
 
 export type TAnimTab = 'entrance' | 'emphasis' | 'text'
 
 /** 动效领域逻辑的输入源（getter 形式，兼容 props 只读语义） */
 export interface IBlockMotionSource {
   elemMotion: () => string
+  elemMotionPath?: () => string | undefined
   elemAnim: () => string
   elemAnimProps: () => string | undefined
   activeBlockContent: () => string | undefined
@@ -34,6 +36,8 @@ export interface IParsedMotion {
   preset: string
   duration: number
   delay: number
+  /** CSS Motion Path 路径字符串（P2-3，motion JSON path 字段或独立 motion-path 属性） */
+  path?: string
 }
 
 export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMotionEmitter) {
@@ -45,7 +49,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
   // ── 入场动效解析 ──
   const parsedMotion = computed<IParsedMotion | null>(() => {
     const raw = source.elemMotion()
+    // P2-3 独立 motion-path 属性兜底：motion JSON 无 path 字段但独立 IAL 有值时透出
+    const standalonePath = source.elemMotionPath ? (source.elemMotionPath() || '').trim() : ''
     if (!raw || raw.trim() === '' || raw.trim() === 'none') {
+      if (standalonePath) return { preset: 'slide-up', duration: 0, delay: 0, path: standalonePath }
       return null
     }
     try {
@@ -55,6 +62,7 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
           preset: obj.preset || obj.type || 'slide-up',
           duration: typeof obj.duration === 'number' ? obj.duration : 0,
           delay: typeof obj.delay === 'number' ? obj.delay : 0,
+          path: typeof obj.path === 'string' && obj.path.trim() ? obj.path.trim() : (standalonePath || undefined),
         }
       }
     } catch {
@@ -64,6 +72,7 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
       preset: raw.trim(),
       duration: 0,
       delay: 0,
+      path: standalonePath || undefined,
     }
   })
 
@@ -450,20 +459,33 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     emitMotionChange(currentPreset.value, currentDuration.value, delay)
   }
 
-  function emitMotionChange(preset: string, duration: number, delay: number) {
+  function emitMotionChange(preset: string, duration: number, delay: number, path?: string) {
     if (!preset || preset === 'none') {
       emit('update:elemMotion', '')
       return
     }
     emit('update:elemAnim', '')
-    if (!duration && !delay) {
+    if (!duration && !delay && !path) {
       emit('update:elemMotion', preset)
       return
     }
     const payload: Record<string, any> = { preset }
     if (duration > 0) payload.duration = duration
     if (delay > 0) payload.delay = delay
+    // P2-3 CSS Motion Path：路径随 motion JSON 持久化（空串移除）
+    const trimmedPath = typeof path === 'string' ? path.trim() : ''
+    if (trimmedPath) payload.path = trimmedPath
     emit('update:elemMotion', JSON.stringify(payload))
+  }
+
+  // ── P2-3 CSS Motion Path：路径输入与常用预设（写入 motion JSON path 字段）──
+  const isMotionPathEnabled = computed(() => isFeatureEnabled('motionPath'))
+  const currentMotionPath = computed(() => parsedMotion.value?.path || '')
+
+  function updateMotionPath(path: string) {
+    const trimmed = path.trim()
+    replayLiveStage()
+    emitMotionChange(currentPreset.value, currentDuration.value, currentDelay.value, trimmed)
   }
 
   return {
@@ -514,5 +536,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     selectPreset,
     updateDuration,
     updateDelay,
+    // P2-3 CSS Motion Path
+    isMotionPathEnabled,
+    currentMotionPath,
+    updateMotionPath,
+    motionPathPresets: MOTION_PATH_PRESETS,
   }
 }

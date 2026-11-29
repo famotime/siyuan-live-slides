@@ -362,6 +362,47 @@
             :hide-stage="true"
             @change="handleMotionChange"
           />
+
+          <!-- P2-3 CSS Motion Path：元素沿路径运动（路径叠加在入场预设之上，随入场动画同时播放） -->
+          <div v-if="isMotionPathEnabled" class="spm-card-control" style="margin-top: 8px;">
+            <div class="spm-control-title-group" style="margin-bottom: 6px;">
+              <div
+                class="spm-control-title b3-tooltips b3-tooltips__se"
+                aria-label="元素块沿 SVG 路径位移入场：路径叠加在上方入场预设动画之上，时长复用入场耗时；非法路径自动回退常规入场"
+              >
+                <span>路径运动 (Motion Path)</span>
+              </div>
+            </div>
+            <div class="spm-quick-chips" style="margin-bottom: 6px;">
+              <button
+                v-for="preset in motionPathPresets"
+                :key="preset.path"
+                class="spm-chip"
+                :class="{ active: currentMotionPath === preset.path }"
+                :title="preset.path"
+                @click="updateMotionPath(preset.path)"
+              >
+                {{ preset.label }}
+              </button>
+              <button
+                v-if="currentMotionPath"
+                class="spm-chip"
+                @click="updateMotionPath('')"
+              >
+                清除
+              </button>
+            </div>
+            <input
+              class="b3-text-field"
+              style="width: 100%; font-size: 12px; font-family: monospace;"
+              placeholder="SVG 路径，如 M0,0 C100,0 100,100 200,100"
+              :value="currentMotionPath"
+              @change="updateMotionPath(($event.target as HTMLInputElement).value)"
+            />
+            <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+              坐标为相对块起点的偏移；路径经持久化写入入场动效 JSON，仅放映端生效
+            </div>
+          </div>
         </div>
 
         <!-- 2. 持续强调 (Emphasis: Pulse, Float, Shimmer) -->
@@ -739,6 +780,7 @@ import { useBlockSlotSection } from '@/ui/components/useBlockSlotSection'
 const props = defineProps<{
   elemClick: string
   elemMotion: string
+  elemMotionPath?: string
   elemAnim?: string
   elemAnimProps?: string
   activeBlockContent?: string
@@ -854,9 +896,15 @@ const {
   emphasisStageStyle,
   replayLiveStage,
   handleMotionChange,
+  // P2-3 CSS Motion Path
+  isMotionPathEnabled,
+  currentMotionPath,
+  updateMotionPath,
+  motionPathPresets,
 } = useBlockMotionSection(
   {
     elemMotion: () => props.elemMotion,
+    elemMotionPath: () => props.elemMotionPath,
     elemAnim: () => props.elemAnim,
     elemAnimProps: () => props.elemAnimProps,
     activeBlockContent: () => props.activeBlockContent,

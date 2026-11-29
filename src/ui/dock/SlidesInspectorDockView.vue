@@ -118,6 +118,7 @@
         v-else-if="activeBlockId && !isDocRoot"
         :elem-click="elemClick"
         :elem-motion="elemMotion"
+        :elem-motion-path="elemMotionPath"
         :elem-anim="elemAnim"
         :elem-anim-props="elemAnimProps"
         :active-block-content="activeBlockContent"
@@ -535,6 +536,7 @@ function isCurrentBlockMainText(): boolean {
 const {
   elemClick,
   elemMotion,
+  elemMotionPath,
   elemAnim,
   elemAnimProps,
   activeBlockContent,

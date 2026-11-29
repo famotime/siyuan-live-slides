@@ -1,6 +1,8 @@
 /**
  * 离线单文件播放器专有特性样式（大图/视频灯箱、弱提示滚动条、Slidev 微动效与按钮、GPU 动态蒙版）
  */
+import { ENTRANCE_EFFECT_KEYS } from "../../feature-flags/feature-flags"
+
 export function getStandaloneExtraStyles(): string {
   return `
     /* Lightbox 大图与视频灯箱模态窗口 */
@@ -216,6 +218,56 @@ export function getStandaloneExtraStyles(): string {
     .v-click-hidden.slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon),
     .v-click-hidden .slides-motion-draw svg :is(path, circle, line, polyline, rect, ellipse, polygon) {
       animation: none !important;
+    }
+
+    /* ===== CSS Motion Path 元素沿路径运动（P2-3）：运行时把合法 path 写入内联 offset-path，
+       offset-distance 经 slidesMotionPathMove 0%→100% 动画（时长复用 --motion-duration）。
+       CSS animation 属性单一声明冲突：为每个入场预设生成「入场动画 + 路径动画」逗号组合规则
+       （时长/缓动对齐各预设原生默认），preset 任意、路径叠加其上；无入场预设时仅路径位移。
+       非法 path 运行时不挂类回退常规位置 ===== */
+    @keyframes slidesMotionPathMove {
+      from { offset-distance: 0%; }
+      to { offset-distance: 100%; }
+    }
+${ENTRANCE_EFFECT_KEYS.map((name) => {
+  const defaults: Record<string, { dur: string; ease: string }> = {
+    "slide-up": { dur: "0.45s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "fade-in": { dur: "0.4s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "slide-down": { dur: "0.45s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "slide-left": { dur: "0.45s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "slide-right": { dur: "0.45s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "zoom-in": { dur: "0.4s", ease: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+    "bounce": { dur: "0.6s", ease: "cubic-bezier(0.34, 1.56, 0.64, 1)" },
+    "blur-in": { dur: "0.55s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "wipe-up": { dur: "0.5s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "wipe-down": { dur: "0.5s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "wipe-left": { dur: "0.5s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "wipe-right": { dur: "0.5s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+    "draw": { dur: "1.2s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" },
+  }
+  const preset = defaults[name] || { dur: "0.45s", ease: "cubic-bezier(0.16, 1, 0.3, 1)" }
+  const animName = "slidesMotion" + name.replace(/(^|-)([a-z])/g, (_m, _p, c) => c.toUpperCase()).replace(/-([a-z])/g, (_m, c) => c.toUpperCase())
+  const delay = "calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms))"
+  return `    .slides-motion-path.slides-motion-${name} {
+      animation:
+        ${animName} var(--motion-duration, ${preset.dur}) ${preset.ease} ${delay} both,
+        slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) ${delay} both;
+    }`
+}).join("\n")}
+    /* 无入场预设兜底：仅路径位移动画 */
+    .slides-motion-path {
+      animation: slidesMotionPathMove var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    /* v-click 隐藏态抑制：显出时路径运动从头播放 */
+    .v-click-hidden.slides-motion-path {
+      animation: none !important;
+    }
+    /* reduced-motion：路径运动静态化回退常规位置（运行时 JS 同步跳过挂类） */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-motion-path {
+        animation: none !important;
+        offset-path: none !important;
+      }
     }
 
     /* Slidev Emphasis & Advanced Micro-Animations */

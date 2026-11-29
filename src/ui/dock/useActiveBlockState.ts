@@ -10,6 +10,7 @@ import { computed, type Ref } from 'vue'
 import {
   ATTR_ELEM_CLICK,
   ATTR_ELEM_MOTION,
+  ATTR_ELEM_MOTION_PATH,
   ATTR_ELEM_ANIM,
   ATTR_ELEM_ANIM_PROPS,
   ATTR_ELEM_SLOT,
@@ -63,6 +64,14 @@ export function useActiveBlockState(source: IActiveBlockStateSource) {
     return ''
   })
 
+  // P2-3 元素级 Motion Path 独立属性读取（motion JSON path 字段经 elemMotion 透出，此处读独立 IAL）
+  const elemMotionPath = computed(() => {
+    if (source.activeBlockAttrs.value[ATTR_ELEM_MOTION_PATH] !== undefined) {
+      return source.activeBlockAttrs.value[ATTR_ELEM_MOTION_PATH] || ''
+    }
+    return matchedBlock.value?.motionPath || ''
+  })
+
   const elemAnim = computed(() => {
     if (source.activeBlockAttrs.value[ATTR_ELEM_ANIM] !== undefined) {
       return source.activeBlockAttrs.value[ATTR_ELEM_ANIM] || ''
@@ -109,6 +118,7 @@ export function useActiveBlockState(source: IActiveBlockStateSource) {
     matchedBlock,
     elemClick,
     elemMotion,
+    elemMotionPath,
     elemAnim,
     elemAnimProps,
     activeBlockContent,

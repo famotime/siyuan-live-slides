@@ -52,6 +52,7 @@ export const ATTR_ELEM_NOTE = "custom-slides-note"
 export const ATTR_ELEM_ROLE = "custom-slides-role"
 export const ATTR_ELEM_MAX_HEIGHT = "custom-slides-max-height"
 export const ATTR_ELEM_FACT_BAR = "custom-slides-fact-bar"
+export const ATTR_ELEM_MOTION_PATH = "custom-slides-motion-path"
 export const ATTR_VIDEO_AUTOPLAY = "custom-slides-autoplay"
 export const ATTR_VIDEO_LOOP = "custom-slides-loop"
 export const ATTR_VIDEO_MUTED = "custom-slides-muted"
@@ -376,8 +377,31 @@ export interface ISlidesMotionConfig {
   preset: string
   delay?: number
   duration?: number
+  /** CSS Motion Path 路径字符串（P2-3，如 "M0,0 C100,0 100,100 200,100"，叠加在 preset 之上） */
+  path?: string
   [key: string]: any
 }
+
+/**
+ * 校验 CSS Motion Path 路径字符串（P2-3 容错回退口径）
+ * 合法：以 M/m 指令起始，仅含 SVG path 指令字母与数字坐标字符，长度 ≤ 2000
+ * 非法（含空串/超长/可疑字符）返回 null，运行时不挂 offset-path 回退常规位置
+ */
+export function validateMotionPath(raw?: string | null): string | null {
+  if (typeof raw !== "string") return null
+  const s = raw.trim()
+  if (!s || s.length > 2000) return null
+  if (!/^[Mm]/.test(s)) return null
+  if (!/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.\-+]+$/.test(s)) return null
+  return s
+}
+
+/** Motion Path 常用路径预设（UI 快捷选择用，坐标系为块相对偏移像素） */
+export const MOTION_PATH_PRESETS: Array<{ label: string; path: string }> = [
+  { label: "直线", path: "M0,0 L240,120" },
+  { label: "弧线", path: "M0,0 Q120,-80 240,120" },
+  { label: "S 曲线", path: "M0,0 C80,0 160,120 240,120" },
+]
 
 /** 元素视觉强调与交互动效类型 */
 export type TSlideAnimType =
@@ -418,6 +442,8 @@ export interface ISlidesBlockItem {
   motion?: ISlidesMotionConfig
   anim?: ISlideAnimConfig
   shikiLines?: string
+  /** 元素级 CSS Motion Path 路径字符串（P2-3，与 motion 组合使用；motion JSON 内 path 字段等价） */
+  motionPath?: string
   maxHeight?: string
   slot?: "header" | "left" | "right" | "col-1" | "col-2" | "col-3" | "default" | string
   isNote?: boolean

@@ -358,6 +358,17 @@
         return res;
       }
 
+      // P2-3 CSS Motion Path 路径字符串校验（容错回退口径，与 slides-protocol.validateMotionPath 同构）：
+      // 以 M/m 指令起始，仅含 SVG path 指令字母与坐标数字字符，长度 ≤ 2000；非法返回 null 不挂 offset-path
+      function isStandaloneMotionPathValid(raw) {
+        if (typeof raw !== "string") return null;
+        const s = raw.trim();
+        if (!s || s.length > 2000) return null;
+        if (!/^[Mm]/.test(s)) return null;
+        if (!/^[MmLlHhVvCcSsQqTtAaZz0-9eE\s,.\-+]+$/.test(s)) return null;
+        return s;
+      }
+
       function renderBlock(block, extraClass) {
         const div = document.createElement("div");
         div.className = "slide-block" + (extraClass ? " " + extraClass : "");
@@ -380,6 +391,13 @@
           if (typeof block.motion.delay === "number" && block.motion.delay > 0) {
             div.style.setProperty("--motion-delay", block.motion.delay + "ms");
           }
+        }
+        // P2-3 CSS Motion Path：合法路径写入内联 offset-path 并挂 slides-motion-path 类
+        // （位移动画由组合规则驱动，与入场 preset 动画叠加；路径优先取 motion JSON path 字段，其次独立属性）
+        const motionPathVal = isStandaloneMotionPathValid((block && block.motion && block.motion.path) || (block && block.motionPath));
+        if (motionPathVal) {
+          div.classList.add("slides-motion-path");
+          div.style.offsetPath = 'path("' + motionPathVal + '")';
         }
         if (block && block.anim && block.anim.type && block.anim.type !== "none") {
           const animType = String(block.anim.type).toLowerCase().trim();

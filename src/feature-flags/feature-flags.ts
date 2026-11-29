@@ -66,7 +66,8 @@ export type FeatureKey =
   | 'bgMotion'
   | 'annotation'
   | 'parallax'
-  | 'cardStyle';
+  | 'cardStyle'
+  | 'motionPath';
 
 /** 可独立开关的页面版式 key（default 始终保留不可关闭） */
 export type LayoutKey =
@@ -152,6 +153,8 @@ export interface FeatureFlagConfig {
   parallax: boolean;
   /** 玻璃拟态卡片风格总开关（P2-2） */
   cardStyle: boolean;
+  /** CSS Motion Path 元素路径运动总开关（P2-3） */
+  motionPath: boolean;
   layouts: LayoutFlagConfig;
   elementAnimations: ElementAnimationFlagConfig;
 }
@@ -173,6 +176,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
   annotation: true,
   parallax: true,
   cardStyle: true,
+  motionPath: true,
   layouts: {
     'two-cols': true,
     'cols-header': true,

@@ -21,6 +21,7 @@ import {
   ATTR_PAGE_SPACING,
   ATTR_ELEM_CLICK,
   ATTR_ELEM_MOTION,
+  ATTR_ELEM_MOTION_PATH,
   ATTR_ELEM_ANIM,
   ATTR_ELEM_ANIM_PROPS,
   ATTR_ELEM_NOTE,
@@ -314,6 +315,7 @@ export function parseElementAttrs(
   motion?: ISlidesMotionConfig
   anim?: ISlideAnimConfig
   shikiLines?: string
+  motionPath?: string
   maxHeight?: string
   slot?: "left" | "right" | "default" | string
   align?: TSlideElemAlign
@@ -327,6 +329,7 @@ export function parseElementAttrs(
     motion?: ISlidesMotionConfig
     anim?: ISlideAnimConfig
     shikiLines?: string
+    motionPath?: string
     maxHeight?: string
     slot?: string
     align?: TSlideElemAlign
@@ -381,6 +384,12 @@ export function parseElementAttrs(
       // 容错处理：若非 JSON 则保留字符串预设
       result.motion = { preset: attrs[ATTR_ELEM_MOTION].trim() }
     }
+  }
+
+  // 元素级 CSS Motion Path 路径（P2-3）：与 custom-slides-motion 组合使用（preset 任意，路径叠加其上），
+  // motionPath 开关关闭时不进模型；motion JSON 内的 path 字段经上方透传等价生效
+  if (attrs[ATTR_ELEM_MOTION_PATH] && isFeatureEnabled("motionPath")) {
+    result.motionPath = attrs[ATTR_ELEM_MOTION_PATH].trim()
   }
 
   if (attrs[ATTR_ELEM_ANIM]) {
