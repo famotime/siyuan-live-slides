@@ -10,6 +10,8 @@ tmp
 package.zip
 .env
 developer_docs/
+# ZCode CLI 工具状态目录（代理会话、任务输出等）
+.zcode/
 # Git worktrees
 .worktrees/
 worktrees/
