@@ -287,6 +287,11 @@ export function getStandaloneExtraStyles(): string {
         filter: none !important;
         clip-path: none !important;
       }
+      /* Fact 数据条生长动画降级：直接呈现终态满条 */
+      .fact-stat-bar {
+        animation: none !important;
+        transform: none !important;
+      }
     }
     .controls {
       position: absolute; bottom: 16px; display: flex; gap: 12px; align-items: center;
@@ -547,6 +552,20 @@ export function getStandaloneExtraStyles(): string {
     .slides-mask-layer--counter-clockwise .slides-mask-divider-line,
     .slides-mask-divider-line--counter-clockwise {
       transform: translateY(-50%) rotate(-90deg);
+    }
+
+    /* ===== Fact 数据条生长入场（P1-5）：scaleY(0→1) 自底部生长，随页面 stagger 交错（延迟公式与入场动效一致） ===== */
+    @keyframes slidesFactBarGrow {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    .fact-stat-bar {
+      animation: slidesFactBarGrow 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    .v-click-hidden .fact-stat-bar,
+    .v-click-hidden.fact-stat-card .fact-stat-bar {
+      animation: none !important;
+      opacity: 0 !important;
     }
 
     /* ===== 页面转场（P1-1 幽灵节点方案，词表与沙箱 .transition-* 一致） ===== */

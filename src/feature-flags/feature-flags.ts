@@ -78,7 +78,8 @@ export type LayoutKey =
   | 'intro'
   | 'center'
   | 'statement'
-  | 'chapter';
+  | 'chapter'
+  | 'versus';
 
 export type LayoutFlagConfig = Record<LayoutKey, boolean>;
 
@@ -169,6 +170,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
     'center': true,
     'statement': true,
     'chapter': true,
+    'versus': true,
   },
   elementAnimations: {
     entrance: {

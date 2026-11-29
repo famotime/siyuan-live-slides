@@ -38,6 +38,7 @@ import {
   ATTR_PAGE_HEADER,
   ATTR_PAGE_MOTION_STAGGER,
   ATTR_PAGE_CHAPTER_NO,
+  ATTR_PAGE_VERSUS_LABEL,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -195,6 +196,11 @@ export function parsePageAttrs(
     }
   }
 
+  // versus 对比版式中缝 VS 徽标文案（默认 "VS"）
+  if (attrs[ATTR_PAGE_VERSUS_LABEL]) {
+    frontmatter.versusLabel = attrs[ATTR_PAGE_VERSUS_LABEL].trim()
+  }
+
   if (attrs[ATTR_PAGE_MASK]) {
     frontmatter.mask = attrs[ATTR_PAGE_MASK].trim()
   }
@@ -230,6 +236,7 @@ export function parsePageAttrs(
         ATTR_PAGE_HEADER,
         ATTR_PAGE_MOTION_STAGGER,
         ATTR_PAGE_CHAPTER_NO,
+        ATTR_PAGE_VERSUS_LABEL,
         ATTR_PAGE_MASK,
         ATTR_PAGE_MASK_RATIO,
         ATTR_PAGE_MASK_STYLE,

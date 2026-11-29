@@ -2044,6 +2044,104 @@
       text-align: center !important;
     }
 
+    /* ===== Fact 数据条（P1-5）：卡片底部按 --v 百分比撑高的生长条 ===== */
+    .fact-stat-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--v, 0%);
+      max-height: 100%;
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--slide-accent, #3b82f6) 26%, transparent), color-mix(in srgb, var(--slide-accent, #3b82f6) 72%, transparent));
+      opacity: 0.3;
+      transform-origin: bottom;
+      pointer-events: none;
+      z-index: 0;
+    }
+    /* 数据条为绝对定位层，数值/标签内容需提升层级避免被覆盖 */
+    .fact-stat-card .fact-value-wrapper,
+    .fact-stat-card .fact-value-box,
+    .fact-stat-card .fact-label-wrapper {
+      position: relative;
+      z-index: 1;
+    }
+    /* 生长入场：scaleY(0→1) 自底部生长，随页面 stagger 交错（延迟公式与入场动效一致） */
+    @keyframes slidesFactBarGrow {
+      from { transform: scaleY(0); }
+      to { transform: scaleY(1); }
+    }
+    .fact-stat-bar {
+      animation: slidesFactBarGrow 0.8s cubic-bezier(0.16, 1, 0.3, 1) calc(var(--motion-delay, 0s) + var(--stagger-i, 0) * var(--stagger-step, 0ms)) both;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fact-stat-bar {
+        animation: none !important;
+        transform: none !important;
+      }
+    }
+
+    /* ===== Versus 对比版式（P1-5）：左右双栏对决 + 中缝分隔线与 VS 徽标（内边距由页面容器统一提供） ===== */
+    .layout-versus,
+    .layout-versus-container {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      column-gap: 24px;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      flex: 1;
+      align-items: stretch;
+    }
+    .layout-versus-pane,
+    .layout-versus-container .layout-versus-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .layout-versus-gutter,
+    .layout-versus-container .layout-versus-gutter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 64px;
+    }
+    .layout-versus-gutter::before,
+    .layout-versus-container .layout-versus-gutter::before {
+      content: "";
+      position: absolute;
+      top: 8%;
+      bottom: 8%;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--slide-text, currentColor) 28%, transparent) 18%, color-mix(in srgb, var(--slide-text, currentColor) 28%, transparent) 82%, transparent);
+    }
+    .layout-versus-badge,
+    .layout-versus-container .layout-versus-badge {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 58px;
+      padding: 0 12px;
+      border-radius: 50%;
+      background: var(--slide-accent, #3b82f6);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 22px color-mix(in srgb, var(--slide-accent, #3b82f6) 45%, transparent);
+      user-select: none;
+    }
+
     /* Timeline / Steps 时间线与步骤流程版式 (沙箱) */
     .layout-timeline-container,
     .layout-steps-container,
@@ -4362,6 +4460,51 @@
                         <div class="fact-label-text">{{ stat.label }}</div>
                       </div>
                     </template>
+                    <!-- P1-5 数据条：按 --v 百分比撑高的底部生长条（生长动画由内联样式表驱动） -->
+                    <div
+                      v-if="stat.bar !== null && stat.bar !== undefined"
+                      class="fact-stat-bar"
+                      :style="{ '--v': stat.bar + '%' }"
+                      aria-hidden="true"
+                    ></div>
+                  </div>
+                </div>
+              </div>
+            </template>
+
+            <!-- 对比版式 versus：左右双栏对决 + 中缝 VS 徽标 -->
+            <template v-else-if="currentSlide.frontmatter.layout === 'versus'">
+              <div
+                class="layout-versus-container"
+                :class="[currentSlide.frontmatter.class, currentSlideMaskConfig ? 'slides-mask-body-container slides-mask-body-container--has-mask' : '']"
+              >
+                <div class="layout-versus-pane layout-versus-left">
+                  <div
+                    v-for="block in versusSplit.left"
+                    :key="block.id"
+                    class="slide-block"
+                    :class="[getBlockClickClass(block), getBlockMotionClass(block), getHeadingNormalizeClass(block), { highlighted: block.id === highlightedBlockId, 'slide-block--absolute': isAbsoluteBlock(block) }]"
+                    :style="getBlockMotionStyle(block)"
+                    :data-block-id="block.id"
+                    @click="onBlockClick(block.id, $event)"
+                  >
+                    <slide-block-renderer :block="block" :slidev="slidesContext" :render-html="renderBlockHtml" />
+                  </div>
+                </div>
+                <div class="layout-versus-gutter" aria-hidden="true">
+                  <div class="layout-versus-badge">{{ versusLabel }}</div>
+                </div>
+                <div class="layout-versus-pane layout-versus-right">
+                  <div
+                    v-for="block in versusSplit.right"
+                    :key="block.id"
+                    class="slide-block"
+                    :class="[getBlockClickClass(block), getBlockMotionClass(block), getHeadingNormalizeClass(block), { highlighted: block.id === highlightedBlockId, 'slide-block--absolute': isAbsoluteBlock(block) }]"
+                    :style="getBlockMotionStyle(block)"
+                    :data-block-id="block.id"
+                    @click="onBlockClick(block.id, $event)"
+                  >
+                    <slide-block-renderer :block="block" :slidev="slidesContext" :render-html="renderBlockHtml" />
                   </div>
                 </div>
               </div>
@@ -6670,11 +6813,24 @@
           const rem = headerBlock ? all.filter(b => b !== headerBlock) : all;
           const cards = [];
 
-          // 1. 优先提取列表容器
+          // P1-5 数据条解析：源块 custom-slides-fact-bar="0-100"（数值即百分比，越界钳制到 [0,100]）
+          const resolveFactBar = (block) => {
+            if (!block) return null;
+            const attrs = block.attributes || block.attrs || block.ial || {};
+            const raw = attrs["custom-slides-fact-bar"];
+            if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+            const n = parseFloat(String(raw).trim());
+            if (!isFinite(n)) return null;
+            return Math.max(0, Math.min(100, n));
+          };
+
+          // 1. 优先提取列表容器（并行记录每行来源块供数据条解析）
           const rawLines = [];
+          const rawLineSources = [];
           if (rem.length === 1 && rem[0].children && rem[0].children.length >= 1) {
             for (const c of rem[0].children) {
               rawLines.push((c.rawMarkdown || c.content || "").trim());
+              rawLineSources.push(c);
             }
           } else if (rem.length === 1) {
             const lines = (rem[0].rawMarkdown || rem[0].content || "").trim().split(/\r?\n/);
@@ -6683,6 +6839,7 @@
               for (const line of lines) {
                 if (/^(\s*)(?:[-*+]|\d+\.)\s+/.test(line)) {
                   rawLines.push(line.trim());
+                  rawLineSources.push(rem[0]);
                 }
               }
             }
@@ -6692,11 +6849,13 @@
             rawLines.forEach((line, idx) => {
               const cleaned = cleanCardListItemMarkdown(line).trim();
               const colonMatch = cleaned.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/);
+              const bar = resolveFactBar(rawLineSources[idx]);
               if (colonMatch) {
                 cards.push({
                   id: `fact-stat-${idx}`,
                   value: colonMatch[1].trim(),
                   label: colonMatch[2].trim(),
+                  bar,
                 });
               } else {
                 const parts = cleaned.split(/\r?\n/);
@@ -6704,6 +6863,7 @@
                   id: `fact-stat-${idx}`,
                   value: parts[0].trim(),
                   label: parts.slice(1).join("\n").trim(),
+                  bar,
                 });
               }
             });
@@ -6714,9 +6874,9 @@
                 const cleaned = cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim();
                 const m = cleaned.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/);
                 if (m) {
-                  cards.push({ id: b.id || `fact-stat-${idx}`, value: m[1].trim(), label: m[2].trim() });
+                  cards.push({ id: b.id || `fact-stat-${idx}`, value: m[1].trim(), label: m[2].trim(), bar: resolveFactBar(b) });
                 } else {
-                  cards.push({ id: b.id || `fact-stat-${idx}`, value: cleaned, label: "" });
+                  cards.push({ id: b.id || `fact-stat-${idx}`, value: cleaned, label: "", bar: resolveFactBar(b) });
                 }
               });
             } else if (rem.length % 2 === 0) {
@@ -6725,6 +6885,7 @@
                   id: rem[i].id || `fact-stat-${i}`,
                   value: cleanCardListItemMarkdown(rem[i].rawMarkdown || rem[i].content || "").trim(),
                   label: cleanCardListItemMarkdown(rem[i + 1].rawMarkdown || rem[i + 1].content || "").trim(),
+                  bar: resolveFactBar(rem[i]),
                 });
               }
             }
@@ -6734,10 +6895,10 @@
             const firstClean = cleanCardListItemMarkdown(rem[0].rawMarkdown || rem[0].content || "").trim();
             const m = firstClean.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/);
             if (m) {
-              cards.push({ id: rem[0].id || "fact-stat-0", value: m[1].trim(), label: m[2].trim() });
+              cards.push({ id: rem[0].id || "fact-stat-0", value: m[1].trim(), label: m[2].trim(), bar: resolveFactBar(rem[0]) });
             } else {
               const other = rem.slice(1).map(b => cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim()).join("\n");
-              cards.push({ id: rem[0].id || "fact-stat-0", value: firstClean, label: other });
+              cards.push({ id: rem[0].id || "fact-stat-0", value: firstClean, label: other, bar: resolveFactBar(rem[0]) });
             }
           }
 
@@ -6746,6 +6907,29 @@
 
         const factHeaderBlock = computed(() => factData.value.headerBlock);
         const factStatCards = computed(() => factData.value.statCards);
+
+        // versus 对比版式：左右分栏（显式 slot=left/right 优先，未标记块归左栏；全部无显式 slot 时自动二分，奇数块左栏多得一块）
+        const versusSplit = computed(() => {
+          const slide = currentSlide.value;
+          if (!slide || slide.frontmatter?.layout !== 'versus') return { left: [], right: [] };
+          const blocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right");
+          const normalizeSlot = (b) => String((b && b.slot) || "").trim().toLowerCase();
+          const hasExplicitSlot = blocks.some(b => normalizeSlot(b) === "left" || normalizeSlot(b) === "right");
+          const left = [];
+          const right = [];
+          if (hasExplicitSlot) {
+            for (const b of blocks) {
+              if (normalizeSlot(b) === "right") right.push(b);
+              else left.push(b);
+            }
+          } else {
+            const mid = Math.ceil(blocks.length / 2);
+            blocks.forEach((b, i) => { if (i < mid) left.push(b); else right.push(b); });
+          }
+          return { left, right };
+        });
+        // versus 中缝徽标文案（custom-slides-versus-label 自定义，默认 "VS"）
+        const versusLabel = computed(() => String(currentSlide.value?.frontmatter?.versusLabel || "VS"));
 
         const timelineStepItems = computed(() => {
           if (!currentSlide.value) return [];
@@ -8460,6 +8644,28 @@
               + '<div class="two-cols-left' + cls + '">' + (g.multiCol[0] || []).map(b => buildThumbBlockHtml(b, false)).join("") + "</div>"
               + '<div class="two-cols-right' + cls + '">' + (g.multiCol[1] || []).map(b => buildThumbBlockHtml(b, false)).join("") + "</div>"
               + "</div>"
+          } else if (layout === "versus") {
+            // versus 对比版式缩略图：与主渲染端分栏规则一致（显式 slot=left/right 优先，否则自动二分，奇数块左栏多得一块）
+            const versusBlocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right")
+            const normalizeSlot = (b) => String((b && b.slot) || "").trim().toLowerCase()
+            const hasExplicitSlot = versusBlocks.some(b => normalizeSlot(b) === "left" || normalizeSlot(b) === "right")
+            let vLeft = []
+            let vRight = []
+            if (hasExplicitSlot) {
+              for (const b of versusBlocks) {
+                if (normalizeSlot(b) === "right") vRight.push(b)
+                else vLeft.push(b)
+              }
+            } else {
+              const vMid = Math.ceil(versusBlocks.length / 2)
+              versusBlocks.forEach((b, i) => { if (i < vMid) vLeft.push(b); else vRight.push(b) })
+            }
+            const vLabel = String(fm.versusLabel || "VS")
+            body = '<div class="layout-versus-container">'
+              + '<div class="layout-versus-pane layout-versus-left' + cls + '">' + vLeft.map(b => buildThumbBlockHtml(b, false)).join("") + "</div>"
+              + '<div class="layout-versus-gutter"><div class="layout-versus-badge">' + vLabel.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") + "</div></div>"
+              + '<div class="layout-versus-pane layout-versus-right' + cls + '">' + vRight.map(b => buildThumbBlockHtml(b, false)).join("") + "</div>"
+              + "</div>"
           } else if (layout === "image-right" || layout === "image-left") {
             const url = getSlideCoverUrl(slide)
             const imgHtml = url ? '<img class="' + (layout === "image-right" ? "image-right-img" : "image-left-img") + '" src="' + String(url).replace(/"/g, "&quot;") + '" alt="Slide cover" />' : ""
@@ -9426,7 +9632,8 @@
             if (!isFinite(n) || n <= 0) return
             stepMs = Math.min(2000, Math.round(n))
           }
-          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"]')
+          // fact 数据条卡片参与交错：与入场动效块按 DOM 顺序统一编号（卡片上的 --stagger-i 由数据条动画继承）
+          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"], .fact-stat-card')
           let idx = 0
           motionNodes.forEach(node => {
             if (node.classList.contains("v-click-hidden")) return
@@ -9728,6 +9935,8 @@
           bodyBlocksWithoutFirstHeading,
           factHeaderBlock,
           factStatCards,
+          versusSplit,
+          versusLabel,
           timelineStepItems
         }
       }

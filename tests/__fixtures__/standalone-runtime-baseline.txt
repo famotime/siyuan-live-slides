@@ -840,6 +840,41 @@
         }
       }
 
+      // versus 对比版式左右分栏：显式 slot=left/right 优先（未标记块归左栏，与 two-cols 约定一致），
+      // 全部无显式 slot 时按块数自动二分（奇数块左栏多得一块：left=ceil(n/2)）
+      function splitVersusBlocksStandalone(blocks) {
+        const list = Array.isArray(blocks) ? blocks : [];
+        const normalizeSlot = (b) => String((b && b.slot) || "").trim().toLowerCase();
+        const hasExplicitSlot = list.some((b) => normalizeSlot(b) === "left" || normalizeSlot(b) === "right");
+        const left = [];
+        const right = [];
+        if (hasExplicitSlot) {
+          for (const b of list) {
+            if (normalizeSlot(b) === "right") right.push(b);
+            else left.push(b);
+          }
+        } else {
+          const mid = Math.ceil(list.length / 2);
+          for (let i = 0; i < list.length; i++) {
+            if (i < mid) left.push(list[i]);
+            else right.push(list[i]);
+          }
+        }
+        return { left: left, right: right };
+      }
+
+      // 解析 fact 卡片数据条百分比（IAL：custom-slides-fact-bar="0-100"，数值即百分比）；
+      // 未设置或非数字返回 null（不渲染数据条），越界数值钳制到 [0, 100]
+      function resolveFactBarPercentStandalone(block) {
+        if (!block) return null;
+        const attrs = block.attributes || block.attrs || block.ial || {};
+        const raw = attrs["custom-slides-fact-bar"];
+        if (raw === undefined || raw === null || String(raw).trim() === "") return null;
+        const n = parseFloat(String(raw).trim());
+        if (!isFinite(n)) return null;
+        return Math.max(0, Math.min(100, n));
+      }
+
       function renderSlide(idx, direction) {
         if (slides.length === 0) return;
         // 转场节流：正在转场时仅缓存最后一次目标页，动画结束后直达，避免快速连翻叠加动画
@@ -1320,33 +1355,42 @@
           let cards = [];
 
           const rawLines = [];
+          const rawLineSources = [];
           if (rem.length === 1 && rem[0].children && rem[0].children.length >= 1) {
-            for (const c of rem[0].children) rawLines.push((c.rawMarkdown || c.content || "").trim());
+            for (const c of rem[0].children) {
+              rawLines.push((c.rawMarkdown || c.content || "").trim());
+              rawLineSources.push(c);
+            }
           } else if (rem.length === 1) {
             const lines = (rem[0].rawMarkdown || rem[0].content || "").trim().split(/[\r\n]+/);
             for (const line of lines) {
-              if (/^[\s]*(?:[-*+]|\d+\.)[\s]+/.test(line)) rawLines.push(line.trim());
+              if (/^[\s]*(?:[-*+]|\d+\.)[\s]+/.test(line)) {
+                rawLines.push(line.trim());
+                rawLineSources.push(rem[0]);
+              }
             }
           }
 
           if (rawLines.length > 0) {
-            cards = rawLines.map((line) => {
+            cards = rawLines.map((line, lineIdx) => {
               const cl = cleanCardListItemMarkdown(line).trim();
               const m = cl.match(/^([^\n:：]+?)(?:[\s]*[:：][\s]*)([\s\S]+)$/);
-              return m ? { val: m[1].trim(), lbl: m[2].trim() } : { val: cl, lbl: "" };
+              const bar = resolveFactBarPercentStandalone(rawLineSources[lineIdx]);
+              return m ? { val: m[1].trim(), lbl: m[2].trim(), bar: bar } : { val: cl, lbl: "", bar: bar };
             });
           } else if (rem.length >= 2 && rem.length % 2 === 0) {
             for (let i = 0; i < rem.length; i += 2) {
               cards.push({
                 val: cleanCardListItemMarkdown(rem[i].rawMarkdown || rem[i].content || "").trim(),
                 lbl: cleanCardListItemMarkdown(rem[i + 1].rawMarkdown || rem[i + 1].content || "").trim(),
+                bar: resolveFactBarPercentStandalone(rem[i]),
               });
             }
           } else if (rem.length > 0) {
             const firstCl = cleanCardListItemMarkdown(rem[0].rawMarkdown || rem[0].content || "").trim();
             const m = firstCl.match(/^([^\n:：]+?)(?:[\s]*[:：][\s]*)([\s\S]+)$/);
-            if (m) cards.push({ val: m[1].trim(), lbl: m[2].trim() });
-            else cards.push({ val: firstCl, lbl: rem.slice(1).map(b => cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim()).join("\n") });
+            if (m) cards.push({ val: m[1].trim(), lbl: m[2].trim(), bar: resolveFactBarPercentStandalone(rem[0]) });
+            else cards.push({ val: firstCl, lbl: rem.slice(1).map(b => cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim()).join("\n"), bar: resolveFactBarPercentStandalone(rem[0]) });
           }
 
           const colsCount = Math.max(1, Math.min(4, cards.length));
@@ -1395,6 +1439,15 @@
               lblText.textContent = c.lbl;
               lblWrap.appendChild(lblText);
               cardEl.appendChild(lblWrap);
+            }
+
+            // P1-5 数据条：按 --v 百分比撑高的底部生长条（生长动画由样式表驱动，随 stagger 交错）
+            if (c.bar !== null && c.bar !== undefined) {
+              const barEl = document.createElement("div");
+              barEl.className = "fact-stat-bar";
+              barEl.setAttribute("aria-hidden", "true");
+              barEl.style.setProperty("--v", c.bar + "%");
+              cardEl.appendChild(barEl);
             }
 
             box.appendChild(cardEl);
@@ -1483,6 +1536,41 @@
             if (block === chapterFirstH) continue;
             container.appendChild(renderBlock(block, ""));
           }
+        } else if (slide.frontmatter?.layout === "versus") {
+          // 对比版式：左右双栏对决 + 中缝 VS 徽标（徽标文案可经 custom-slides-versus-label 自定义，默认 "VS"）
+          const versusBlocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right");
+          const versusSplit = splitVersusBlocksStandalone(versusBlocks);
+          const versusWrap = document.createElement("div");
+          versusWrap.className = "layout-versus-container" + (currentMaskConfig ? " slides-mask-body-container slides-mask-body-container--has-mask" : "");
+
+          function renderVersusPaneBlocks(paneBlocks, paneClass) {
+            const pane = document.createElement("div");
+            pane.className = "layout-versus-pane " + paneClass;
+            const cleaned = cleanColList(paneBlocks);
+            const paneFirstH = cleaned.find(isHeadingBlock);
+            for (const b of cleaned) pane.appendChild(renderBlock(b, b === paneFirstH ? "slides-col-first-heading-block" : ""));
+            return pane;
+          }
+
+          const leftPane = renderVersusPaneBlocks(versusSplit.left, "layout-versus-left");
+          const gutter = document.createElement("div");
+          gutter.className = "layout-versus-gutter";
+          gutter.setAttribute("aria-hidden", "true");
+          const badge = document.createElement("div");
+          badge.className = "layout-versus-badge";
+          badge.textContent = String(slide.frontmatter?.versusLabel || "VS");
+          gutter.appendChild(badge);
+          const rightPane = renderVersusPaneBlocks(versusSplit.right, "layout-versus-right");
+
+          versusWrap.appendChild(leftPane);
+          versusWrap.appendChild(gutter);
+          versusWrap.appendChild(rightPane);
+
+          const maskEls = createMaskElements();
+          if (maskEls) {
+            versusWrap.appendChild(maskEls.layer);
+          }
+          container.appendChild(versusWrap);
         } else {
           const isCover = slide.frontmatter?.layout === "cover";
           const validBlocks = (slide.blocks || []).filter(b => b.slot !== "slot-divider-right");
@@ -1568,7 +1656,8 @@
             if (!isFinite(n) || n <= 0) return;
             stepMs = Math.min(2000, Math.round(n));
           }
-          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"]');
+          // fact 数据条卡片参与交错：与入场动效块按 DOM 顺序统一编号（卡片上的 --stagger-i 由数据条动画继承）
+          const motionNodes = rootEl.querySelectorAll('[class*="slides-motion-"], .fact-stat-card');
           let idx = 0;
           motionNodes.forEach((node) => {
             if (node.classList.contains("v-click-hidden")) return;

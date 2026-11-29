@@ -502,6 +502,21 @@
       <line x1="7" y1="17.4" x2="17" y2="17.4" stroke-width="1.2" opacity="0.8" />
     </g>
 
+    <!-- 14. 版式：对比 (versus) - 左右双栏对决与中缝 VS 徽标 -->
+    <g v-else-if="name === 'layout-versus' || name === 'versus'">
+      <rect x="2" y="4" width="20" height="16" rx="2" />
+      <!-- 左右双栏内容块 -->
+      <rect x="4" y="6.5" width="6.2" height="3" rx="0.8" fill="currentColor" stroke="none" opacity="0.3" />
+      <line x1="4" y1="12" x2="10" y2="12" stroke-width="1.2" opacity="0.8" />
+      <line x1="4" y1="14.6" x2="8.8" y2="14.6" stroke-width="1.2" opacity="0.6" />
+      <rect x="13.8" y="6.5" width="6.2" height="3" rx="0.8" fill="currentColor" stroke="none" opacity="0.3" />
+      <line x1="14" y1="12" x2="20" y2="12" stroke-width="1.2" opacity="0.8" />
+      <line x1="15.2" y1="14.6" x2="20" y2="14.6" stroke-width="1.2" opacity="0.6" />
+      <!-- 中缝分隔线与 VS 徽标 -->
+      <line x1="12" y1="5.4" x2="12" y2="18.6" stroke-width="1" opacity="0.55" />
+      <circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none" opacity="0.85" />
+    </g>
+
     <!-- 桌面端视图 (Desktop / Monitor) -->
     <g v-else-if="name === 'desktop' || name === 'monitor'">
       <rect x="2" y="3" width="20" height="14" rx="2" />

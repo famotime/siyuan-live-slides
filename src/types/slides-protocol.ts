@@ -27,6 +27,7 @@ export const ATTR_PAGE_LAYOUT_RATIO = "custom-slides-layout-ratio"
 export const ATTR_PAGE_HEADER = "custom-slides-header"
 export const ATTR_PAGE_MOTION_STAGGER = "custom-slides-motion-stagger"
 export const ATTR_PAGE_CHAPTER_NO = "custom-slides-chapter-no"
+export const ATTR_PAGE_VERSUS_LABEL = "custom-slides-versus-label"
 export const ATTR_PAGE_MASK = "custom-slides-mask"
 export const ATTR_PAGE_MASK_RATIO = "custom-slides-mask-ratio"
 export const ATTR_PAGE_MASK_STYLE = "custom-slides-mask-style"
@@ -44,6 +45,7 @@ export const ATTR_ELEM_ALIGN = "custom-slides-align"
 export const ATTR_ELEM_NOTE = "custom-slides-note"
 export const ATTR_ELEM_ROLE = "custom-slides-role"
 export const ATTR_ELEM_MAX_HEIGHT = "custom-slides-max-height"
+export const ATTR_ELEM_FACT_BAR = "custom-slides-fact-bar"
 export const ATTR_VIDEO_AUTOPLAY = "custom-slides-autoplay"
 export const ATTR_VIDEO_LOOP = "custom-slides-loop"
 export const ATTR_VIDEO_MUTED = "custom-slides-muted"
@@ -89,6 +91,7 @@ export type TSlideLayout =
   | "quote"
   | "statement"
   | "chapter"
+  | "versus"
   | "timeline"
   | "steps"
   | string
@@ -139,6 +142,8 @@ export interface ISlidePageFrontmatter {
   stagger?: string | number
   /** chapter 版式章节序号（未显式指定时由编译器按可见顺序推导） */
   chapterNo?: number
+  /** versus 对比版式中缝 VS 徽标文案（默认 "VS"） */
+  versusLabel?: string
   mask?: "down" | "right" | "clockwise" | "counter-clockwise" | "cw" | "ccw" | string
   maskRatio?: string
   maskStyle?: "solid" | "blur" | string
@@ -150,6 +155,47 @@ export interface ISlidePageFrontmatter {
 /** 判断是否为顺时针时钟蒙版 */
 export function isClockwiseMask(mask?: string): boolean {
   return mask === "clockwise" || mask === "cw"
+}
+
+/**
+ * 解析 fact 卡片数据条百分比（IAL：custom-slides-fact-bar="0-100"，数值即百分比）
+ * 未设置或非数字返回 null（不渲染数据条）；越界数值钳制到 [0, 100]
+ */
+export function resolveFactBarPercent(block?: {
+  attributes?: Record<string, string>
+  attrs?: Record<string, string>
+  ial?: Record<string, string>
+} | null): number | null {
+  if (!block) return null
+  const attrs = block.attributes || block.attrs || block.ial || {}
+  const raw = attrs[ATTR_ELEM_FACT_BAR]
+  if (raw === undefined || raw === null || String(raw).trim() === "") return null
+  const n = parseFloat(String(raw).trim())
+  if (!Number.isFinite(n)) return null
+  return Math.max(0, Math.min(100, n))
+}
+
+/**
+ * versus 对比版式左右分栏：显式 slot=left/right 优先（未标记块归左栏，与 two-cols 约定一致）；
+ * 全部无显式 slot 时按块数自动二分（奇数块左栏多得一块：left=ceil(n/2)）
+ */
+export function splitVersusBlocks(blocks?: ISlidesBlockItem[] | any[] | null): { left: any[]; right: any[] } {
+  const list = Array.isArray(blocks) ? blocks : []
+  const normalizeSlot = (b: any) => String((b && b.slot) || "").trim().toLowerCase()
+  const hasExplicitSlot = list.some(b => normalizeSlot(b) === "left" || normalizeSlot(b) === "right")
+  const left: any[] = []
+  const right: any[] = []
+  if (hasExplicitSlot) {
+    for (const b of list) {
+      if (normalizeSlot(b) === "right") right.push(b)
+      else left.push(b)
+    }
+  } else {
+    const mid = Math.ceil(list.length / 2)
+    left.push(...list.slice(0, mid))
+    right.push(...list.slice(mid))
+  }
+  return { left, right }
 }
 
 /**

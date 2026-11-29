@@ -1,5 +1,5 @@
 import type { ISlidesBlockItem, ISlidesVirtualPage } from "../types/slides-protocol"
-import { isColsHeaderLayout, isHeadingBlock } from "../types/slides-protocol"
+import { isColsHeaderLayout, isHeadingBlock, resolveFactBarPercent, splitVersusBlocks } from "../types/slides-protocol"
 import { distributeNColumns, chunkSequentialFlowRows } from "../compiler/slides-ast-builder"
 import { cleanCardListItemMarkdown, isListItemNode, parseRatioToGridCols } from "../utils"
 import { convertBlockToHtml, escapeHtml } from "./markdown-renderer"
@@ -344,14 +344,17 @@ export function renderSlideBlocksToHtml(
     interface IFactCard {
       value: string
       label: string
+      bar?: number | null
     }
     const statCards: IFactCard[] = []
 
-    // 1. 优先提取列表块 (NodeList 或多行列表)
+    // 1. 优先提取列表块 (NodeList 或多行列表)；并行记录每行来源块（列表项），供数据条属性解析
     const rawLines: string[] = []
+    const rawLineSources: any[] = []
     if (rem.length === 1 && rem[0].children && rem[0].children.length >= 1) {
       for (const c of rem[0].children) {
         rawLines.push((c.rawMarkdown || c.content || "").trim())
+        rawLineSources.push(c)
       }
     } else if (rem.length === 1) {
       const lines = (rem[0].rawMarkdown || rem[0].content || "").trim().split(/\r?\n/)
@@ -360,28 +363,32 @@ export function renderSlideBlocksToHtml(
         for (const line of lines) {
           if (/^(\s*)(?:[-*+]|\d+\.)\s+/.test(line)) {
             rawLines.push(line.trim())
+            rawLineSources.push(rem[0])
           }
         }
       }
     }
 
     if (rawLines.length > 0) {
-      for (const line of rawLines) {
+      rawLines.forEach((line, lineIdx) => {
         const cleaned = cleanCardListItemMarkdown(line).trim()
         const colonMatch = cleaned.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/)
+        const bar = resolveFactBarPercent(rawLineSources[lineIdx])
         if (colonMatch) {
           statCards.push({
             value: colonMatch[1].trim(),
             label: colonMatch[2].trim(),
+            bar,
           })
         } else {
           const parts = cleaned.split(/\r?\n/)
           statCards.push({
             value: parts[0].trim(),
             label: parts.slice(1).join("\n").trim(),
+            bar,
           })
         }
-      }
+      })
     } else if (rem.length >= 2) {
       // 2. 检查多块是否包含冒号分割
       const allColon = rem.every(b => /[:：]/.test(cleanCardListItemMarkdown(b.rawMarkdown || b.content || "")))
@@ -390,9 +397,9 @@ export function renderSlideBlocksToHtml(
           const cleaned = cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim()
           const m = cleaned.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/)
           if (m) {
-            statCards.push({ value: m[1].trim(), label: m[2].trim() })
+            statCards.push({ value: m[1].trim(), label: m[2].trim(), bar: resolveFactBarPercent(b) })
           } else {
-            statCards.push({ value: cleaned, label: "" })
+            statCards.push({ value: cleaned, label: "", bar: resolveFactBarPercent(b) })
           }
         }
       } else if (rem.length % 2 === 0) {
@@ -401,6 +408,7 @@ export function renderSlideBlocksToHtml(
           statCards.push({
             value: cleanCardListItemMarkdown(rem[i].rawMarkdown || rem[i].content || "").trim(),
             label: cleanCardListItemMarkdown(rem[i + 1].rawMarkdown || rem[i + 1].content || "").trim(),
+            bar: resolveFactBarPercent(rem[i]),
           })
         }
       }
@@ -411,10 +419,10 @@ export function renderSlideBlocksToHtml(
       const firstClean = cleanCardListItemMarkdown(rem[0].rawMarkdown || rem[0].content || "").trim()
       const m = firstClean.match(/^([^\n:：]+?)(?:\s*[:：]\s*)([\s\S]+)$/)
       if (m) {
-        statCards.push({ value: m[1].trim(), label: m[2].trim() })
+        statCards.push({ value: m[1].trim(), label: m[2].trim(), bar: resolveFactBarPercent(rem[0]) })
       } else {
         const otherHtml = rem.slice(1).map(b => cleanCardListItemMarkdown(b.rawMarkdown || b.content || "").trim()).join("\n")
-        statCards.push({ value: firstClean, label: otherHtml })
+        statCards.push({ value: firstClean, label: otherHtml, bar: resolveFactBarPercent(rem[0]) })
       }
     }
 
@@ -422,10 +430,15 @@ export function renderSlideBlocksToHtml(
     const cardsHtml = statCards.map(c => {
       const valHtml = convertBlockToHtml({ id: "val", type: "p", rawMarkdown: c.value, content: c.value }, options)
       const lblHtml = c.label ? convertBlockToHtml({ id: "lbl", type: "p", rawMarkdown: c.label, content: c.label }, options) : ""
+      // P1-5 数据条：源块 custom-slides-fact-bar="0-100" 时输出按 --v 撑高的底部生长条（静态端无动画规则，终态静态化）
+      const barHtml = c.bar !== null && c.bar !== undefined
+        ? `<div class="fact-stat-bar" style="--v:${c.bar}%" aria-hidden="true"></div>`
+        : ""
       return `
         <div class="fact-stat-card">
           <div class="fact-value-wrapper fact-value-box">${valHtml}</div>
           ${lblHtml ? `<div class="fact-divider-line"></div><div class="fact-label-wrapper fact-label-box">${lblHtml}</div>` : ""}
+          ${barHtml}
         </div>
       `
     }).join("\n")
@@ -581,6 +594,26 @@ export function renderSlideBlocksToHtml(
       : ""
     const innerHtml = blocks.map(b => convertBlockToHtml(b, b === pageFirstH ? { ...options, extraClassName: "slides-page-first-heading-block" } : options)).join("\n")
     return `<div class="layout-chapter-container">${chapterNoHtml}${innerHtml}</div>`
+  }
+
+  // 8.7 对比版式 (versus)：左右双栏对决 + 中缝 VS 徽标（借鉴 lanshu editorial versus）
+  if (layout === "versus") {
+    const versusBlocks = blocks.filter(b => b.slot !== "slot-divider-right")
+    const { left, right } = splitVersusBlocks(versusBlocks)
+    const versusLabel = String(slide.frontmatter?.versusLabel || "VS")
+    const renderPaneBlocks = (paneBlocks: ISlidesBlockItem[]) => {
+      const paneFirstH = paneBlocks.find(isHeadingBlock)
+      return paneBlocks
+        .map(b => convertBlockToHtml(b, b === paneFirstH ? { ...options, extraClassName: "slides-col-first-heading-block" } : options))
+        .join("\n")
+    }
+    return `
+      <div class="layout-versus-container">
+        <div class="layout-versus-pane layout-versus-left">${renderPaneBlocks(left)}</div>
+        <div class="layout-versus-gutter" aria-hidden="true"><div class="layout-versus-badge">${escapeHtml(versusLabel)}</div></div>
+        <div class="layout-versus-pane layout-versus-right">${renderPaneBlocks(right)}</div>
+      </div>
+    `
   }
 
   // 9. 默认流式布局

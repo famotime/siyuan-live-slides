@@ -82,6 +82,7 @@ const layoutGroups: ILayoutGroup[] = [
       { name: 'center', label: '居中', desc: '内容全屏垂直水平居中' },
       { name: 'statement', label: '宣言', desc: '整页反色巨字宣言页，适合观点表态与金句强调' },
       { name: 'chapter', label: '章节页', desc: '超大章节序号与标题的过渡页，自动按顺序编号' },
+      { name: 'versus', label: '对比', desc: '左右双栏对决布局，中缝自动渲染 VS 徽标，适合方案或优劣对比' },
     ],
   },
 ]

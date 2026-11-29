@@ -665,6 +665,92 @@ export function getSharedLayoutStyles(): string {
       padding: 0 18px 10px;
       border-bottom: 3px solid var(--slide-accent, #3b82f6);
     }
+
+    /* Versus 对比版式：左右双栏对决 + 中缝分隔线与 VS 徽标（借鉴 lanshu editorial versus）
+       内边距由页面容器统一提供，此处不重复设置避免双重留白 */
+    .layout-versus,
+    .layout-versus-container {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      column-gap: 24px;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      overflow: hidden;
+      flex: 1;
+      align-items: stretch;
+    }
+    .layout-versus-pane,
+    .layout-versus-container .layout-versus-pane {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .layout-versus-gutter,
+    .layout-versus-container .layout-versus-gutter {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      min-width: 64px;
+    }
+    .layout-versus-gutter::before,
+    .layout-versus-container .layout-versus-gutter::before {
+      content: "";
+      position: absolute;
+      top: 8%;
+      bottom: 8%;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-50%);
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--slide-text, currentColor) 28%, transparent) 18%, color-mix(in srgb, var(--slide-text, currentColor) 28%, transparent) 82%, transparent);
+    }
+    .layout-versus-badge,
+    .layout-versus-container .layout-versus-badge {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      height: 58px;
+      padding: 0 12px;
+      border-radius: 50%;
+      background: var(--slide-accent, #3b82f6);
+      color: #ffffff;
+      font-weight: 900;
+      font-size: 1.15rem;
+      letter-spacing: 0.05em;
+      box-shadow: 0 6px 22px color-mix(in srgb, var(--slide-accent, #3b82f6) 45%, transparent);
+      user-select: none;
+    }
+
+    /* Fact 数据条（P1-5）：卡片底部按 --v 百分比撑高的生长条；
+       生长动画仅在双端运行时样式表中定义（PDF/静态端无动画规则，自然呈现终态静态化） */
+    .fact-stat-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: var(--v, 0%);
+      max-height: 100%;
+      border-radius: 10px 10px 0 0;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--slide-accent, #3b82f6) 26%, transparent), color-mix(in srgb, var(--slide-accent, #3b82f6) 72%, transparent));
+      opacity: 0.3;
+      transform-origin: bottom;
+      pointer-events: none;
+      z-index: 0;
+    }
+    /* 数据条为绝对定位层，数值/标签内容需提升层级避免被覆盖 */
+    .fact-stat-card .fact-value-wrapper,
+    .fact-stat-card .fact-value-box,
+    .fact-stat-card .fact-label-wrapper {
+      position: relative;
+      z-index: 1;
+    }
     .pdf-col *
   `;
 }
