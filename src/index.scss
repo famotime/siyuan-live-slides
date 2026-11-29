@@ -1835,6 +1835,22 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
 .stage-motion-bounce {
   animation: stageMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
 }
+/* 失焦与四向擦除：参数与放映端 slides-motion-* 对齐（standalone-extra-styles.ts） */
+.stage-motion-blur-in {
+  animation: stageMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-up {
+  animation: stageMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-down {
+  animation: stageMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-left {
+  animation: stageMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
+.stage-motion-wipe-right {
+  animation: stageMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
+}
 
 @keyframes stageMotionFadeIn {
   from { opacity: 0; }
@@ -1871,6 +1887,31 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
   60% { opacity: 1; transform: translateY(-5px); }
   80% { transform: translateY(2px); }
   100% { transform: translateY(0); }
+}
+
+@keyframes stageMotionBlurIn {
+  from { opacity: 0; filter: blur(18px); }
+  to { opacity: 1; filter: blur(0); }
+}
+
+@keyframes stageMotionWipeUp {
+  from { clip-path: inset(100% 0 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeDown {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeLeft {
+  from { clip-path: inset(0 0 0 100%); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes stageMotionWipeRight {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
 }
 
 /* 入场类微缩动画循环 */
