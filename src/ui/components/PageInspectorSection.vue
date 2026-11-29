@@ -293,6 +293,61 @@
       />
     </div>
 
+    <!-- 页面级交错入场（Stagger）：页面内入场动效块按 DOM 顺序自动错峰依次呈现 -->
+    <div class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="页面内带入场动效的块按 DOM 顺序自动错峰依次入场，无需逐块手动设置延迟"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>交错入场</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !pageStagger }"
+          @click="$emit('update:pageStagger', '')"
+        >
+          关闭
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageStagger === 'auto' || pageStagger === '100' }"
+          @click="$emit('update:pageStagger', 'auto')"
+        >
+          自动
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageStagger === '150' }"
+          @click="$emit('update:pageStagger', '150')"
+        >
+          150ms
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageStagger === '200' }"
+          @click="$emit('update:pageStagger', '200')"
+        >
+          200ms
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: pageStagger === '300' }"
+          @click="$emit('update:pageStagger', '300')"
+        >
+          300ms
+        </button>
+      </div>
+      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
+        自动 = 每块错峰 100ms 依次入场；块上显式设置的「触发延迟」优先于自动交错
+      </div>
+    </div>
+
     <!-- 页面动态蒙版 (Dynamic Mask) -->
     <div class="spm-card-control">
       <div class="spm-control-header">
@@ -583,6 +638,7 @@ const props = defineProps<{
   pageLayout: string
   pageHeader?: boolean | string
   pageTransition: string
+  pageStagger?: string
   pageSpacing?: string
   pageImage?: string
   pageNotes?: string
@@ -603,6 +659,7 @@ const emit = defineEmits<{
   (e: 'update:pageLayout', val: string): void
   (e: 'update:pageHeader', val: boolean): void
   (e: 'update:pageTransition', val: string): void
+  (e: 'update:pageStagger', val: string): void
   (e: 'update:pageSpacing', val: string): void
   (e: 'update:pageImage', val: string): void
   (e: 'update:pageLayoutRatio', val: string): void

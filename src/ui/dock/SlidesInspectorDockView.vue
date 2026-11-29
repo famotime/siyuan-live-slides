@@ -74,6 +74,7 @@
         :detected-sb-ratio="detectedSbRatio"
         :detected-sb-info="detectedSbInfo"
         :page-transition="pageTransition"
+        :page-stagger="pageStagger"
         :page-spacing="pageSpacing"
         :page-image="pageImage"
         :page-notes="currentSlideNotes"
@@ -91,6 +92,7 @@
         @apply-super-block-layout="onApplySuperBlockLayout"
         @reset-superblock-ratio="onResetSuperBlockRatio"
         @update:page-transition="onTransitionChange"
+        @update:page-stagger="onStaggerChange"
         @update:page-spacing="onPageSpacingChange"
         @update:page-image="onImageChange"
         @add-note-block="onAddNoteBlock"
@@ -224,6 +226,7 @@ import {
   ATTR_PAGE_LAYOUT,
   ATTR_PAGE_LAYOUT_RATIO,
   ATTR_PAGE_HEADER,
+  ATTR_PAGE_MOTION_STAGGER,
   ATTR_PAGE_MASK,
   ATTR_PAGE_MASK_RATIO,
   ATTR_PAGE_MASK_STYLE,
@@ -367,6 +370,9 @@ const targetTagClass = computed(() => {
 // 分页符属性绑定
 const pageLayout = computed(() => activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || 'default')
 const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION] || 'slide-left')
+
+// 页面级交错入场步长（stagger）：空串表示未启用（关闭时移除属性）
+const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
 const pageBackground = ref('')
 const pageImage = ref('')
 const pageSpacing = computed(() => activeBlockAttrs.value[ATTR_PAGE_SPACING] || 'inherit')
@@ -714,6 +720,11 @@ async function onResetSuperBlockRatio() {
 
 function onTransitionChange(val: string) {
   saveAttr(ATTR_PAGE_TRANSITION, val)
+}
+
+// 交错入场（stagger）步长变更：空值移除属性（关闭），"auto" 或毫秒数字写入页面级属性
+function onStaggerChange(val: string) {
+  savePageAttr(ATTR_PAGE_MOTION_STAGGER, val)
 }
 
 function onImageChange(val: string) {
