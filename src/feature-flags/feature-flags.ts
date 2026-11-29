@@ -136,10 +136,10 @@ export interface FeatureFlagConfig {
 
 export const FEATURE_FLAGS: FeatureFlagConfig = {
   presenterMode: true,
-  exportHtml: false,
-  exportPdf: false,
-  exportImage: false,
-  import: false,
+  exportHtml: true,
+  exportPdf: true,
+  exportImage: true,
+  import: true,
   aiScript: true,
   smartSplit: true,
   smartAnimation: true,
@@ -171,7 +171,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
       },
     },
     emphasis: {
-      enabled: false,
+      enabled: true,
       effects: {
         pulse: true,
         float: true,
@@ -179,7 +179,7 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
       },
     },
     text: {
-      enabled: false,
+      enabled: true,
       effects: {
         countup: true,
         typewriter: true,
