@@ -2,17 +2,117 @@
  * 整页幻灯片装配渲染与版式容器分发
  */
 export function getSlideRenderingSection(): string {
-  return `      function renderSlide(idx, direction) {
+  return `      // ===== 页面转场（P1-1 幽灵节点方案）=====
+      // 词表与沙箱 .transition-* 一致：未知值或显式 none 时直切
+      const SLIDES_TRANSITION_NAMES = ["slide-left", "slide-right", "slide-up", "fade", "zoom", "dip", "flash", "dissolve", "inkwash", "wipe"];
+      // transform 类转场会与容器内联 zoom 缩放冲突，带 zoom 的页面降级为 fade
+      const SLIDES_TRANSFORM_TRANSITIONS = ["slide-left", "slide-right", "slide-up", "zoom"];
+      const SLIDES_TRANSITION_FALLBACK_MS = 700;
+      let isTransitioning = false;
+      let pendingSlideIdx = null;
+      let pendingSlideDir = null;
+      let transitionCleanupTimer = null;
+      let transitionGhostEl = null;
+
+      function prefersReducedMotion() {
+        try {
+          return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+        } catch (e) { return false; }
+      }
+
+      // 解析当前页生效的转场名：页面级 transition 优先，其次文档默认转场；reduced-motion / none / 未知值返回 null（直切）
+      function resolveTransitionName(slideData, direction) {
+        if (prefersReducedMotion()) return null;
+        const fm = (slideData && slideData.frontmatter) || {};
+        const raw = fm.transition || (data.config && data.config.defaultTransition) || "slide-left";
+        if (!raw || raw === "none") return null;
+        if (SLIDES_TRANSITION_NAMES.indexOf(raw) === -1) return null;
+        const z = typeof fm.zoom === "number" && fm.zoom > 0 ? fm.zoom : 1;
+        if (z !== 1 && SLIDES_TRANSFORM_TRANSITIONS.indexOf(raw) !== -1) return "fade";
+        return raw;
+      }
+
+      // 从容器读取转场总时长（CSS 变量 --slides-transition-ms 为该转场 enter/leave 的最大值），缺失时回退 700ms
+      function getSlideTransitionMs(el) {
+        try {
+          const v = window.getComputedStyle(el).getPropertyValue("--slides-transition-ms");
+          const n = parseFloat(v);
+          if (isFinite(n) && n > 0) return n;
+        } catch (e) {}
+        return SLIDES_TRANSITION_FALLBACK_MS;
+      }
+
+      // 转场收尾：移除幽灵节点与入场类；若转场期间缓存了目标页则直达
+      function finishSlideTransition() {
+        if (transitionCleanupTimer !== null) {
+          clearTimeout(transitionCleanupTimer);
+          transitionCleanupTimer = null;
+        }
+        if (transitionGhostEl && transitionGhostEl.parentElement) {
+          transitionGhostEl.parentElement.removeChild(transitionGhostEl);
+        }
+        transitionGhostEl = null;
+        container.classList.remove("entering", "tr-backward");
+        for (let i = 0; i < SLIDES_TRANSITION_NAMES.length; i++) {
+          container.classList.remove("tr-" + SLIDES_TRANSITION_NAMES[i]);
+        }
+        isTransitioning = false;
+        const nextIdx = pendingSlideIdx;
+        const nextDir = pendingSlideDir;
+        pendingSlideIdx = null;
+        pendingSlideDir = null;
+        if (nextIdx !== null && nextIdx !== undefined) {
+          renderSlide(nextIdx, nextDir || undefined);
+        }
+      }
+
+      function renderSlide(idx, direction) {
         if (slides.length === 0) return;
+        // 转场节流：正在转场时仅缓存最后一次目标页，动画结束后直达，避免快速连翻叠加动画
+        if (isTransitioning) {
+          pendingSlideIdx = idx;
+          pendingSlideDir = direction;
+          return;
+        }
         currentIndex = Math.max(0, Math.min(idx, slides.length - 1));
         const slide = slides[currentIndex];
         pageNum.textContent = (currentIndex + 1) + " / " + slides.length;
 
         const pageSp = slide.frontmatter?.spacing;
         const currentSpacing = (pageSp && pageSp !== "inherit") ? pageSp : (data.config?.spacing || "normal");
-        container.className = "slide-content layout-" + (slide.frontmatter?.layout || "default") + " spacing-" + currentSpacing;
+
+        // 幽灵节点转场编排：克隆旧页静态快照覆盖于视口（蒙版层之上、总览/灯箱之下）播放离场动画，
+        // 新内容挂 entering 类播放入场动画；首屏（容器为空）无旧内容可克隆，直接渲染不启用转场
+        const trName = resolveTransitionName(slide, direction);
+        const isBackward = direction === "backward";
+        // 旧页若处于 zoom 缩放态（内联 transform），transform 类转场同样会覆盖幽灵节点缩放，降级为 fade
+        const hasZoomTransform = !!(container.style.transform && container.style.transform !== "none");
+        if (trName && hasZoomTransform && SLIDES_TRANSFORM_TRANSITIONS.indexOf(trName) !== -1) trName = "fade";
+        if (trName && container.childElementCount > 0 && viewport) {
+          const ghost = container.cloneNode(true);
+          ghost.removeAttribute("id");
+          const ghostIds = ghost.querySelectorAll("[id]");
+          for (let gi = 0; gi < ghostIds.length; gi++) ghostIds[gi].removeAttribute("id");
+          ghost.className = container.className + " slides-transition-ghost tr-" + trName + " leaving" + (isBackward ? " tr-backward" : "");
+          transitionGhostEl = ghost;
+          viewport.appendChild(ghost);
+          // 幽灵节点离场动画结束后提前移除（节流状态与入场类由统一超时收尾，避免打断更长的入场动画）
+          ghost.addEventListener("animationend", (ev) => {
+            if (ev.target === ghost && /^slidesTr/.test(ev.animationName || "") && ghost.parentElement) {
+              ghost.parentElement.removeChild(ghost);
+            }
+          });
+        }
+
+        container.className = "slide-content layout-" + (slide.frontmatter?.layout || "default") + " spacing-" + currentSpacing
+          + (trName ? " tr-" + trName + " entering" + (isBackward ? " tr-backward" : "") : "");
         if (viewport) viewport.setAttribute("data-spacing", currentSpacing);
         container.innerHTML = "";
+
+        if (trName && transitionGhostEl) {
+          isTransitioning = true;
+          transitionCleanupTimer = setTimeout(finishSlideTransition, getSlideTransitionMs(container) + 80);
+        }
 
         const z = typeof slide.frontmatter?.zoom === "number" && slide.frontmatter.zoom > 0 ? slide.frontmatter.zoom : 1;
         if (z !== 1) {

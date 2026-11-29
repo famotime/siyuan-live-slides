@@ -547,5 +547,92 @@ export function getStandaloneExtraStyles(): string {
     .slides-mask-layer--counter-clockwise .slides-mask-divider-line,
     .slides-mask-divider-line--counter-clockwise {
       transform: translateY(-50%) rotate(-90deg);
+    }
+
+    /* ===== 页面转场（P1-1 幽灵节点方案，词表与沙箱 .transition-* 一致） ===== */
+    /* 幽灵节点：旧页静态快照，绝对定位覆盖视口；z-index 位于蒙版层(50)之上、总览(900)/跳页角标(1000)/灯箱(999999)之下 */
+    .slides-transition-ghost {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      pointer-events: none;
+      overflow: hidden;
+    }
+    /* 每种转场的总时长（enter/leave 最大值），运行时读取该变量安排清理兜底 */
+    .tr-fade { --slides-transition-ms: 300ms; }
+    .tr-slide-left, .tr-slide-right, .tr-slide-up { --slides-transition-ms: 300ms; }
+    .tr-zoom { --slides-transition-ms: 300ms; }
+    .tr-dip { --slides-transition-ms: 700ms; }
+    .tr-flash { --slides-transition-ms: 650ms; }
+    .tr-dissolve { --slides-transition-ms: 500ms; }
+    .tr-inkwash { --slides-transition-ms: 1100ms; }
+    .tr-wipe { --slides-transition-ms: 550ms; }
+
+    /* slide 类转场经 --tr-in-*/--tr-out-* 变量传参，backward 方向镜像取反 */
+    @keyframes slidesTrFadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slidesTrFadeOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes slidesTrSlideXIn { from { opacity: 0; transform: translateX(var(--tr-in-x, 40px)); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes slidesTrSlideXOut { from { opacity: 1; transform: translateX(0); } to { opacity: 0; transform: translateX(var(--tr-out-x, -40px)); } }
+    @keyframes slidesTrSlideYIn { from { opacity: 0; transform: translateY(var(--tr-in-y, 40px)); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slidesTrSlideYOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(var(--tr-out-y, -40px)); } }
+    @keyframes slidesTrZoomIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
+    @keyframes slidesTrZoomOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.15); } }
+    @keyframes slidesTrDipIn { from { opacity: 0; filter: brightness(0); } to { opacity: 1; filter: brightness(1); } }
+    @keyframes slidesTrDipOut { from { opacity: 1; filter: brightness(1); } to { opacity: 0; filter: brightness(0); } }
+    @keyframes slidesTrFlashIn {
+      0% { opacity: 0; filter: brightness(6) contrast(1.6); }
+      35% { opacity: 1; filter: brightness(2.4) contrast(1.2); }
+      100% { opacity: 1; filter: brightness(1); }
+    }
+    @keyframes slidesTrFlashOut { from { opacity: 1; } to { opacity: 0; } }
+    @keyframes slidesTrDissolveIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
+    @keyframes slidesTrDissolveOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(6px); } }
+    @keyframes slidesTrInkwashIn {
+      0% { opacity: 0; filter: blur(8px) saturate(0.2); }
+      55% { opacity: 1; filter: blur(3px) saturate(0.7); }
+      100% { opacity: 1; filter: blur(0) saturate(1); }
+    }
+    @keyframes slidesTrInkwashOut { from { opacity: 1; filter: blur(0) saturate(1); } to { opacity: 0; filter: blur(5px) saturate(0.4); } }
+    @keyframes slidesTrWipeIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+    @keyframes slidesTrWipeOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
+
+    /* 入场（container.entering）与离场（ghost.leaving）动画绑定 */
+    .entering.tr-fade { animation: slidesTrFadeIn 0.3s ease both; }
+    .slides-transition-ghost.tr-fade.leaving { animation: slidesTrFadeOut 0.3s ease both; }
+    .tr-slide-left { --tr-in-x: 40px; --tr-out-x: -40px; }
+    .tr-slide-right { --tr-in-x: -40px; --tr-out-x: 40px; }
+    .tr-backward.tr-slide-left { --tr-in-x: -40px; --tr-out-x: 40px; }
+    .tr-backward.tr-slide-right { --tr-in-x: 40px; --tr-out-x: -40px; }
+    .tr-slide-up { --tr-in-y: 40px; --tr-out-y: -40px; }
+    .tr-backward.tr-slide-up { --tr-in-y: -40px; --tr-out-y: 40px; }
+    .entering.tr-slide-left { animation: slidesTrSlideXIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .slides-transition-ghost.tr-slide-left.leaving { animation: slidesTrSlideXOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .entering.tr-slide-right { animation: slidesTrSlideXIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .slides-transition-ghost.tr-slide-right.leaving { animation: slidesTrSlideXOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .entering.tr-slide-up { animation: slidesTrSlideYIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .slides-transition-ghost.tr-slide-up.leaving { animation: slidesTrSlideYOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .entering.tr-zoom { animation: slidesTrZoomIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .slides-transition-ghost.tr-zoom.leaving { animation: slidesTrZoomOut 0.3s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .entering.tr-dip { animation: slidesTrDipIn 0.7s ease both; }
+    .slides-transition-ghost.tr-dip.leaving { animation: slidesTrDipOut 0.7s ease both; }
+    .entering.tr-flash { animation: slidesTrFlashIn 0.65s ease-out both; }
+    .slides-transition-ghost.tr-flash.leaving { animation: slidesTrFlashOut 0.25s ease both; }
+    .entering.tr-dissolve { animation: slidesTrDissolveIn 0.5s ease both; }
+    .slides-transition-ghost.tr-dissolve.leaving { animation: slidesTrDissolveOut 0.5s ease both; }
+    .entering.tr-inkwash { animation: slidesTrInkwashIn 1.1s cubic-bezier(0.4, 0, 0.2, 1) both; }
+    .slides-transition-ghost.tr-inkwash.leaving { animation: slidesTrInkwashOut 0.45s ease both; }
+    .entering.tr-wipe { animation: slidesTrWipeIn 0.55s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .slides-transition-ghost.tr-wipe.leaving { animation: slidesTrWipeOut 0.4s cubic-bezier(0.4, 0, 1, 1) both; }
+
+    /* reduced-motion：转场静态直切（JS 端已跳过，此处为 CSS 兜底；不动 transform 以免干扰 zoom 内联缩放） */
+    @media (prefers-reduced-motion: reduce) {
+      .slides-transition-ghost {
+        display: none !important;
+      }
+      .entering[class*="tr-"],
+      .slides-transition-ghost[class*="tr-"] {
+        animation: none !important;
+      }
+    }
   `;
 }
