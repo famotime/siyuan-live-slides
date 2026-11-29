@@ -39,6 +39,11 @@ const transitions = [
   { name: 'slide-up', label: '向上推入', desc: '向上推入：页面从底部向上平滑推入，适合纵向展开或纵深层级展示' },
   { name: 'fade', label: '淡入淡出', desc: '淡入淡出：透明度平滑渐变过度，典雅柔和，适合学术长篇与沉浸叙事' },
   { name: 'zoom', label: '缩放进入', desc: '缩放进入：页面由中心向外平滑放大，富有动感冲击力，适合聚焦重点' },
+  { name: 'dip', label: '黑场过渡', desc: '黑场过渡：经暗场渐明再浮现页面，电影感最强的章节切换' },
+  { name: 'flash', label: '闪光进入', desc: '闪光进入：短暂高亮闪烁后呈现页面，适合强调爆点与高潮揭示' },
+  { name: 'dissolve', label: '模糊溶解', desc: '模糊溶解：失焦虚化与透明度同步渐变，柔和诗意，适合回忆与过渡' },
+  { name: 'inkwash', label: '水墨晕染', desc: '水墨晕染：墨色由淡至浓再晕开，中式意境切换，适合国风主题' },
+  { name: 'wipe', label: '擦除切换', desc: '擦除切换：旧页横向擦出、新页横向擦入，利落的方向性切换' },
 ]
 
 function selectTransition(name: string) {
@@ -162,6 +167,21 @@ function selectTransition(name: string) {
 .spm-transition-item:hover .anim-zoom {
   animation: previewZoom 0.8s infinite ease-in-out;
 }
+.spm-transition-item:hover .anim-dip {
+  animation: previewDip 1.1s infinite ease-in-out;
+}
+.spm-transition-item:hover .anim-flash {
+  animation: previewFlash 1s infinite ease-out;
+}
+.spm-transition-item:hover .anim-dissolve {
+  animation: previewDissolve 1.2s infinite ease-in-out;
+}
+.spm-transition-item:hover .anim-inkwash {
+  animation: previewInkwash 1.3s infinite ease-in-out;
+}
+.spm-transition-item:hover .anim-wipe {
+  animation: previewWipe 1s infinite ease-in-out;
+}
 
 @keyframes previewSlideLeft {
   0% { transform: translateX(12px); opacity: 0; }
@@ -190,5 +210,35 @@ function selectTransition(name: string) {
   0% { transform: scale(0.4); opacity: 0; }
   50% { transform: scale(1); opacity: 1; }
   100% { transform: scale(1.3); opacity: 0; }
+}
+
+@keyframes previewDip {
+  0% { transform: translateY(4px) scale(0.7); opacity: 0; filter: brightness(0); }
+  50% { transform: translateY(0) scale(1); opacity: 1; filter: brightness(1); }
+  100% { transform: translateY(-4px) scale(0.7); opacity: 0; filter: brightness(0); }
+}
+
+@keyframes previewFlash {
+  0% { opacity: 0; filter: brightness(6) contrast(1.6); }
+  35% { opacity: 1; filter: brightness(2.4); }
+  70%, 100% { opacity: 0.2; filter: brightness(1); }
+}
+
+@keyframes previewDissolve {
+  0% { opacity: 0; filter: blur(4px); }
+  50% { opacity: 1; filter: blur(0); }
+  100% { opacity: 0.2; filter: blur(0); }
+}
+
+@keyframes previewInkwash {
+  0% { opacity: 0; filter: blur(4px) saturate(0.2); }
+  55% { opacity: 1; filter: blur(0) saturate(1); }
+  100% { opacity: 0.2; filter: blur(0) saturate(1); }
+}
+
+@keyframes previewWipe {
+  0% { clip-path: inset(0 100% 0 0); opacity: 1; }
+  45%, 75% { clip-path: inset(0 0 0 0); opacity: 1; }
+  100% { clip-path: inset(0 0 0 100%); opacity: 1; }
 }
 </style>
