@@ -776,44 +776,49 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       isolation: isolate;
     }
 
-    /* aurora 极光 blob 漂移（借鉴 lanshu 03-aurora drift）——常驻循环动画，功耗敏感点：长时预览场景建议后续提供失焦暂停选项 */
+    /* aurora 极光光带漂移（借鉴 lanshu 03-aurora drift）——常驻循环动画，功耗敏感点：长时预览场景建议后续提供失焦暂停选项 */
     .slides-bg-motion-aurora::after {
       content: "";
       position: absolute;
-      inset: -18%;
+      inset: -30%;
       z-index: -1;
       pointer-events: none;
       background:
-        radial-gradient(38% 44% at 18% 26%, rgba(56, 189, 248, 0.34), transparent 70%),
-        radial-gradient(34% 40% at 80% 20%, rgba(167, 139, 250, 0.30), transparent 70%),
-        radial-gradient(46% 46% at 55% 84%, rgba(52, 211, 153, 0.24), transparent 70%);
-      filter: blur(44px) saturate(1.15);
-      animation: slidesBgAuroraDrift 18s ease-in-out infinite alternate;
+        radial-gradient(42% 28% at 22% 28%, rgba(56, 189, 248, 0.44), rgba(56, 189, 248, 0.14) 48%, transparent 72%),
+        radial-gradient(38% 26% at 78% 24%, rgba(168, 85, 247, 0.40), rgba(168, 85, 247, 0.12) 48%, transparent 72%),
+        radial-gradient(46% 30% at 52% 78%, rgba(16, 185, 129, 0.36), rgba(16, 185, 129, 0.10) 48%, transparent 72%),
+        linear-gradient(118deg, transparent 22%, rgba(56, 189, 248, 0.22) 38%, rgba(167, 139, 250, 0.24) 52%, rgba(52, 211, 153, 0.20) 66%, transparent 82%);
+      filter: blur(26px) saturate(1.35);
+      will-change: transform, opacity;
+      animation: slidesBgAuroraDrift 7.5s ease-in-out infinite alternate;
     }
     @keyframes slidesBgAuroraDrift {
-      0% { transform: translate3d(-2.5%, -2%, 0) rotate(0deg) scale(1); }
-      50% { transform: translate3d(3.5%, 2.5%, 0) rotate(5deg) scale(1.07); }
-      100% { transform: translate3d(-1.5%, 3.5%, 0) rotate(-4deg) scale(1.03); }
+      0% { transform: translate3d(-12%, -8%, 0) rotate(-7deg) scale(1); opacity: 0.84; }
+      35% { transform: translate3d(8%, -4%, 0) rotate(5deg) scale(1.10); opacity: 1; }
+      70% { transform: translate3d(12%, 9%, 0) rotate(11deg) scale(1.04); opacity: 0.88; }
+      100% { transform: translate3d(-8%, 10%, 0) rotate(-9deg) scale(1.12); opacity: 1; }
     }
 
-    /* grain 胶片颗粒（借鉴 lanshu 13-cinematic）：SVG feTurbulence 噪声平铺 + steps 抖动，避免 canvas 常驻 */
+    /* grain 胶片颗粒（借鉴 lanshu 13-cinematic）：SVG feTurbulence 灰度高对比噪声平铺 + steps(1, end) 帧跳，避免 canvas 常驻 */
     .slides-bg-motion-grain::after {
       content: "";
       position: absolute;
-      inset: -12%;
+      inset: -20%;
       z-index: -1;
       pointer-events: none;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
-      background-size: 220px 220px;
-      opacity: 0.16;
-      animation: slidesBgGrainJitter 0.9s steps(6) infinite;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n' x='0%25' y='0%25' width='100%25' height='100%25' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.42' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='2.6' intercept='-0.8'/%3E%3CfeFuncG type='linear' slope='2.6' intercept='-0.8'/%3E%3CfeFuncB type='linear' slope='2.6' intercept='-0.8'/%3E%3CfeFuncA type='linear' slope='1.8' intercept='-0.25'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      background-size: 240px 240px;
+      opacity: 0.28;
+      will-change: transform;
+      animation: slidesBgGrainJitter 0.48s steps(1, end) infinite;
     }
     @keyframes slidesBgGrainJitter {
       0% { transform: translate3d(0, 0, 0); }
-      20% { transform: translate3d(-3%, 2%, 0); }
-      40% { transform: translate3d(2%, -3%, 0); }
-      60% { transform: translate3d(-2%, -2%, 0); }
-      80% { transform: translate3d(3%, 3%, 0); }
+      17% { transform: translate3d(-9%, 6%, 0); }
+      34% { transform: translate3d(8%, -9%, 0); }
+      51% { transform: translate3d(-11%, -5%, 0); }
+      68% { transform: translate3d(10%, 9%, 0); }
+      85% { transform: translate3d(-4%, 11%, 0); }
       100% { transform: translate3d(0, 0, 0); }
     }
 

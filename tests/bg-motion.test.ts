@@ -124,8 +124,10 @@ describe("双端运行时挂类与样式", () => {
     expect(extraStyles).toContain(".slides-bg-motion-grain::after")
     expect(extraStyles).toContain(".slides-bg-motion-snow::after")
     expect(extraStyles).toContain(".slides-bg-motion-grid-flow::after")
-    // grain 颗粒使用 SVG feTurbulence data-URL 平铺（无 canvas 常驻）
+    // grain 颗粒使用 SVG feTurbulence 灰度高对比噪声 data-URL 平铺 + steps(1, end) 帧跳（无 canvas 常驻）
     expect(extraStyles).toContain("feTurbulence")
+    expect(extraStyles).toContain("feColorMatrix")
+    expect(extraStyles).toContain("steps(1, end)")
   })
 
   it("Ken Burns 经 ::before background:inherit 缩放背景图层，24s 缓速往返", () => {
@@ -145,6 +147,9 @@ describe("双端运行时挂类与样式", () => {
     expect(sandboxHtml).toContain('"slides-bg-motion-" + motion')
     expect(sandboxHtml).toContain('"slides-bg-kenburns-" + kbRaw')
     expect(sandboxHtml).toContain("@keyframes slidesBgAuroraDrift")
+    expect(sandboxHtml).toContain("@keyframes slidesBgGrainJitter")
+    expect(sandboxHtml).toContain("feColorMatrix")
+    expect(sandboxHtml).toContain("steps(1, end)")
     expect(sandboxHtml).toContain("@keyframes slidesBgKenburnsOut")
     // 图片导出（isCapturingImages）静态化
     expect(sandboxHtml).toMatch(/\.is-capturing \.slides-bg-motion-aurora::after,[\s\S]*?\.is-capturing \.slides-bg-kenburns-out::before \{/)
