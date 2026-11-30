@@ -891,10 +891,10 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
     }
     @keyframes slidesBgKenburnsIn {
       from { transform: scale(1); }
-      to { transform: scale(1.14); }
+      to { transform: scale(1.18); }
     }
     @keyframes slidesBgKenburnsOut {
-      from { transform: scale(1.14); }
+      from { transform: scale(1.18); }
       to { transform: scale(1); }
     }
 

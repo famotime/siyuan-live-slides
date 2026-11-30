@@ -151,6 +151,8 @@ describe("双端运行时挂类与样式", () => {
     expect(sandboxHtml).toContain("feColorMatrix")
     expect(sandboxHtml).toContain("steps(1, end)")
     expect(sandboxHtml).toContain("@keyframes slidesBgKenburnsOut")
+    // 沙箱 Ken Burns 挂于 .slide-content-wrapper，需同步承载 backgroundImage 供 ::before background:inherit 继承
+    expect(sandboxHtml).toMatch(/contentWrapperStyle[\s\S]*?isImageBackgroundUrl\(bgRaw\)[\s\S]*?base\.backgroundImage\s*=/)
     // 图片导出（isCapturingImages）静态化
     expect(sandboxHtml).toMatch(/\.is-capturing \.slides-bg-motion-aurora::after,[\s\S]*?\.is-capturing \.slides-bg-kenburns-out::before \{/)
   })

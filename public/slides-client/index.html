@@ -4184,10 +4184,10 @@
     }
     @keyframes slidesBgKenburnsIn {
       from { transform: scale(1); }
-      to { transform: scale(1.14); }
+      to { transform: scale(1.18); }
     }
     @keyframes slidesBgKenburnsOut {
-      from { transform: scale(1.14); }
+      from { transform: scale(1.18); }
       to { transform: scale(1); }
     }
     /* reduced-motion：动态背景与 Ken Burns 全部静态化 */
@@ -6617,8 +6617,29 @@
           }
         })
 
+        function isImageBackgroundUrl(bg) {
+          return Boolean(bg && /^(https?:\/\/|\/|data:|assets\/|\.\/assets\/)/i.test(String(bg).trim()))
+        }
+
+        function resolveImageBackgroundUrl(bg) {
+          const s = String(bg || "").trim()
+          if (/^\.\/assets\//i.test(s)) return "/" + s.slice(2)
+          if (/^assets\//i.test(s)) return "/" + s
+          return s
+        }
+
         const contentWrapperStyle = computed(() => {
           const base = { ...spacingCssVars.value }
+          // P1-2 Ken Burns：沙箱页面背景原挂在 .slide-viewport，.slide-content-wrapper::before 的 background:inherit
+          // 必须由 contentWrapperStyle 同步承载背景图方能继承并缩放；原始背景同时垫底避免缩放边缘露底
+          const kbRaw = String(currentSlide.value?.frontmatter?.bgKenburns || "").trim().toLowerCase()
+          const bgRaw = String(currentSlide.value?.frontmatter?.background || config.value?.background || "").trim()
+          if ((kbRaw === "in" || kbRaw === "out") && isImageBackgroundUrl(bgRaw)) {
+            base.backgroundImage = `url("${resolveImageBackgroundUrl(bgRaw)}")`
+            base.backgroundSize = "cover"
+            base.backgroundPosition = "center"
+            base.backgroundRepeat = "no-repeat"
+          }
           const z = currentSlideZoom.value
           // P2-1 视差页：transform 由视差运行时合成（zoom 前缀 + rotateX/rotateY 微旋转），
           // 缩放页旋转原点保持 top-left 保证 zoom 几何正确；未缩放视差页用 center 求得自然透视
@@ -7002,9 +7023,9 @@
           if (!currentSlide.value) return {}
           const bg = currentSlide.value.frontmatter?.background || config.value?.background
           if (!bg) return {}
-          if (bg.startsWith("http") || bg.startsWith("/") || bg.startsWith("data:") || bg.startsWith("assets/")) {
+          if (isImageBackgroundUrl(bg)) {
             return {
-              backgroundImage: `url("${bg}")`,
+              backgroundImage: `url("${resolveImageBackgroundUrl(bg)}")`,
               backgroundSize: "cover",
               backgroundPosition: "center"
             }
@@ -7931,7 +7952,7 @@
           const motion = (motionRaw && motionRaw !== "none" && ["aurora", "grain", "snow", "grid-flow"].includes(motionRaw)) ? motionRaw : ""
           const kbRaw = String(fm.bgKenburns || "").trim().toLowerCase()
           const bg = fm.background || config.value?.background || ""
-          const isImgBg = bg && /^(http|\/|data:|assets\/)/.test(bg)
+          const isImgBg = isImageBackgroundUrl(bg)
           const cls = []
           if (motion) cls.push("slides-bg-motion-" + motion)
           if ((kbRaw === "in" || kbRaw === "out") && isImgBg) cls.push("slides-bg-kenburns-" + kbRaw)
