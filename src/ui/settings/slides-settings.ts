@@ -12,11 +12,11 @@ import {
   getManagedAiConfig,
   getRuntimeSettings,
   isAiConfigComplete,
-  normalizeAiConfig,
   setRuntimeSettings,
 } from "@/settings"
 import type { IAiServiceConfig, ISlidesGlobalSettings } from "@/settings"
 import type { SharedConfig } from "@/types/api-switch"
+import { resolveFormAiConfig, saveAiConfigPatch } from "./ai-config-actions"
 
 export interface ISlidesSettingsHost {
   name: string
@@ -141,6 +141,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   const setting = new Setting({ width: "680px" })
   const globalSettings = getRuntimeSettings()
   let managedConfig: SharedConfig | null = getManagedAiConfig()
+  const initialAi = resolveFormAiConfig(managedConfig, globalSettings.aiConfig)
 
   // 1. AI 服务配置区域
   const aiPanel = document.createElement("div")
@@ -214,7 +215,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   baseUrlInput.className = "b3-text-field fn__flex-1"
   baseUrlInput.placeholder = "https://api.openai.com/v1"
   baseUrlInput.dataset.settingKey = "ai-base-url"
-  baseUrlInput.value = managedConfig ? managedConfig.baseUrl : globalSettings.aiConfig.baseUrl
+  baseUrlInput.value = initialAi.baseUrl
   baseUrlInput.disabled = Boolean(managedConfig)
   baseUrlInput.addEventListener("change", async () => {
     const val = baseUrlInput.value.trim()
@@ -232,7 +233,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   apiKeyInput.placeholder = "sk-..."
   apiKeyInput.dataset.settingKey = "ai-api-key"
   apiKeyInput.style.cssText = "width: 100%; padding-right: 36px; box-sizing: border-box;"
-  apiKeyInput.value = managedConfig ? managedConfig.apiKey : globalSettings.aiConfig.apiKey
+  apiKeyInput.value = initialAi.apiKey
   apiKeyInput.disabled = Boolean(managedConfig)
   apiKeyInput.addEventListener("change", async () => {
     const val = apiKeyInput.value.trim()
@@ -267,7 +268,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   modelInput.className = "b3-text-field fn__flex-1"
   modelInput.placeholder = "gpt-4o-mini / deepseek-chat"
   modelInput.dataset.settingKey = "ai-model"
-  modelInput.value = managedConfig ? managedConfig.model : globalSettings.aiConfig.model
+  modelInput.value = initialAi.model
   modelInput.disabled = Boolean(managedConfig)
   modelInput.addEventListener("change", async () => {
     const val = modelInput.value.trim()
@@ -291,9 +292,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   timeoutInput.className = "b3-text-field fn__flex-1"
   timeoutInput.type = "number"
   timeoutInput.dataset.settingKey = "ai-timeout"
-  timeoutInput.value = String(
-    managedConfig?.requestTimeoutSeconds ?? globalSettings.aiConfig.requestTimeoutSeconds ?? DEFAULT_AI_CONFIG.requestTimeoutSeconds
-  )
+  timeoutInput.value = String(initialAi.requestTimeoutSeconds)
   timeoutInput.disabled = Boolean(managedConfig)
   timeoutInput.addEventListener("change", async () => {
     const val = Number.parseInt(timeoutInput.value, 10) || DEFAULT_AI_CONFIG.requestTimeoutSeconds
@@ -306,9 +305,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   tempInput.type = "number"
   tempInput.step = "0.1"
   tempInput.dataset.settingKey = "ai-temperature"
-  tempInput.value = String(
-    managedConfig?.temperature ?? globalSettings.aiConfig.temperature ?? DEFAULT_AI_CONFIG.temperature
-  )
+  tempInput.value = String(initialAi.temperature)
   tempInput.disabled = Boolean(managedConfig)
   tempInput.addEventListener("change", async () => {
     const val = Number.parseFloat(tempInput.value) || DEFAULT_AI_CONFIG.temperature
@@ -320,9 +317,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   maxTokensInput.className = "b3-text-field fn__flex-1"
   maxTokensInput.type = "number"
   maxTokensInput.dataset.settingKey = "ai-max-tokens"
-  maxTokensInput.value = String(
-    managedConfig?.maxTokens ?? globalSettings.aiConfig.maxTokens ?? DEFAULT_AI_CONFIG.maxTokens
-  )
+  maxTokensInput.value = String(initialAi.maxTokens)
   maxTokensInput.disabled = Boolean(managedConfig)
   maxTokensInput.addEventListener("change", async () => {
     const val = Number.parseInt(maxTokensInput.value, 10) || DEFAULT_AI_CONFIG.maxTokens
@@ -353,9 +348,9 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
       baseUrl: baseUrlInput.value.trim(),
       apiKey: apiKeyInput.value.trim(),
       model: modelInput.value.trim(),
-      requestTimeoutSeconds: Number.parseInt(timeoutInput.value, 10) || 15,
-      temperature: Number.parseFloat(tempInput.value) || 0.7,
-      maxTokens: 10,
+      requestTimeoutSeconds: Number.parseInt(timeoutInput.value, 10) || DEFAULT_AI_CONFIG.requestTimeoutSeconds,
+      temperature: Number.parseFloat(tempInput.value) || DEFAULT_AI_CONFIG.temperature,
+      maxTokens: Number.parseInt(maxTokensInput.value, 10) || DEFAULT_AI_CONFIG.maxTokens,
     }
 
     if (!isAiConfigComplete(active)) {
@@ -435,57 +430,42 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
   })
 
   // 3. 视觉排版与列表标记 (思源标准独立项)
-  const headingSizeToggle = document.createElement("input")
-  headingSizeToggle.className = "b3-switch fn__flex-center"
-  headingSizeToggle.type = "checkbox"
-  headingSizeToggle.checked = globalSettings.normalizeHeadingSizes
-  headingSizeToggle.addEventListener("change", async () => {
-    const val = headingSizeToggle.checked
-    setRuntimeSettings({ normalizeHeadingSizes: val })
-    await plugin.saveGlobalSettings({ normalizeHeadingSizes: val })
-  })
+  // 注意：设置弹窗仅持久化设置并在下次渲染生效，不触发编辑区热应用与自动重编（与 Dock 面板 toggleDisplaySetting 语义不同）
+  type TSettingSwitchKey = "normalizeHeadingSizes" | "showUnorderedListMarkers" | "showOrderedListMarkers"
+  function createDisplaySwitchWrap(key: TSettingSwitchKey, title: string, description: string): HTMLElement {
+    const toggle = document.createElement("input")
+    toggle.className = "b3-switch fn__flex-center"
+    toggle.type = "checkbox"
+    toggle.checked = Boolean(globalSettings[key])
+    toggle.addEventListener("change", async () => {
+      const val = toggle.checked
+      setRuntimeSettings({ [key]: val })
+      await plugin.saveGlobalSettings({ [key]: val })
+    })
+    const wrap = createSwitchWrap(toggle)
+    setting.addItem({
+      title,
+      description,
+      actionElement: wrap,
+    })
+    return wrap
+  }
 
-  const ulMarkerToggle = document.createElement("input")
-  ulMarkerToggle.className = "b3-switch fn__flex-center"
-  ulMarkerToggle.type = "checkbox"
-  ulMarkerToggle.checked = globalSettings.showUnorderedListMarkers
-  ulMarkerToggle.addEventListener("change", async () => {
-    const val = ulMarkerToggle.checked
-    setRuntimeSettings({ showUnorderedListMarkers: val })
-    await plugin.saveGlobalSettings({ showUnorderedListMarkers: val })
-  })
-
-  const olMarkerToggle = document.createElement("input")
-  olMarkerToggle.className = "b3-switch fn__flex-center"
-  olMarkerToggle.type = "checkbox"
-  olMarkerToggle.checked = globalSettings.showOrderedListMarkers
-  olMarkerToggle.addEventListener("change", async () => {
-    const val = olMarkerToggle.checked
-    setRuntimeSettings({ showOrderedListMarkers: val })
-    await plugin.saveGlobalSettings({ showOrderedListMarkers: val })
-  })
-
-  const headingSizeToggleWrap = createSwitchWrap(headingSizeToggle)
-  const ulMarkerToggleWrap = createSwitchWrap(ulMarkerToggle)
-  const olMarkerToggleWrap = createSwitchWrap(olMarkerToggle)
-
-  setting.addItem({
-    title: "固定页面标题大小",
-    description: "开启后限制正文大标题在幻灯片中不超出安全展示画幅",
-    actionElement: headingSizeToggleWrap,
-  })
-
-  setting.addItem({
-    title: "无序列表圆点前缀标记",
-    description: "开启后在无序列表项前展示圆点前缀标记",
-    actionElement: ulMarkerToggleWrap,
-  })
-
-  setting.addItem({
-    title: "有序列表数字序号标记",
-    description: "开启后在有序列表项前展示数字序号标记",
-    actionElement: olMarkerToggleWrap,
-  })
+  const headingSizeToggleWrap = createDisplaySwitchWrap(
+    "normalizeHeadingSizes",
+    "固定页面标题大小",
+    "开启后限制正文大标题在幻灯片中不超出安全展示画幅",
+  )
+  const ulMarkerToggleWrap = createDisplaySwitchWrap(
+    "showUnorderedListMarkers",
+    "无序列表圆点前缀标记",
+    "开启后在无序列表项前展示圆点前缀标记",
+  )
+  const olMarkerToggleWrap = createDisplaySwitchWrap(
+    "showOrderedListMarkers",
+    "有序列表数字序号标记",
+    "开启后在有序列表项前展示数字序号标记",
+  )
 
   // 安装 Host Normalizer，确保 setting.open 时彻底清除思源副作用并稳定对齐
   installSettingHostNormalizer(
@@ -500,28 +480,9 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
     ]
   )
 
-  // 保存本地 AI 配置变更
+  // 保存本地 AI 配置变更（委托共享写入管线 ai-config-actions）
   async function saveAiField(partial: Partial<IAiServiceConfig>) {
-    const current = getRuntimeSettings().aiConfig
-    const updated = normalizeAiConfig({
-      ...current,
-      ...partial,
-    })
-    setRuntimeSettings({ aiConfig: updated })
-    await plugin.saveGlobalSettings({ aiConfig: updated })
-
-    // 若 API 旋钮在线，上报最新本地配置快照
-    if (window.siyuanApiSwitch) {
-      window.siyuanApiSwitch.updateLocalConfig(plugin.name, {
-        provider: "custom",
-        baseUrl: updated.baseUrl,
-        apiKey: updated.apiKey,
-        model: updated.model,
-        requestTimeoutSeconds: updated.requestTimeoutSeconds,
-        temperature: updated.temperature,
-        maxTokens: updated.maxTokens,
-      })
-    }
+    await saveAiConfigPatch(plugin, partial)
   }
 
   // 注入 updateManagedConfig 方法供外部实时零刷新调用
@@ -530,7 +491,7 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
     updateTipBanner(managed)
 
     const isManaged = Boolean(managed)
-    const local = getRuntimeSettings().aiConfig
+    const displayCfg = resolveFormAiConfig(managed, getRuntimeSettings().aiConfig)
 
     baseUrlInput.disabled = isManaged
     apiKeyInput.disabled = isManaged
@@ -540,12 +501,12 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
     tempInput.disabled = isManaged
     maxTokensInput.disabled = isManaged
 
-    baseUrlInput.value = managed ? managed.baseUrl : local.baseUrl
-    apiKeyInput.value = managed ? managed.apiKey : local.apiKey
-    modelInput.value = managed ? managed.model : local.model
-    timeoutInput.value = String(managed?.requestTimeoutSeconds ?? local.requestTimeoutSeconds)
-    tempInput.value = String(managed?.temperature ?? local.temperature)
-    maxTokensInput.value = String(managed?.maxTokens ?? local.maxTokens)
+    baseUrlInput.value = displayCfg.baseUrl
+    apiKeyInput.value = displayCfg.apiKey
+    modelInput.value = displayCfg.model
+    timeoutInput.value = String(displayCfg.requestTimeoutSeconds)
+    tempInput.value = String(displayCfg.temperature)
+    maxTokensInput.value = String(displayCfg.maxTokens)
 
     testStatus.textContent = ""
   }

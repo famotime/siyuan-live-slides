@@ -8,6 +8,10 @@ vi.mock("@/main", () => ({
 import * as settingsModule from "../src/settings"
 import { applyGlobalDisplaySettingImmediate } from "../src/main"
 import { useDocSettings } from "../src/ui/components/useDocSettings"
+import {
+  resolveFormAiConfig,
+  saveAiConfigPatch,
+} from "../src/ui/settings/ai-config-actions"
 
 /**
  * RF-038 领域级单测：文档检查器全局配置领域逻辑
@@ -131,5 +135,65 @@ describe("useDocSettings (文档检查器全局配置领域逻辑)", () => {
     vi.stubGlobal("window", { siyuanApiSwitch: { updateLocalConfig: vi.fn() } })
     expect(() => report2({ baseUrl: "", apiKey: "", model: "" })).not.toThrow()
     vi.unstubAllGlobals()
+  })
+
+  it("RF-045: updateAiField 与 saveAiConfigPatch 应支持 6 字段及数值字段规范化与上报", async () => {
+    const plugin = makePlugin()
+    const updateLocalConfig = vi.fn()
+    vi.stubGlobal("window", { siyuanApiSwitch: { updateLocalConfig } })
+    const { updateAiField } = useDocSettings(plugin)
+
+    await updateAiField("requestTimeoutSeconds", 45)
+    await updateAiField("temperature", 1.2)
+    await updateAiField("maxTokens", 2048)
+
+    expect(plugin.saveGlobalSettings).toHaveBeenCalledTimes(3)
+    const lastSaved = plugin.saveGlobalSettings.mock.calls[2][0].aiConfig
+    expect(lastSaved.requestTimeoutSeconds).toBe(45)
+    expect(lastSaved.temperature).toBe(1.2)
+    expect(lastSaved.maxTokens).toBe(2048)
+    expect(updateLocalConfig).toHaveBeenLastCalledWith(
+      "siyuan-live-slides",
+      expect.objectContaining({
+        requestTimeoutSeconds: 45,
+        temperature: 1.2,
+        maxTokens: 2048,
+      }),
+    )
+
+    const patched = await saveAiConfigPatch(plugin, { requestTimeoutSeconds: -1, temperature: 99, maxTokens: 0 })
+    expect(patched.requestTimeoutSeconds).toBe(settingsModule.DEFAULT_AI_CONFIG.requestTimeoutSeconds)
+    expect(patched.temperature).toBe(settingsModule.DEFAULT_AI_CONFIG.temperature)
+    expect(patched.maxTokens).toBe(settingsModule.DEFAULT_AI_CONFIG.maxTokens)
+  })
+
+  it("RF-045: resolveFormAiConfig 应优先受管字段、缺省回退本地（含部分填写的本地配置）", () => {
+    const partialLocal = {
+      ...settingsModule.DEFAULT_AI_CONFIG,
+      baseUrl: "https://partial.local/v1",
+      apiKey: "",
+      model: "gpt-4o-mini",
+      requestTimeoutSeconds: 30,
+    }
+    const localForm = resolveFormAiConfig(null, partialLocal)
+    expect(localForm.baseUrl).toBe("https://partial.local/v1")
+    expect(localForm.apiKey).toBe("")
+    expect(localForm.model).toBe("gpt-4o-mini")
+    expect(localForm.requestTimeoutSeconds).toBe(30)
+
+    const managedForm = resolveFormAiConfig(
+      {
+        profileId: "p1",
+        profileName: "Managed",
+        provider: "openai",
+        baseUrl: "https://managed.api/v1",
+        apiKey: "sk-m",
+        model: "gpt-4o",
+      },
+      partialLocal,
+    )
+    expect(managedForm.baseUrl).toBe("https://managed.api/v1")
+    expect(managedForm.requestTimeoutSeconds).toBe(30)
+    expect(managedForm.maxTokens).toBe(settingsModule.DEFAULT_AI_CONFIG.maxTokens)
   })
 })

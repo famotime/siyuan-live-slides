@@ -10,6 +10,14 @@
  */
 
 import { parseKramdownIAL } from "./ast-crawler"
+import {
+  isBlockquoteType,
+  isHeadingNodeType,
+  isListContainerType,
+  isListItemType,
+  isSuperBlockType,
+  normalizeBlockType,
+} from "./block-type-predicates"
 import type { IExtractedAssetItem } from "./asset-importer"
 import type { IParsedSlideItem, IParsedSlidesPresentation } from "./slides-importer"
 import {
@@ -548,8 +556,12 @@ export async function fetchDocumentBlockTree(
 
     for (const child of children) {
       result.push(child)
-      const t = String(child.type || "").toLowerCase()
-      if (t === "l" || t === "i" || t === "b" || t === "s") {
+      if (
+        isListContainerType(child.type) ||
+        isListItemType(child.type) ||
+        isBlockquoteType(child.type) ||
+        isSuperBlockType(child.type)
+      ) {
         await walk(child.id)
       }
     }
@@ -649,13 +661,13 @@ export async function backfillLiveSlidesAttributes(
     for (const binding of elementBindings) {
       const targetBlock = allBlocks.find(b => {
         if (usedBlockIds.has(b.id)) return false
-        const bType = String(b.type || "").toLowerCase()
+        const bType = normalizeBlockType(b.type)
         const bContent = String(b.content || b.markdown || "").trim()
 
         let typeMatch = false
-        if (binding.blockType === "i" && (bType === "i" || bType === "p" || bType === "l")) typeMatch = true
+        if (binding.blockType === "i" && (isListItemType(bType) || bType === "p" || isListContainerType(bType))) typeMatch = true
         else if (binding.blockType === "c" && (bType === "c" || bType === "code-block")) typeMatch = true
-        else if (binding.blockType === "h" && (bType === "h" || bType === "heading")) typeMatch = true
+        else if (binding.blockType === "h" && (isHeadingNodeType(bType) || bType === "heading")) typeMatch = true
         else if (
           (binding.blockType === "b" || binding.blockType === "callout") &&
           (bType === "b" || bType === "blockquote" || bType === "callout" || bType === "nodecallout")

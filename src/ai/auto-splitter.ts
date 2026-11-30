@@ -1,5 +1,12 @@
 import type { ISiYuanBlockNode } from "../types/slides-protocol"
 import { isPageBreak } from "../compiler/scope-mapper"
+import {
+  isBlockquoteType,
+  isListContainerType,
+  isListItemType,
+  isSuperBlockType,
+  normalizeBlockType,
+} from "../compiler/block-type-predicates"
 
 export interface ISplitSuggestion {
   blockId: string
@@ -57,11 +64,11 @@ function findPreviousSignificantBlock(
  * 常规短段落（权重 1）；空块（权重 0）。
  */
 function getBlockWeight(block: ISiYuanBlockNode): number {
-  const type = block.type
-  if (type === "c" || type === "code" || type === "t" || type === "table" || type === "s" || type === "super") {
+  const type = normalizeBlockType(block.type)
+  if (type === "c" || type === "code" || type === "t" || type === "table" || isSuperBlockType(type) || type === "super") {
     return 3
   }
-  if (type === "l" || type === "list" || type === "b" || type === "blockquote") {
+  if (isListContainerType(type) || isBlockquoteType(type) || type === "blockquote") {
     return 2
   }
   const text = (block.markdown || block.content || "").trim()
@@ -110,13 +117,13 @@ function inferSlideLayout(
   let hasSuperBlock = false
   let hasBlockquote = false
   for (const b of followingBlocks) {
-    if (b.type === "i" || b.type === "l" || (b.markdown || "").trim().startsWith("- ")) {
+    if (isListItemType(b.type) || isListContainerType(b.type) || (b.markdown || "").trim().startsWith("- ")) {
       listItemCount++
     }
-    if (b.type === "s") {
+    if (isSuperBlockType(b.type)) {
       hasSuperBlock = true
     }
-    if (b.type === "b") {
+    if (isBlockquoteType(b.type)) {
       hasBlockquote = true
     }
   }

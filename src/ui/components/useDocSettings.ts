@@ -1,13 +1,17 @@
 /**
- * 文档检查器全局配置领域逻辑（自 DocInspectorSection 脚本抽离，RF-038）
+ * 文档检查器全局配置领域逻辑（自 DocInspectorSection 脚本抽离，RF-038 / RF-045）
  *
- * 职责：AI 配置字段写入收口（normalize + 持久化 + siyuan-api-switch 本地上报）、
+ * 职责：AI 配置字段写入委托共享 ai-config-actions（normalize + 持久化 + siyuan-api-switch 本地上报）、
  * 显示开关收口（运行时 + 立即生效 + 持久化 + 显式重编）与 web serve 开关。
- * 设置弹窗（slides-settings.ts）维护同一配置通道的第二套 UI，后续可共享下沉本模块。
  */
 
-import { globalSettingsState, normalizeAiConfig, setRuntimeSettings } from '@/settings'
+import { setRuntimeSettings } from '@/settings'
 import { applyGlobalDisplaySettingImmediate } from '@/main'
+import {
+  reportLocalAiConfig as reportLocalAiConfigShared,
+  saveAiConfigPatch,
+  type TAiConfigField,
+} from '@/ui/settings/ai-config-actions'
 
 /** 显示开关 settings key 词表 */
 export type TDocDisplaySettingKey =
@@ -15,38 +19,28 @@ export type TDocDisplaySettingKey =
   | 'showUnorderedListMarkers'
   | 'showOrderedListMarkers'
 
-/** AI 配置可收口写入的字段 */
-export type TDocAiField = 'model' | 'baseUrl' | 'apiKey'
+/** AI 配置可收口写入的字段（覆盖全部 6 字段，RF-045） */
+export type TDocAiField = TAiConfigField
 
 export function useDocSettings(plugin: any, resolveCurrentDocId?: () => string | undefined) {
   /**
    * siyuan-api-switch 接管通道存在时，同步上报本地 AI 配置（provider 固定 custom）
    */
   function reportLocalAiConfig(cfg: any) {
-    if (typeof window !== 'undefined' && window.siyuanApiSwitch && plugin?.name) {
-      window.siyuanApiSwitch.updateLocalConfig(plugin.name, {
-        provider: 'custom',
-        baseUrl: cfg.baseUrl,
-        apiKey: cfg.apiKey,
-        model: cfg.model,
-        requestTimeoutSeconds: cfg.requestTimeoutSeconds,
-        temperature: cfg.temperature,
-        maxTokens: cfg.maxTokens,
-      })
-    }
+    reportLocalAiConfigShared(plugin, cfg)
   }
 
   /**
-   * AI 单字段写入收口：基于当前全局配置合并 → normalize → 运行时 → 持久化 → 本地上报
+   * AI 单字段写入收口：支持字符串与数值字段，统一委托共享管线 saveAiConfigPatch
    */
-  async function updateAiField(field: TDocAiField, val: string) {
-    const current = globalSettingsState.aiConfig
-    const updated = normalizeAiConfig({ ...current, [field]: val })
-    setRuntimeSettings({ aiConfig: updated })
-    if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-      await plugin.saveGlobalSettings({ aiConfig: updated })
-    }
-    reportLocalAiConfig(updated)
+  async function updateAiField(field: TDocAiField, val: string | number) {
+    const parsedVal =
+      field === 'requestTimeoutSeconds' || field === 'maxTokens'
+        ? (typeof val === 'number' ? val : Number.parseInt(String(val), 10))
+        : field === 'temperature'
+          ? (typeof val === 'number' ? val : Number.parseFloat(String(val)))
+          : val
+    await saveAiConfigPatch(plugin, { [field]: parsedVal } as any)
   }
 
   /**

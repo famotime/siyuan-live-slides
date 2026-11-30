@@ -61,12 +61,19 @@
 | RF-039 | P2 | PageInspector 模板拆卡 | `PageInspectorSection.vue`<br>新建 `PageMotionCards.vue`、`PageNotesCard.vue` | 交错入场/动态背景/视差/卡片风格四卡（~220 行）与提词卡（85 行 + 194 行样式）整卡抽离，1115 → 633 行 + 两个子卡组件；6 个测试文件断言目标迁移/分层校验 | 中 | done |
 | RF-040 | P2 | 动效试播舞台 Composable 拆分 | `useBlockMotionSection.ts`<br>新建 `useMotionStage.ts`、`motion-stage-drivers.ts` | 舞台段（~160 行：stagePlayKey/countup RAF/typewriter 步进/样式/徽章）出仓，countup 缓动与 typewriter 步进提为可单测纯函数；`use-block-motion-section.test.ts` (82 expect) 与 visual-motion-grid/odo-marquee 源码断言需迁移 | 中 | done |
 
+### Phase 7 遗留观察项收敛（RF-041~046）
+
+| ID | 优先级 | 模块/场景 | 涉及文件 | 重构目标 | 风险等级 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- |
+| RF-041 | P1 | list-column-scanner 纯检测半区出仓与谓词基建 | 新建 `block-type-predicates.ts`、`superblock-detection.ts`、`list-column-detection.ts`<br>`list-column-scanner.ts`、`superblock-scanner.ts` | 纯检测半区出仓并收口 5 处三连守卫为 `isPlainHorizontalSuperBlock`，下沉 `superblock-detection.ts` 形成严格单向 DAG 打断循环依赖，保留 re-export 兼容 | 低 | done |
+| RF-042 | P1 | AST 域魔法字符串谓词收口 | `block-type-predicates.ts`、AST 域 ~15 处调用点 | 将 AST 域 `"l"/"NodeList"/"list"` 等硬编码类型判断收口至 `block-type-predicates.ts`，保留不同语义边界 | 低-中 | done |
+| RF-043 | P1 | slides-ast-builder 深拆 | `slides-ast-builder.ts`、新建 `page-layout-organizer.ts`、`heading-scope.ts` | 搬移版式组织/章节编号与参数化 `headingStack` 作用域解析 | 中 | done |
+| RF-044 | P2 | LayoutPicker 悬停示例卡拆分 | `LayoutPicker.vue`、新建 `LayoutPreviewCard.vue`、`useHoverPreviewCard.ts`、`layout-picker-options.ts` | 拆分 14 版式悬停卡片、定时器定位 composable 与选项数据 | 中 | done |
+| RF-045 | P2 | AI 表单共享下沉 | 新建 `ai-config-actions.ts`、`useDocSettings.ts`、`slides-settings.ts` | 解耦 `@/main` 抽离 6 字段写入管线与 UI 读侧回退，修正测试连接回退常量 | 中 | done |
+| RF-046 | P2 | theme-tokens 双端主题收敛 | 新建 `theme-tokens.ts`、`standalone-template-styles.ts`、`pdf-template-styles.ts` | 统一 9 套主题色板与字体栈单一来源，补齐 PDF 端 `aurora`/`chalkboard` 缺失字体 | 中-高 | done |
+
 **延后观察项**（本轮不动，理由与条件）：
-- `slides-ast-builder.ts` 深拆（page-layout-organizer/heading-scope）：24 个测试文件绑定 + 闭包捕获可变状态，待 `index-tree.ts`（RF-033）验证编译器抽离模式后再评估；
-- `slide-rendering.ts` 再分节：存在字节级一致基线承诺，且 10+ 测试对拼装产物子串断言；
-- 双端样式主题收敛（`theme-tokens.ts`）：219 条重复声明收益大，但需重写 `export-styles-golden`/`themes-batch*` 金测锚点，单独立项；
-- `list-column-scanner` 纯检测半区出仓与 `block-type-predicates.ts` 谓词统一（12+ 处 `"l"/"NodeList"/"list"` 魔法字符串）；
-- `LayoutPicker` 悬停示例卡逻辑抽离（~150 行）；`slides-settings.ts` 与 DocInspector 的 AI 表单共享下沉（依赖 RF-038 落地后评估）。
+- `src/export/standalone-runtime-sections/slide-rendering.ts`（1113 行）再分节：核心 `renderSlide` 主体约 695 行（L169-863）与辅助段深度共享闭合状态（`slideData`/`allSlides`/`currentIdx`/`el` 等），且受 `tests/__fixtures__/standalone-runtime-baseline.txt` 字节级基线限制，继续延后。
 
 优先级说明：
 - `P0`：价值和风险都最高，优先执行（RF-031 词表收口含真实缺陷修复、RF-032 死代码清除）
@@ -90,34 +97,40 @@
 | RF-038 | 2026-11-30 | 2026-11-30 | `pnpm test`（6 个定向文件 32 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 140 文件/1426 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 useDocSettings.ts（updateAiField/toggleDisplaySetting/toggleWebServe/updateWebServeUrl 收口，91 行）与 doc-inspector-options.ts（themeOptions+presetBackgrounds 数据出仓，112 行）；组件保留 onAi*/onToggle* 命名薄委托以稳住既有断言，props/emit 前置消除 TDZ 隐患；脚本 275 → 约 120 行，组件 808 → 643 行 |
 | RF-039 | 2026-11-30 | 2026-11-30 | `pnpm test`（11 个定向文件 130 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 140 文件/1428 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 PageMotionCards.vue（交错入场/动态背景/视差/卡片风格四卡，269 行）与 PageNotesCard.vue（提词卡 + 194 行专属样式，297 行）；父组件以挂载点 + 事件转发承载，DockView 接口不变；「页面动效」分区标题与转场卡留守；提词卡 notePreviewSnippet 一并出仓；结构测试改为父/子分层校验 |
 | RF-040 | 2026-11-30 | 2026-11-30 | `pnpm test`（7 个定向文件 100 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 141 文件/1436 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 motion-stage-drivers.ts（countup easeOutExpo 帧值/typewriter 文本预处理/步进间隔纯函数，39 行）与 useMotionStage.ts（stagePlayKey 驱动/RAF 与定时器编排/样式与徽章文案，203 行，getter 注入宿主派生状态）；useBlockMotionSection 返回清单经展开保持 API 键名不变，既有 82 项行为测试零迁移；odo-marquee 舞台徽章断言迁移至 useMotionStage；主文件 549 → 398 行 |
+| RF-041 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（6 个定向文件 99 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 142 文件/1443 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 block-type-predicates.ts、superblock-detection.ts（下沉超级块纯检测，消除三跳循环依赖）、list-column-detection.ts（搬移 8 纯检测函数 + 5 接口，收口 5 处三连守卫为 isPlainHorizontalSuperBlock）；list-column-scanner 与 superblock-scanner 保留 re-export 兼容；新增 list-column-detection.test.ts（7 用例，先红后绿） |
+| RF-042 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 46 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 143 文件/1448 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 将 slides-ast-builder/index-tree/markdown-utils/directive-wrapper/live-slides-importer/auto-splitter/superblock-transform/slide-layout-renderer 等 AST 域类型判断收口至 block-type-predicates；保留 live-slides-importer "p" 段落容错、directive-wrapper "item" 别名与 DOM 域查询原行为；新增 block-type-predicates.test.ts（5 用例，先红后绿） |
+| RF-043 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 53 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 145 文件/1453 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 page-layout-organizer.ts（organizePageLayouts + assignChapterNumbers）与 heading-scope.ts（resolveHeadingScope 参数化 headingStack）；slides-ast-builder 保留 51-58 兼容 re-export 层，24 个绑定测试零迁移；新增 page-layout-organizer.test.ts（3 用例）与 heading-scope.test.ts（2 用例），先红后绿 |
+| RF-044 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 33 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 146 文件/1456 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 LayoutPreviewCard.vue（14 版式 mockup + scoped 样式）、useHoverPreviewCard.ts（250ms/90ms 延迟与视口钳制定位）、layout-picker-options.ts（layoutGroups 数据）；LayoutPicker 937 → ~160 行；layout-picker-preview 与 layout-icons 改为父/子/数据分层校验；新增 use-hover-preview-card.test.ts（3 用例，fake timers，先红后绿） |
+| RF-045 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（4 个定向文件 49 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 146 文件/1458 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 ai-config-actions.ts（无 @/main 依赖，提供 saveAiConfigPatch/reportLocalAiConfig/resolveFormAiConfig）；useDocSettings 扩展至 6 字段并委托共享写入；slides-settings 复用共享读写、修复测试连接回退 15/0.7/10 → DEFAULT_AI_CONFIG、收口 3 处排版开关并加注语义差异；use-doc-settings.test.ts 新增 2 用例（先红后绿） |
+| RF-046 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（9 个定向文件 71 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 147 文件/1461 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 src/export/theme-tokens.ts（9 主题 × 明暗色板 + 字体栈单一来源 + 双端 CSS 构建器）；standalone-template-styles（1759→1357）与 pdf-template-styles（1413→1282）改为派生拼装，顺便为 PDF 端 aurora/chalkboard 补齐 Noto Sans SC 字体；既有导出金测/主题测试零迁移全绿；新增 theme-tokens.test.ts（3 用例，先红后绿） |
 
 ## 5. 决策与确认
 
-- 用户批准的条目：**全部 10 项**（核心 RF-031~038 + 备选 RF-039/040），2026-11-30 经选项确认批准
-- 延后的条目：见「延后观察项」（slides-ast-builder 深拆、slide-rendering 分节、双端主题收敛等）
+- 用户批准的条目：**Phase 6 全部 10 项（RF-031~040）** 与 **Phase 7 全部 6 项（RF-041~046）**
+- 延后的条目：`src/export/standalone-runtime-sections/slide-rendering.ts`（1113 行）再分节（核心 `renderSlide` 主体约 695 行耦合闭包状态，且受 `tests/__fixtures__/standalone-runtime-baseline.txt` 字节级基线限制）
+- `public/slides-client/index.html` 第三副本不在 RF-046 范围（色值未变动，无需同步）
 - 阻塞条目及原因：无
 
 ## 6. 文档刷新
 
-- `docs/project-structure.md`：已于 2026-11-30 刷新——头部日期更新至 Phase 6（RF-031~RF-040）；目录树新增 `command-actions/`（doc-id/ai-notes/export-images）、`compile-orchestrator.ts`、`index-tree.ts`、`cursor-link.ts`、`note-payload.ts`、`note-insert.ts`、`element-attr-actions.ts`、`page-layout-actions.ts`、`layout-dom-scope.ts`、`PageMotionCards.vue`、`PageNotesCard.vue`、`useDocSettings.ts`、`doc-inspector-options.ts`、`useMotionStage.ts`、`motion-stage-drivers.ts` 及对应新测试文件条目；更新入口/组件/动作层行数与 RF 标注；测试规模更新为 144 个测试文件 / 1436 项用例全绿；演进对照表扩展至 RF-040（新增 10 行 Phase 6 条目）。
-- `README.md`：核对后无需变更——README 仅描述用户可见能力（功能按钮、快捷键、使用流程与设计理念），本轮 10 项重构全部为内部模块解耦/去重/死代码清除，行为不变式经 1436 项自动化测试全绿验证，未引入任何用户可见行为变化。
-- 最终同步检查：`pnpm test` 全绿（141 文件/1436 用例，0 失败）+ `pnpm run typecheck` 0 报错 + `pnpm run build` 产物与 package.zip 校验通过。
+- `docs/project-structure.md`：已于 2026-11-30 刷新——头部更新至 Phase 7（RF-041~RF-046）；目录树新增 `block-type-predicates.ts`、`superblock-detection.ts`、`list-column-detection.ts`、`page-layout-organizer.ts`、`heading-scope.ts`、`theme-tokens.ts`、`LayoutPreviewCard.vue`、`useHoverPreviewCard.ts`、`layout-picker-options.ts`、`ai-config-actions.ts` 及 6 个新测试文件条目；更新精简模块行数与 RF 标注；测试规模更新为 147 个测试文件 / 1461 项用例全绿；演进对照表扩展至 RF-046。
+- `README.md`：核对后无需变更——README 仅描述用户可见能力与设计理念，Phase 7 全部 6 项重构均为内部解耦/去重/单一来源收敛（1461 项自动化测试全绿验证），未改变用户可见行为。
+- 最终同步检查：`pnpm test` 全绿（147 文件/1461 用例，0 失败）+ `pnpm run typecheck` 0 报错 + `pnpm run build` 产物与 package.zip（22 个条目）校验通过。
 
 ## 7. 交付总结
 
-Phase 6 全部 10 项重构条目（核心 RF-031~038 + 备选 RF-039/040）均遵循测试先行原则交付：
-- 修复 1 处真实词表漂移缺陷（`TSlideAnimType` 缺 odo/marquee）与 1 处双份实现漂移源（MotionSelector 舞台死代码，约 280 行永不渲染）；
-- 新增 15 个领域模块（index-tree / note-payload / note-insert / command-actions×3 / compile-orchestrator / cursor-link / layout-dom-scope / page-layout-actions / element-attr-actions / useDocSettings / doc-inspector-options / PageMotionCards / PageNotesCard / useMotionStage / motion-stage-drivers）+ 7 个新测试文件（48 项新领域用例）；
-- 十余处既有测试源码字符串断言随实现迁移（验证强度保持或加强：分层结构校验、行为级防重入/热应用覆盖）；
-- 核心巨石文件精简：index.ts 789→524、command-registry 343→230、layout-actions 741→205、document-compiler 724→533、PageInspectorSection 1115→633、DocInspectorSection 808→643、notes-actions 569→530、useBlockMotionSection 549→398、MotionSelector 676→384；
-- 最终基线 141 个测试文件 / 1436 项用例全绿（0 失败）、typecheck 0 报错、build 产物与 package.zip 校验通过。
-严格遵守仓库规范，未执行 git commit 或 git push。
+Phase 6（RF-031~040）与 Phase 7（RF-041~046）已全部遵循测试先行原则交付：
+- **Phase 7 新增 10 个领域模块**：`block-type-predicates` / `superblock-detection` / `list-column-detection` / `page-layout-organizer` / `heading-scope` / `LayoutPreviewCard` / `useHoverPreviewCard` / `layout-picker-options` / `ai-config-actions` / `theme-tokens`，新增 6 个新测试文件 + 扩展 1 个测试文件（共 +25 项新增用例）；
+- **消除循环依赖与双端漂移**：彻底打断 `list-column-scanner ⇄ superblock-scanner` 循环依赖形成严格 DAG；补齐 PDF 端 `aurora`/`chalkboard` 缺失的 `"Noto Sans SC"` 字体；收口 AST 域 ~15 处块类型硬编码；解耦 `@/main` 实现设置弹窗与 Dock 检查器共享 AI 6 字段写入；
+- **Phase 7 核心大文件精简**：`superblock-scanner` 372→124、`list-column-scanner` 745→374、`slides-ast-builder` 1152→897、`LayoutPicker` 937→219、`slides-settings` 554→515、`standalone-template-styles` 1759→1357、`pdf-template-styles` 1413→1282；
+- **最终基线**：**147 个测试文件 / 1461 项用例全绿（0 失败）**、`pnpm run typecheck` 0 报错、`pnpm run build` 产物与 `package.zip` 校验通过。
+严格遵守仓库规范，未执行 `git commit` 或 `git push`。
 
 ## 8. 下一步
 
-1. 等待用户审查与验收本 Phase 6 交付。
-2. 延后观察项延续：`slides-ast-builder` 深拆（index-tree 抽离模式已验证，可择期评估 page-layout-organizer）、`slide-rendering` 分节（字节级基线）、双端样式主题收敛（theme-tokens，需重写金测锚点）、`list-column-scanner` 纯检测半区出仓与 `block-type-predicates.ts` 谓词统一、`slides-settings.ts` 与 DocInspector 的 AI 表单共享下沉（useDocSettings 已具备下沉条件）。
-3. 词表/档位/模板已收敛至单一来源（feature-flags KEYS / motion-presets / note-payload），后续新增动效、档位或讲稿入口按新架构增量维护即可。
+1. 等待用户审查与验收 Phase 7 交付。
+2. 延后观察项延续：`src/export/standalone-runtime-sections/slide-rendering.ts` 再分节（仅当未来放开字节级基线或重构离线播放器渲染引擎时一并评估）；`public/slides-client/index.html` 主题第三副本按需对齐。
+3. 块类型谓词、版式组织、主题 token 与 AI 配置读写均已收敛至单一来源，后续增量演进按新分层维护即可。
 
 ## 9. 原「下一步」（计划批准期内容，已执行完毕）
 

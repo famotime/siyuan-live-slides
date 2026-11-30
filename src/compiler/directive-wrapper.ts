@@ -1,6 +1,8 @@
-import type {
-  ISiYuanBlockNode,
+import {
+  isHeadingBlock,
+  type ISiYuanBlockNode,
 } from "../types/slides-protocol"
+import { isListContainerType, normalizeBlockType } from "./block-type-predicates"
 
 /**
  * 规范化元素或代码块的最大限高属性
@@ -407,18 +409,13 @@ export function chunkSequentialFlowRows<
 
   const isListBlock = (b: T): boolean => {
     if (b.isListItem) return true
-    const t = (b.type || "").toLowerCase()
-    if (t === "i" || t === "listitem" || t === "item" || t === "l" || t === "list") return true
+    const t = normalizeBlockType(b.type)
+    if (t === "i" || t === "listitem" || t === "item" || isListContainerType(t)) return true
     const md = (b.rawMarkdown || b.content || "").trim()
     return /^(?:[-*+]|\d+\.)\s+/.test(md)
   }
 
-  const isHeading = (b: T): boolean => {
-    if (b.type === "h" || b.type === "NodeHeading") return true
-    if (b.subType && /^h[1-6]$/i.test(b.subType)) return true
-    const md = (b.rawMarkdown || b.content || "").trim()
-    return /^#{1,6}\s+/.test(md)
-  }
+  const isHeading = (b: T): boolean => isHeadingBlock(b)
 
   // 检查是否存在除了首部大标题之外的显式通栏块（用户把中间段落设为了 default）
   const hasMiddleDefaultSlot = blocks.some((b, idx) => {

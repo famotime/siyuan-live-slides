@@ -1,6 +1,10 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
 import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 import { getStandaloneExtraStyles } from "./styles/standalone-extra-styles"
+import {
+  buildStandaloneThemeVariablesCss,
+  buildStandaloneViewportThemeOverridesCss,
+} from "./theme-tokens"
 
 /**
  * 生成离线单文件独立 HTML 演示包所需的全套内联样式
@@ -22,160 +26,8 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* 1. 默认科技主题 Default (Modern Tech / Digital Geek) */
-    [data-slides-theme="tech"],
-    .slides-theme-tech {
-      --slide-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      --slide-accent: #10b981;
-      --slide-accent-secondary: #06b6d4;
-    }
-    [data-theme="light"][data-slides-theme="tech"],
-    [data-theme="light"] .slides-theme-tech,
-    .slide-viewport[data-theme="light"].slides-theme-tech,
-    .slide-viewport[data-theme="light"] {
-      --slide-bg: #f8fafc;
-      --slide-text: #0f172a;
-      --slide-text-secondary: #475569;
-      --slide-code-bg: #f1f5f9;
-      --slide-code-border: rgba(15, 23, 42, 0.12);
-      --slide-accent: #059669;
-      --slide-accent-secondary: #0284c7;
-      --slide-card-bg: rgba(255, 255, 255, 0.85);
-      --slide-card-border: rgba(148, 163, 184, 0.35);
-      --slide-card-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-    }
-    [data-theme="dark"][data-slides-theme="tech"],
-    [data-theme="dark"] .slides-theme-tech,
-    .slide-viewport[data-theme="dark"].slides-theme-tech,
-    .slide-viewport:not([data-theme="light"]) {
-      --slide-bg: #090d16;
-      --slide-text: #f1f5f9;
-      --slide-text-secondary: #94a3b8;
-      --slide-code-bg: #0f172a;
-      --slide-code-border: rgba(56, 189, 248, 0.22);
-      --slide-accent: #10b981;
-      --slide-accent-secondary: #38bdf8;
-      --slide-card-bg: rgba(15, 23, 42, 0.7);
-      --slide-card-border: rgba(56, 189, 248, 0.2);
-      --slide-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
-    }
-    /* 单页为 light 时高特异性覆盖，即使外层是 dark 也强制生效 */
-    [data-theme="dark"] .slide-viewport[data-theme="light"],
-    .slide-viewport[data-theme="light"] {
-      color: var(--slide-text) !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-tech,
-    .slide-viewport[data-theme="light"].slides-theme-tech {
-      --slide-text: #0f172a !important;
-      --slide-text-secondary: #475569 !important;
-      --slide-accent: #059669 !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-seriph,
-    .slide-viewport[data-theme="light"].slides-theme-seriph {
-      --slide-text: #231f1d !important;
-      --slide-text-secondary: #57534e !important;
-      --slide-accent: #b45309 !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-apple-basic,
-    .slide-viewport[data-theme="light"].slides-theme-apple-basic {
-      --slide-text: #000000 !important;
-      --slide-text-secondary: #6e6e73 !important;
-      --slide-accent: #0071e3 !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-swiss,
-    .slide-viewport[data-theme="light"].slides-theme-swiss {
-      --slide-text: #111110 !important;
-      --slide-text-secondary: #57534e !important;
-      --slide-accent: #e3221b !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-aurora,
-    .slide-viewport[data-theme="light"].slides-theme-aurora {
-      --slide-text: #101736 !important;
-      --slide-text-secondary: #4c5878 !important;
-      --slide-accent: #0891b2 !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-luxury,
-    .slide-viewport[data-theme="light"].slides-theme-luxury {
-      --slide-text: #1c1917 !important;
-      --slide-text-secondary: #6b6455 !important;
-      --slide-accent: #a1811f !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-oriental,
-    .slide-viewport[data-theme="light"].slides-theme-oriental {
-      --slide-text: #1c1a17 !important;
-      --slide-text-secondary: #6e675b !important;
-      --slide-accent: #c13b2a !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-chalkboard,
-    .slide-viewport[data-theme="light"].slides-theme-chalkboard {
-      --slide-text: #2c332e !important;
-      --slide-text-secondary: #5d6b60 !important;
-      --slide-accent: #a67f1a !important;
-    }
-    [data-theme="dark"] .slide-viewport[data-theme="light"].slides-theme-blueprint,
-    .slide-viewport[data-theme="light"].slides-theme-blueprint {
-      --slide-text: #0f2a43 !important;
-      --slide-text-secondary: #4a6076 !important;
-      --slide-accent: #a87f14 !important;
-    }
-    /* 单页为 dark 时高特异性覆盖，即使外层是 light 也强制生效 */
-    [data-theme="light"] .slide-viewport[data-theme="dark"],
-    .slide-viewport[data-theme="dark"] {
-      color: var(--slide-text) !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-tech,
-    .slide-viewport[data-theme="dark"].slides-theme-tech {
-      --slide-text: #f1f5f9 !important;
-      --slide-text-secondary: #94a3b8 !important;
-      --slide-accent: #10b981 !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-seriph,
-    .slide-viewport[data-theme="dark"].slides-theme-seriph {
-      --slide-text: #f5f2eb !important;
-      --slide-text-secondary: #a8a29e !important;
-      --slide-accent: #f59e0b !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-apple-basic,
-    .slide-viewport[data-theme="dark"].slides-theme-apple-basic {
-      --slide-text: #ffffff !important;
-      --slide-text-secondary: #86868b !important;
-      --slide-accent: #2997ff !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-swiss,
-    .slide-viewport[data-theme="dark"].slides-theme-swiss {
-      --slide-text: #f5f4f0 !important;
-      --slide-text-secondary: #a8a29e !important;
-      --slide-accent: #ef4444 !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-aurora,
-    .slide-viewport[data-theme="dark"].slides-theme-aurora {
-      --slide-text: #eaf2ff !important;
-      --slide-text-secondary: #9ba8d0 !important;
-      --slide-accent: #22d3ee !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-luxury,
-    .slide-viewport[data-theme="dark"].slides-theme-luxury {
-      --slide-text: #f5efe0 !important;
-      --slide-text-secondary: #a99f8c !important;
-      --slide-accent: #c9a227 !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-oriental,
-    .slide-viewport[data-theme="dark"].slides-theme-oriental {
-      --slide-text: #f2ebdd !important;
-      --slide-text-secondary: #a69b85 !important;
-      --slide-accent: #d4634f !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-chalkboard,
-    .slide-viewport[data-theme="dark"].slides-theme-chalkboard {
-      --slide-text: #f4f1e8 !important;
-      --slide-text-secondary: #c5ccb8 !important;
-      --slide-accent: #ffd866 !important;
-    }
-    [data-theme="light"] .slide-viewport[data-theme="dark"].slides-theme-blueprint,
-    .slide-viewport[data-theme="dark"].slides-theme-blueprint {
-      --slide-text: #e6eef7 !important;
-      --slide-text-secondary: #8fa9c4 !important;
-      --slide-accent: #f7c948 !important;
-    }
+    ${buildStandaloneThemeVariablesCss("tech")}
+    ${buildStandaloneViewportThemeOverridesCss()}
     .slides-theme-tech .layout-cover h1,
     .slides-theme-tech .layout-cover .slide-block h1 {
       font-size: 3.8rem !important;
@@ -250,39 +102,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* 2. 优雅衬线主题 Seriph (典雅学术书卷风) */
-    [data-slides-theme="seriph"],
-    .slides-theme-seriph {
-      --slide-font: "PT Serif", "Charter", "Georgia", "Cambria", "Times New Roman", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
-      --slide-accent: #b45309;
-      --slide-accent-secondary: #9a3412;
-      letter-spacing: 0.02em;
-    }
-    [data-theme="light"][data-slides-theme="seriph"],
-    [data-theme="light"] .slides-theme-seriph {
-      --slide-bg: #fcfbf7;
-      --slide-text: #231f1d;
-      --slide-text-secondary: #57534e;
-      --slide-code-bg: #f5f0e6;
-      --slide-code-border: rgba(180, 83, 9, 0.2);
-      --slide-accent: #b45309;
-      --slide-accent-secondary: #9a3412;
-      --slide-card-bg: rgba(255, 255, 255, 0.75);
-      --slide-card-border: rgba(180, 83, 9, 0.25);
-      --slide-card-shadow: 0 2px 10px rgba(41, 37, 36, 0.04);
-    }
-    [data-theme="dark"][data-slides-theme="seriph"],
-    [data-theme="dark"] .slides-theme-seriph {
-      --slide-bg: #171513;
-      --slide-text: #f5f2eb;
-      --slide-text-secondary: #a8a29e;
-      --slide-code-bg: #24201c;
-      --slide-code-border: rgba(245, 158, 11, 0.22);
-      --slide-accent: #f59e0b;
-      --slide-accent-secondary: #fb923c;
-      --slide-card-bg: rgba(32, 28, 24, 0.8);
-      --slide-card-border: rgba(245, 158, 11, 0.22);
-      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    }
+    ${buildStandaloneThemeVariablesCss("seriph")}
     .slides-theme-seriph,
     .slides-theme-seriph .slide-content {
       font-family: var(--slide-font) !important;
@@ -409,39 +229,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* 3. 极简发布会主题 Apple Basic (苹果 Keynote / 瑞士纯粹主义) */
-    [data-slides-theme="apple-basic"],
-    .slides-theme-apple-basic {
-      --slide-font: -apple-system, "SF Pro Display", "SF Pro Text", BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-      --slide-accent: #0071e3;
-      --slide-accent-secondary: #0077ed;
-      letter-spacing: -0.025em;
-    }
-    [data-theme="light"][data-slides-theme="apple-basic"],
-    [data-theme="light"] .slides-theme-apple-basic {
-      --slide-bg: #ffffff;
-      --slide-text: #000000;
-      --slide-text-secondary: #6e6e73;
-      --slide-code-bg: #f5f5f7;
-      --slide-code-border: transparent;
-      --slide-accent: #0071e3;
-      --slide-accent-secondary: #0077ed;
-      --slide-card-bg: #f5f5f7;
-      --slide-card-border: transparent;
-      --slide-card-shadow: none;
-    }
-    [data-theme="dark"][data-slides-theme="apple-basic"],
-    [data-theme="dark"] .slides-theme-apple-basic {
-      --slide-bg: #000000;
-      --slide-text: #ffffff;
-      --slide-text-secondary: #86868b;
-      --slide-code-bg: #161617;
-      --slide-code-border: transparent;
-      --slide-accent: #2997ff;
-      --slide-accent-secondary: #64d2ff;
-      --slide-card-bg: #161617;
-      --slide-card-border: transparent;
-      --slide-card-shadow: none;
-    }
+    ${buildStandaloneThemeVariablesCss("apple-basic")}
     .slides-theme-apple-basic,
     .slides-theme-apple-basic .slide-content {
       font-family: var(--slide-font) !important;
@@ -522,39 +310,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 瑞士国际主义主题 (swiss)：纸白 + 墨黑 + 瑞士红，大字黑体平面化排版（P1-3 借鉴 01-swiss） ===== */
-    .slides-theme-swiss,
-    [data-slides-theme="swiss"] {
-      --slide-font: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
-      --slide-accent: #e3221b;
-      --slide-accent-secondary: #b91c1c;
-      letter-spacing: -0.02em;
-    }
-    [data-theme="light"][data-slides-theme="swiss"],
-    [data-theme="light"] .slides-theme-swiss {
-      --slide-bg: #f2f1ec;
-      --slide-text: #111110;
-      --slide-text-secondary: #57534e;
-      --slide-code-bg: #e9e7e0;
-      --slide-code-border: rgba(227, 34, 27, 0.18);
-      --slide-accent: #e3221b;
-      --slide-accent-secondary: #b91c1c;
-      --slide-card-bg: rgba(255, 255, 255, 0.72);
-      --slide-card-border: rgba(17, 17, 16, 0.14);
-      --slide-card-shadow: 0 2px 10px rgba(17, 17, 16, 0.06);
-    }
-    [data-theme="dark"][data-slides-theme="swiss"],
-    [data-theme="dark"] .slides-theme-swiss {
-      --slide-bg: #151412;
-      --slide-text: #f5f4f0;
-      --slide-text-secondary: #a8a29e;
-      --slide-code-bg: #201f1c;
-      --slide-code-border: rgba(239, 68, 68, 0.3);
-      --slide-accent: #ef4444;
-      --slide-accent-secondary: #f87171;
-      --slide-card-bg: rgba(32, 31, 28, 0.8);
-      --slide-card-border: rgba(239, 68, 68, 0.24);
-      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    }
+    ${buildStandaloneThemeVariablesCss("swiss")}
     .slides-theme-swiss,
     .slides-theme-swiss .slide-content {
       font-family: var(--slide-font) !important;
@@ -596,38 +352,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 极光暗色玻璃主题 (aurora)：深蓝紫底 + 青色 accent + 高对比文字（P1-3 借鉴 03-aurora） ===== */
-    .slides-theme-aurora,
-    [data-slides-theme="aurora"] {
-      --slide-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --slide-accent: #22d3ee;
-      --slide-accent-secondary: #818cf8;
-    }
-    [data-theme="light"][data-slides-theme="aurora"],
-    [data-theme="light"] .slides-theme-aurora {
-      --slide-bg: #f4f7ff;
-      --slide-text: #101736;
-      --slide-text-secondary: #4c5878;
-      --slide-code-bg: #e8edff;
-      --slide-code-border: rgba(8, 145, 178, 0.22);
-      --slide-accent: #0891b2;
-      --slide-accent-secondary: #6366f1;
-      --slide-card-bg: rgba(255, 255, 255, 0.85);
-      --slide-card-border: rgba(99, 102, 241, 0.28);
-      --slide-card-shadow: 0 4px 14px rgba(16, 23, 54, 0.08);
-    }
-    [data-theme="dark"][data-slides-theme="aurora"],
-    [data-theme="dark"] .slides-theme-aurora {
-      --slide-bg: #0b1026;
-      --slide-text: #eaf2ff;
-      --slide-text-secondary: #9ba8d0;
-      --slide-code-bg: #131a3a;
-      --slide-code-border: rgba(34, 211, 238, 0.25);
-      --slide-accent: #22d3ee;
-      --slide-accent-secondary: #818cf8;
-      --slide-card-bg: rgba(19, 26, 58, 0.66);
-      --slide-card-border: rgba(34, 211, 238, 0.22);
-      --slide-card-shadow: 0 6px 20px rgba(3, 7, 18, 0.5);
-    }
+    ${buildStandaloneThemeVariablesCss("aurora")}
     .slides-theme-aurora,
     .slides-theme-aurora .slide-content {
       font-family: var(--slide-font) !important;
@@ -652,39 +377,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 黑金奢华主题 (luxury)：近黑底 + 金色 accent + 衬线字体（P1-3 借鉴 05-luxury） ===== */
-    .slides-theme-luxury,
-    [data-slides-theme="luxury"] {
-      --slide-font: "PT Serif", "Charter", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
-      --slide-accent: #c9a227;
-      --slide-accent-secondary: #e3c766;
-      letter-spacing: 0.02em;
-    }
-    [data-theme="light"][data-slides-theme="luxury"],
-    [data-theme="light"] .slides-theme-luxury {
-      --slide-bg: #faf7ef;
-      --slide-text: #1c1917;
-      --slide-text-secondary: #6b6455;
-      --slide-code-bg: #f1ebdc;
-      --slide-code-border: rgba(161, 129, 31, 0.24);
-      --slide-accent: #a1811f;
-      --slide-accent-secondary: #8a6d14;
-      --slide-card-bg: rgba(255, 252, 244, 0.8);
-      --slide-card-border: rgba(161, 129, 31, 0.3);
-      --slide-card-shadow: 0 2px 10px rgba(28, 25, 23, 0.06);
-    }
-    [data-theme="dark"][data-slides-theme="luxury"],
-    [data-theme="dark"] .slides-theme-luxury {
-      --slide-bg: #0e0d0b;
-      --slide-text: #f5efe0;
-      --slide-text-secondary: #a99f8c;
-      --slide-code-bg: #1a1815;
-      --slide-code-border: rgba(201, 162, 39, 0.28);
-      --slide-accent: #c9a227;
-      --slide-accent-secondary: #e3c766;
-      --slide-card-bg: rgba(26, 24, 21, 0.8);
-      --slide-card-border: rgba(201, 162, 39, 0.26);
-      --slide-card-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
-    }
+    ${buildStandaloneThemeVariablesCss("luxury")}
     .slides-theme-luxury,
     .slides-theme-luxury .slide-content {
       font-family: var(--slide-font) !important;
@@ -724,39 +417,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 水墨宣纸主题 (oriental)：宣纸米色 + 墨色 + 朱砂 accent，衬线排版（P1-3 借鉴 08-oriental） ===== */
-    .slides-theme-oriental,
-    [data-slides-theme="oriental"] {
-      --slide-font: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-      --slide-accent: #c13b2a;
-      --slide-accent-secondary: #8c2f23;
-      letter-spacing: 0.02em;
-    }
-    [data-theme="light"][data-slides-theme="oriental"],
-    [data-theme="light"] .slides-theme-oriental {
-      --slide-bg: #f7f3e9;
-      --slide-text: #1c1a17;
-      --slide-text-secondary: #6e675b;
-      --slide-code-bg: #efe9d9;
-      --slide-code-border: rgba(193, 59, 42, 0.22);
-      --slide-accent: #c13b2a;
-      --slide-accent-secondary: #8c2f23;
-      --slide-card-bg: rgba(255, 251, 240, 0.75);
-      --slide-card-border: rgba(28, 26, 23, 0.16);
-      --slide-card-shadow: 0 2px 10px rgba(28, 26, 23, 0.06);
-    }
-    [data-theme="dark"][data-slides-theme="oriental"],
-    [data-theme="dark"] .slides-theme-oriental {
-      --slide-bg: #16130e;
-      --slide-text: #f2ebdd;
-      --slide-text-secondary: #a69b85;
-      --slide-code-bg: #221e16;
-      --slide-code-border: rgba(212, 110, 96, 0.3);
-      --slide-accent: #d4634f;
-      --slide-accent-secondary: #e08b76;
-      --slide-card-bg: rgba(34, 30, 22, 0.8);
-      --slide-card-border: rgba(212, 110, 96, 0.26);
-      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-    }
+    ${buildStandaloneThemeVariablesCss("oriental")}
     .slides-theme-oriental,
     .slides-theme-oriental .slide-content {
       font-family: var(--slide-font) !important;
@@ -800,38 +461,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 黑板手写主题 (chalkboard)：板绿底 + 粉笔白 + 粉黄 accent（P1-3 借鉴 23-chalkboard） ===== */
-    .slides-theme-chalkboard,
-    [data-slides-theme="chalkboard"] {
-      --slide-font: "Segoe UI", "Trebuchet MS", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --slide-accent: #ffd866;
-      --slide-accent-secondary: #f7a8b8;
-    }
-    [data-theme="light"][data-slides-theme="chalkboard"],
-    [data-theme="light"] .slides-theme-chalkboard {
-      --slide-bg: #f2f1e7;
-      --slide-text: #2c332e;
-      --slide-text-secondary: #5d6b60;
-      --slide-code-bg: #e6e5d5;
-      --slide-code-border: rgba(166, 127, 26, 0.28);
-      --slide-accent: #a67f1a;
-      --slide-accent-secondary: #c26a7a;
-      --slide-card-bg: rgba(255, 253, 244, 0.8);
-      --slide-card-border: rgba(44, 51, 46, 0.18);
-      --slide-card-shadow: 0 2px 10px rgba(44, 51, 46, 0.07);
-    }
-    [data-theme="dark"][data-slides-theme="chalkboard"],
-    [data-theme="dark"] .slides-theme-chalkboard {
-      --slide-bg: #2a3b33;
-      --slide-text: #f4f1e8;
-      --slide-text-secondary: #c5ccb8;
-      --slide-code-bg: #22322b;
-      --slide-code-border: rgba(255, 216, 102, 0.3);
-      --slide-accent: #ffd866;
-      --slide-accent-secondary: #f7a8b8;
-      --slide-card-bg: rgba(34, 50, 43, 0.85);
-      --slide-card-border: rgba(255, 216, 102, 0.24);
-      --slide-card-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    }
+    ${buildStandaloneThemeVariablesCss("chalkboard")}
     .slides-theme-chalkboard,
     .slides-theme-chalkboard .slide-content {
       font-family: var(--slide-font) !important;
@@ -867,39 +497,7 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
     }
 
     /* ===== 蓝图工程主题 (blueprint)：蓝图深蓝 + 描线白 + 标注黄（P1-3 借鉴 27-blueprint） ===== */
-    .slides-theme-blueprint,
-    [data-slides-theme="blueprint"] {
-      --slide-font: "Consolas", "JetBrains Mono", "Cascadia Code", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --slide-accent: #f7c948;
-      --slide-accent-secondary: #ffdd75;
-      letter-spacing: 0.01em;
-    }
-    [data-theme="light"][data-slides-theme="blueprint"],
-    [data-theme="light"] .slides-theme-blueprint {
-      --slide-bg: #f0f4f8;
-      --slide-text: #0f2a43;
-      --slide-text-secondary: #4a6076;
-      --slide-code-bg: #e2eaf3;
-      --slide-code-border: rgba(168, 127, 20, 0.28);
-      --slide-accent: #a87f14;
-      --slide-accent-secondary: #8c690e;
-      --slide-card-bg: rgba(255, 255, 255, 0.85);
-      --slide-card-border: rgba(15, 42, 67, 0.2);
-      --slide-card-shadow: 0 2px 10px rgba(15, 42, 67, 0.08);
-    }
-    [data-theme="dark"][data-slides-theme="blueprint"],
-    [data-theme="dark"] .slides-theme-blueprint {
-      --slide-bg: #0f2a43;
-      --slide-text: #e6eef7;
-      --slide-text-secondary: #8fa9c4;
-      --slide-code-bg: #12314e;
-      --slide-code-border: rgba(247, 201, 72, 0.3);
-      --slide-accent: #f7c948;
-      --slide-accent-secondary: #ffdd75;
-      --slide-card-bg: rgba(18, 49, 78, 0.7);
-      --slide-card-border: rgba(247, 201, 72, 0.22);
-      --slide-card-shadow: 0 6px 20px rgba(2, 12, 27, 0.45);
-    }
+    ${buildStandaloneThemeVariablesCss("blueprint")}
     .slides-theme-blueprint,
     .slides-theme-blueprint .slide-content {
       font-family: var(--slide-font) !important;

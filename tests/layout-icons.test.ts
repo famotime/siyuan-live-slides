@@ -4,9 +4,11 @@ import path from "node:path"
 
 describe("LayoutPicker & SlidesIcon 版式线框图标体系测试", () => {
   const layoutPickerPath = path.resolve(__dirname, "../src/ui/components/LayoutPicker.vue")
+  const layoutOptionsPath = path.resolve(__dirname, "../src/ui/components/layout-picker-options.ts")
   const slidevIconPath = path.resolve(__dirname, "../src/ui/components/SlidesIcon.vue")
 
   const layoutPickerContent = fs.readFileSync(layoutPickerPath, "utf-8")
+  const layoutOptionsContent = fs.readFileSync(layoutOptionsPath, "utf-8")
   const slidevIconContent = fs.readFileSync(slidevIconPath, "utf-8")
 
   const pickerLayouts = [
@@ -43,14 +45,14 @@ describe("LayoutPicker & SlidesIcon 版式线框图标体系测试", () => {
 
   it("LayoutPicker 应定义合并后的通用表头多栏 (cols-header) 及其他标准版式", () => {
     pickerLayouts.forEach(layout => {
-      expect(layoutPickerContent).toContain(`name: '${layout}'`)
+      expect(layoutOptionsContent).toContain(`name: '${layout}'`)
     })
   })
 
   it("LayoutPicker 应包含三大场景分组结构 (内容分栏、图文排版、聚焦与强调)", () => {
-    expect(layoutPickerContent).toContain("内容分栏")
-    expect(layoutPickerContent).toContain("图文排版")
-    expect(layoutPickerContent).toContain("聚焦与强调")
+    expect(layoutOptionsContent).toContain("内容分栏")
+    expect(layoutOptionsContent).toContain("图文排版")
+    expect(layoutOptionsContent).toContain("聚焦与强调")
     expect(layoutPickerContent).toContain("spm-layout-group")
   })
 

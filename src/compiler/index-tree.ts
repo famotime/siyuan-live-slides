@@ -9,17 +9,22 @@
  * 本模块保持纯函数：不依赖 SiYuan API（../api），可独立单测。
  */
 
-import { isSuperBlock } from "./superblock-scanner"
+import {
+  isBlockquoteType,
+  isHeadingNodeType,
+  isListContainerType,
+  isListItemType,
+  isSuperBlockType,
+} from "./block-type-predicates"
 import type { ISiYuanBlockNode } from "../types/slides-protocol"
 
 /** 索引行是否为容器块（其 content/markdown 为整棵子树的序列化） */
 function isContainerRow(row: any): boolean {
-  const t = String(row?.type || "").toLowerCase()
   return (
-    t === "s" || t === "sb" || t === "nodesuperblock" ||
-    t === "l" || t === "nodelist" ||
-    t === "i" || t === "nodelistitem" ||
-    t === "b" || t === "nodeblockquote"
+    isSuperBlockType(row?.type) ||
+    isListContainerType(row?.type) ||
+    isListItemType(row?.type) ||
+    isBlockquoteType(row?.type)
   )
 }
 
@@ -87,8 +92,7 @@ export function analyzeIndexContent(
 
 /** 标题块类型判定（内核索引 parent_id 覆写规则的依据） */
 function isHeadingRow(row: any): boolean {
-  const t = String(row?.type || "").toLowerCase()
-  return t === "h" || t === "nodeheading"
+  return isHeadingNodeType(row?.type)
 }
 
 /**
@@ -97,13 +101,10 @@ function isHeadingRow(row: any): boolean {
  */
 export function isContainerNode(node: ISiYuanBlockNode): boolean {
   return (
-    isSuperBlock(node) ||
-    node.type === "l" ||
-    node.type === "NodeList" ||
-    node.type === "i" ||
-    node.type === "NodeListItem" ||
-    node.type === "b" ||
-    node.type === "NodeBlockquote"
+    isSuperBlockType(node.type) ||
+    isListContainerType(node.type) ||
+    isListItemType(node.type) ||
+    isBlockquoteType(node.type)
   )
 }
 

@@ -1,5 +1,6 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
 import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
+import { buildPdfThemeVariablesCss, THEME_TOKENS } from "./theme-tokens"
 
 export type TPdfPageRatio = "16:9" | "4:3" | "A4-landscape" | "A4-portrait"
 
@@ -97,17 +98,7 @@ export function generatePdfExportStyles(options?: {
     }
 
     /* 1. 默认科技主题 Default (Modern Tech) */
-    .pdf-slide-page.slides-theme-tech {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-    }
-    .pdf-slide-page.slides-theme-tech.theme-light {
-      background: #f8fafc;
-      color: #0f172a;
-    }
-    .pdf-slide-page.slides-theme-tech.theme-dark {
-      background: #090d16;
-      color: #f1f5f9;
-    }
+    ${buildPdfThemeVariablesCss("tech")}
     /* 默认科技风：仅正文各版式每页首个主标题带 Accent 垂直指示条、微渐变科技底纹与 Accent 标题色 */
     .slides-theme-tech:not(.layout-cover) .layout-header-section :is(h1, h2, h3, h4, h5, h6),
     .slides-theme-tech:not(.layout-cover) .cols-header-top :is(h1, h2, h3, h4, h5, h6),
@@ -120,8 +111,8 @@ export function generatePdfExportStyles(options?: {
     .slides-theme-tech:not(.layout-cover) .image-right-content > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .slides-theme-tech:not(.layout-cover) .intro-info-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .slides-theme-tech:not(.layout-cover) .pdf-content-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6) {
-      color: #059669;
-      border-left: 4px solid #059669;
+      color: ${THEME_TOKENS.tech.light.accent};
+      border-left: 4px solid ${THEME_TOKENS.tech.light.accent};
       padding: 4px 14px;
       padding-left: 14px;
       background: linear-gradient(90deg, rgba(5, 150, 105, 0.13), transparent 76%);
@@ -139,8 +130,8 @@ export function generatePdfExportStyles(options?: {
     .theme-dark.slides-theme-tech:not(.layout-cover) .image-right-content > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .theme-dark.slides-theme-tech:not(.layout-cover) .intro-info-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .theme-dark.slides-theme-tech:not(.layout-cover) .pdf-content-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6) {
-      color: #10b981;
-      border-left-color: #10b981;
+      color: ${THEME_TOKENS.tech.dark.accent};
+      border-left-color: ${THEME_TOKENS.tech.dark.accent};
       background: linear-gradient(90deg, rgba(16, 185, 129, 0.14), transparent 76%);
     }
     /* 科技风后续标题与分栏子标题：仅应用主题字体，不应用强调色与垂直指示条标记 */
@@ -160,18 +151,7 @@ export function generatePdfExportStyles(options?: {
     }
 
     /* 2. 优雅衬线主题 Seriph (Editorial Academic) */
-    .pdf-slide-page.slides-theme-seriph {
-      font-family: "PT Serif", "Charter", "Georgia", "Cambria", "Times New Roman", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
-      letter-spacing: 0.015em;
-    }
-    .pdf-slide-page.slides-theme-seriph.theme-light {
-      background: #fcfbf7;
-      color: #231f1d;
-    }
-    .pdf-slide-page.slides-theme-seriph.theme-dark {
-      background: #171513;
-      color: #f5f2eb;
-    }
+    ${buildPdfThemeVariablesCss("seriph")}
     /* 优雅学术风：仅正文各版式每页首个主标题采用琥珀金棕衬线字与通栏双层渐淡学术底线 */
     .slides-theme-seriph:not(.layout-cover) .layout-header-section :is(h1, h2, h3, h4, h5, h6),
     .slides-theme-seriph:not(.layout-cover) .cols-header-top :is(h1, h2, h3, h4, h5, h6),
@@ -186,7 +166,7 @@ export function generatePdfExportStyles(options?: {
     .slides-theme-seriph:not(.layout-cover) .pdf-content-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6) {
       display: block;
       position: relative;
-      color: #b45309;
+      color: ${THEME_TOKENS.seriph.light.accent};
       border-bottom: 1.5px solid rgba(180, 83, 9, 0.45);
       padding-bottom: 10px;
       margin-bottom: 14px;
@@ -209,7 +189,7 @@ export function generatePdfExportStyles(options?: {
       bottom: 3px;
       height: 1.5px;
       pointer-events: none;
-      background: linear-gradient(90deg, #b45309 0%, rgba(180, 83, 9, 0.35) 50%, transparent 92%);
+      background: linear-gradient(90deg, ${THEME_TOKENS.seriph.light.accent} 0%, rgba(180, 83, 9, 0.35) 50%, transparent 92%);
     }
     .theme-dark.slides-theme-seriph:not(.layout-cover) .layout-header-section :is(h1, h2, h3, h4, h5, h6),
     .theme-dark.slides-theme-seriph:not(.layout-cover) .cols-header-top :is(h1, h2, h3, h4, h5, h6),
@@ -222,7 +202,7 @@ export function generatePdfExportStyles(options?: {
     .theme-dark.slides-theme-seriph:not(.layout-cover) .image-right-content > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .theme-dark.slides-theme-seriph:not(.layout-cover) .intro-info-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6),
     .theme-dark.slides-theme-seriph:not(.layout-cover) .pdf-content-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6) {
-      color: #f59e0b;
+      color: ${THEME_TOKENS.seriph.dark.accent};
       border-bottom-color: rgba(245, 158, 11, 0.45);
     }
     .theme-dark.slides-theme-seriph:not(.layout-cover) .layout-header-section :is(h1, h2, h3, h4, h5, h6)::after,
@@ -236,7 +216,7 @@ export function generatePdfExportStyles(options?: {
     .theme-dark.slides-theme-seriph:not(.layout-cover) .image-right-content > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6)::after,
     .theme-dark.slides-theme-seriph:not(.layout-cover) .intro-info-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6)::after,
     .theme-dark.slides-theme-seriph:not(.layout-cover) .pdf-content-col > .pdf-block:first-child :is(h1, h2, h3, h4, h5, h6)::after {
-      background: linear-gradient(90deg, #f59e0b 0%, rgba(245, 158, 11, 0.35) 50%, transparent 92%);
+      background: linear-gradient(90deg, ${THEME_TOKENS.seriph.dark.accent} 0%, rgba(245, 158, 11, 0.35) 50%, transparent 92%);
     }
     /* 衬线风后续标题与分栏子标题：仅应用主题字体，不应用主题强调色与双线眉批标记 */
     .slides-theme-seriph:not(.layout-cover) .pdf-block:not(.slides-page-first-heading-block) :is(h1, h2, h3, h4, h5, h6),
@@ -265,162 +245,51 @@ export function generatePdfExportStyles(options?: {
     }
 
     /* 3. 极简发布会主题 Apple Basic (Swiss Minimal) */
-    .pdf-slide-page.slides-theme-apple-basic {
-      font-family: -apple-system, "SF Pro Display", "SF Pro Text", BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-      letter-spacing: -0.025em;
-    }
-    .pdf-slide-page.slides-theme-apple-basic.theme-light {
-      background: #ffffff;
-      color: #000000;
-    }
-    .pdf-slide-page.slides-theme-apple-basic.theme-dark {
-      background: #000000;
-      color: #ffffff;
-    }
+    ${buildPdfThemeVariablesCss("apple-basic")}
     /* 瑞士国际主义主题 (swiss)：纸白 + 墨黑 + 瑞士红（P1-3） */
-    .pdf-slide-page.slides-theme-swiss {
-      font-family: "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Noto Sans SC", "Source Han Sans SC", "Microsoft YaHei", sans-serif;
-      letter-spacing: -0.02em;
-      --slide-bg: #f2f1ec;
-      --slide-text: #111110;
-      --slide-accent: #e3221b;
-    }
-    .pdf-slide-page.slides-theme-swiss.theme-light {
-      background: #f2f1ec;
-      color: #111110;
-    }
-    .pdf-slide-page.slides-theme-swiss.theme-dark {
-      background: #151412;
-      color: #f5f4f0;
-      --slide-bg: #151412;
-      --slide-text: #f5f4f0;
-      --slide-accent: #ef4444;
-    }
+    ${buildPdfThemeVariablesCss("swiss")}
     .slides-theme-swiss .pdf-block :is(h1, h2, h3, h4, h5, h6) {
       font-weight: 900;
       letter-spacing: -0.03em;
     }
     /* 极光暗色玻璃主题 (aurora)：深蓝紫底 + 青色 accent（P1-3） */
-    .pdf-slide-page.slides-theme-aurora {
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
-      --slide-bg: #f4f7ff;
-      --slide-text: #101736;
-      --slide-accent: #0891b2;
-    }
-    .pdf-slide-page.slides-theme-aurora.theme-light {
-      background: #f4f7ff;
-      color: #101736;
-    }
-    .pdf-slide-page.slides-theme-aurora.theme-dark {
-      background: #0b1026;
-      color: #eaf2ff;
-      --slide-bg: #0b1026;
-      --slide-text: #eaf2ff;
-      --slide-accent: #22d3ee;
-    }
+    ${buildPdfThemeVariablesCss("aurora")}
     .slides-theme-aurora .pdf-block :is(h1, h2, h3, h4, h5, h6) {
       font-weight: 800;
       letter-spacing: -0.02em;
     }
     /* 黑金奢华主题 (luxury)：近黑底 + 金色 accent + 衬线（P1-3） */
-    .pdf-slide-page.slides-theme-luxury {
-      font-family: "PT Serif", "Charter", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
-      letter-spacing: 0.02em;
-      --slide-bg: #faf7ef;
-      --slide-text: #1c1917;
-      --slide-accent: #a1811f;
-    }
-    .pdf-slide-page.slides-theme-luxury.theme-light {
-      background: #faf7ef;
-      color: #1c1917;
-    }
-    .pdf-slide-page.slides-theme-luxury.theme-dark {
-      background: #0e0d0b;
-      color: #f5efe0;
-      --slide-bg: #0e0d0b;
-      --slide-text: #f5efe0;
-      --slide-accent: #c9a227;
-    }
+    ${buildPdfThemeVariablesCss("luxury")}
     .slides-theme-luxury .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-family: "PT Serif", "Charter", "Georgia", "Source Han Serif SC", "Noto Serif SC", "Songti SC", "SimSun", serif;
+      font-family: ${THEME_TOKENS.luxury.fontFamily};
       font-weight: 700;
       letter-spacing: 0.03em;
     }
     /* 水墨宣纸主题 (oriental)：宣纸米色 + 墨色 + 朱砂（P1-3） */
-    .pdf-slide-page.slides-theme-oriental {
-      font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-      letter-spacing: 0.02em;
-      --slide-bg: #f7f3e9;
-      --slide-text: #1c1a17;
-      --slide-accent: #c13b2a;
-    }
-    .pdf-slide-page.slides-theme-oriental.theme-light {
-      background: #f7f3e9;
-      color: #1c1a17;
-    }
-    .pdf-slide-page.slides-theme-oriental.theme-dark {
-      background: #16130e;
-      color: #f2ebdd;
-      --slide-bg: #16130e;
-      --slide-text: #f2ebdd;
-      --slide-accent: #d4634f;
-    }
+    ${buildPdfThemeVariablesCss("oriental")}
     .slides-theme-oriental .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-family: "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      font-family: ${THEME_TOKENS.oriental.fontFamily};
       font-weight: 700;
       letter-spacing: 0.04em;
     }
     /* 黑板手写主题 (chalkboard)：板绿底 + 粉笔白 + 粉黄（P1-3） */
-    .pdf-slide-page.slides-theme-chalkboard {
-      font-family: "Segoe UI", "Trebuchet MS", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      --slide-bg: #f2f1e7;
-      --slide-text: #2c332e;
-      --slide-accent: #a67f1a;
-    }
-    .pdf-slide-page.slides-theme-chalkboard.theme-light {
-      background: #f2f1e7;
-      color: #2c332e;
-    }
-    .pdf-slide-page.slides-theme-chalkboard.theme-dark {
-      background: #2a3b33;
-      color: #f4f1e8;
-      --slide-bg: #2a3b33;
-      --slide-text: #f4f1e8;
-      --slide-accent: #ffd866;
-    }
+    ${buildPdfThemeVariablesCss("chalkboard")}
     .slides-theme-chalkboard .pdf-block :is(h1, h2, h3, h4, h5, h6) {
       font-weight: 700;
     }
     /* 蓝图工程主题 (blueprint)：蓝图深蓝 + 描线白 + 标注黄（P1-3） */
-    .pdf-slide-page.slides-theme-blueprint {
-      font-family: "Consolas", "JetBrains Mono", "Cascadia Code", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-      letter-spacing: 0.01em;
-      --slide-bg: #f0f4f8;
-      --slide-text: #0f2a43;
-      --slide-accent: #a87f14;
-    }
-    .pdf-slide-page.slides-theme-blueprint.theme-light {
-      background: #f0f4f8;
-      color: #0f2a43;
-    }
-    .pdf-slide-page.slides-theme-blueprint.theme-dark {
-      background: #0f2a43;
-      color: #e6eef7;
-      --slide-bg: #0f2a43;
-      --slide-text: #e6eef7;
-      --slide-accent: #f7c948;
-    }
+    ${buildPdfThemeVariablesCss("blueprint")}
     .slides-theme-blueprint .pdf-block :is(h1, h2, h3, h4, h5, h6) {
       font-weight: 700;
       letter-spacing: 0.02em;
     }
     .slides-theme-apple-basic .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      color: #000000;
+      color: ${THEME_TOKENS["apple-basic"].light.text};
       font-weight: 800;
       letter-spacing: -0.035em;
     }
     .theme-dark.slides-theme-apple-basic .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      color: #ffffff;
+      color: ${THEME_TOKENS["apple-basic"].dark.text};
       font-weight: 800;
       letter-spacing: -0.035em;
     }

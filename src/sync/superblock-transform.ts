@@ -1,4 +1,5 @@
 import { performTransactions, type IOperation } from "@/api"
+import { isListContainerType } from "@/compiler/block-type-predicates"
 
 /**
  * 生成符合思源笔记规格的块 ID (14位时间戳-7位随机字符)
@@ -53,7 +54,7 @@ export function checkCanConvertToSuperBlock(activeBlockId?: string, activeBlockT
 
   // 2. 检查单选或光标聚焦于列表块 (NodeList)，且包含 >= 2 个列表项
   const targetId = selectedEls[0]?.getAttribute("data-node-id") || activeBlockId
-  const isTargetListType = activeBlockType === "NodeList" || activeBlockType === "l" || activeBlockType === "list"
+  const isTargetListType = isListContainerType(activeBlockType)
   if (targetId) {
     const el = editor.querySelector(`[data-node-id="${targetId}"]`) as HTMLElement | null
     if (el) {

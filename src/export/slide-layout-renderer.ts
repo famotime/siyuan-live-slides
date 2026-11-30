@@ -2,6 +2,7 @@ import type { ISlidesBlockItem, ISlidesVirtualPage } from "../types/slides-proto
 import { isColsHeaderLayout, isHeadingBlock, resolveFactBarPercent, splitVersusBlocks } from "../types/slides-protocol"
 import { distributeNColumns, chunkSequentialFlowRows } from "../compiler/slides-ast-builder"
 import { cleanCardListItemMarkdown, isListItemNode, parseRatioToGridCols } from "../utils"
+import { isListContainerType } from "../compiler/block-type-predicates"
 import { convertBlockToHtml, escapeHtml } from "./markdown-renderer"
 import type { IBlockRenderOptions } from "./markdown-renderer"
 
@@ -331,7 +332,7 @@ export function renderSlideBlocksToHtml(
     let headerBlocks: ISlidesBlockItem[] = []
     const explicitHeader = validBlocks.filter(b => b.slot === "header")
     const isFirstHeading = validBlocks.length >= 2 && isHeadingBlock(validBlocks[0])
-    const hasSubsequentList = validBlocks.length >= 2 && (validBlocks[1].type === "l" || validBlocks[1].children?.length || /^(\s*)(?:[-*+]|\d+\.)\s+/m.test(validBlocks[1].rawMarkdown || ""))
+    const hasSubsequentList = validBlocks.length >= 2 && (isListContainerType(validBlocks[1].type) || validBlocks[1].children?.length || /^(\s*)(?:[-*+]|\d+\.)\s+/m.test(validBlocks[1].rawMarkdown || ""))
     if (explicitHeader.length > 0) {
       headerBlocks = explicitHeader
     } else if (isFirstHeading && (hasSubsequentList || validBlocks.length >= 3)) {

@@ -1,4 +1,5 @@
 import type { ISiYuanBlockNode } from "../types/slides-protocol"
+import { isListItemType, normalizeBlockType } from "../compiler/block-type-predicates"
 
 /**
  * 匹配行内 Markdown 图片语法（支持 URL 中包含成对括号与尾部 Kramdown Span IAL）
@@ -106,8 +107,8 @@ export function cleanCardListItemMarkdown(markdown: string): string {
  */
 export function isListItemNode(node?: ISiYuanBlockNode | { type?: string; markdown?: string; rawMarkdown?: string; content?: string } | null): boolean {
   if (!node) return false
-  const t = (node.type || "").toLowerCase()
-  if (t === "i" || t === "nodelistitem") return true
+  if (isListItemType(node.type)) return true
+  const t = normalizeBlockType(node.type)
   if (t === "l" || t === "nodelist") return true
   const md = (node.markdown || (node as any).rawMarkdown || node.content || "").trim()
   if (/^(?:[-*+]|\d+\.)\s+/.test(md)) return true
