@@ -537,245 +537,10 @@ import TransitionSelector from '@/ui/components/TransitionSelector.vue'
 import {
   globalSettingsState,
   managedAiConfigState,
-  normalizeAiConfig,
-  setRuntimeSettings,
 } from '@/settings'
 import { isFeatureEnabled } from '@/feature-flags/feature-flags'
-import { applyGlobalDisplaySettingImmediate } from '@/main'
-
-const plugin = inject<any>('plugin')
-const globalSettings = globalSettingsState
-const managedAiConfig = managedAiConfigState
-const isAdvancedExpanded = ref(false)
-
-function openSettingsDialog() {
-  emit('openSetting')
-}
-
-async function onAiModelChange(val: string) {
-  const current = globalSettings.aiConfig
-  const updated = normalizeAiConfig({ ...current, model: val })
-  setRuntimeSettings({ aiConfig: updated })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ aiConfig: updated })
-  }
-  reportLocalAiConfig(updated)
-}
-
-async function onAiBaseUrlChange(val: string) {
-  const current = globalSettings.aiConfig
-  const updated = normalizeAiConfig({ ...current, baseUrl: val })
-  setRuntimeSettings({ aiConfig: updated })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ aiConfig: updated })
-  }
-  reportLocalAiConfig(updated)
-}
-
-async function onAiApiKeyChange(val: string) {
-  const current = globalSettings.aiConfig
-  const updated = normalizeAiConfig({ ...current, apiKey: val })
-  setRuntimeSettings({ aiConfig: updated })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ aiConfig: updated })
-  }
-  reportLocalAiConfig(updated)
-}
-
-function reportLocalAiConfig(cfg: any) {
-  if (typeof window !== 'undefined' && window.siyuanApiSwitch && plugin?.name) {
-    window.siyuanApiSwitch.updateLocalConfig(plugin.name, {
-      provider: 'custom',
-      baseUrl: cfg.baseUrl,
-      apiKey: cfg.apiKey,
-      model: cfg.model,
-      requestTimeoutSeconds: cfg.requestTimeoutSeconds,
-      temperature: cfg.temperature,
-      maxTokens: cfg.maxTokens,
-    })
-  }
-}
-
-const themeOptions = [
-  {
-    value: 'apple-basic',
-    label: '极简 apple',
-    desc: '苹果发布会极简风：大字号、高对比度与极致留白，适合产品发布、方案演讲与纯粹视觉呈现',
-  },
-  {
-    value: 'tech',
-    label: '科技 tech',
-    desc: '科技风：现代无衬线排版、Emerald 绿青双色指示与清新代码语法高亮，通用汇报与技术分享首选',
-  },
-  {
-    value: 'seriph',
-    label: '优雅 seriph',
-    desc: '典雅学术衬线风：书卷学术质感、衬线字体典雅庄重，适合学术论文、人文讲座与深度阅读',
-  },
-  {
-    value: 'swiss',
-    label: '瑞士 swiss',
-    desc: '瑞士国际主义风：纸白底色、墨黑巨字与瑞士红点缀，平面化网格排版，适合观点宣言与设计感演示',
-  },
-  {
-    value: 'aurora',
-    label: '极光 aurora',
-    desc: '极光暗色玻璃风：深蓝紫底、青色高光与玻璃质感卡片，适合科技产品与数据可视化',
-  },
-  {
-    value: 'luxury',
-    label: '黑金 luxury',
-    desc: '黑金奢华风：近黑底色、金色衬线与典雅饰线，适合品牌发布、年度盛典与高端汇报',
-  },
-  {
-    value: 'oriental',
-    label: '水墨 oriental',
-    desc: '水墨宣纸风：宣纸米色底、墨色衬线与朱砂印章点缀，适合人文讲座、文化活动与传统主题',
-  },
-  {
-    value: 'chalkboard',
-    label: '黑板 chalkboard',
-    desc: '黑板手写风：板绿底色、粉笔白文字与粉黄粉笔点缀，适合课堂教学、工作坊与轻松分享',
-  },
-  {
-    value: 'blueprint',
-    label: '蓝图 blueprint',
-    desc: '蓝图工程风：蓝图深蓝底、描线白文字与标注黄点缀，适合架构设计、技术方案与工程规划',
-  },
-]
-
-function onToggleWebServe(enabled: boolean) {
-  setRuntimeSettings({ enableWebServeJump: enabled })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    plugin.saveGlobalSettings({ enableWebServeJump: enabled })
-  }
-}
-
-async function onToggleNormalizeHeadings(enabled: boolean) {
-  setRuntimeSettings({ normalizeHeadingSizes: enabled })
-  applyGlobalDisplaySettingImmediate({ normalizeHeadingSizes: enabled })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ normalizeHeadingSizes: enabled })
-  }
-  const targetDocId = props.currentDocId || plugin?.currentDocId || plugin?.getActiveDocumentId?.()
-  if (plugin && typeof plugin.compileCurrentDocument === 'function' && targetDocId) {
-    plugin.compileCurrentDocument(targetDocId, { reason: 'explicit' })
-  }
-}
-
-async function onToggleUnorderedMarkers(enabled: boolean) {
-  setRuntimeSettings({ showUnorderedListMarkers: enabled })
-  applyGlobalDisplaySettingImmediate({ showUnorderedListMarkers: enabled })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ showUnorderedListMarkers: enabled })
-  }
-  const targetDocId = props.currentDocId || plugin?.currentDocId || plugin?.getActiveDocumentId?.()
-  if (plugin && typeof plugin.compileCurrentDocument === 'function' && targetDocId) {
-    plugin.compileCurrentDocument(targetDocId, { reason: 'explicit' })
-  }
-}
-
-async function onToggleOrderedMarkers(enabled: boolean) {
-  setRuntimeSettings({ showOrderedListMarkers: enabled })
-  applyGlobalDisplaySettingImmediate({ showOrderedListMarkers: enabled })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    await plugin.saveGlobalSettings({ showOrderedListMarkers: enabled })
-  }
-  const targetDocId = props.currentDocId || plugin?.currentDocId || plugin?.getActiveDocumentId?.()
-  if (plugin && typeof plugin.compileCurrentDocument === 'function' && targetDocId) {
-    plugin.compileCurrentDocument(targetDocId, { reason: 'explicit' })
-  }
-}
-
-function onWebServeUrlInput(val: string) {
-  setRuntimeSettings({ webServeUrl: val })
-}
-
-function onWebServeUrlChange(val: string) {
-  setRuntimeSettings({ webServeUrl: val })
-  if (plugin && typeof plugin.saveGlobalSettings === 'function') {
-    plugin.saveGlobalSettings({ webServeUrl: val })
-  }
-}
-
-const presetBackgrounds = [
-  {
-    label: '默认',
-    value: '',
-    mode: 'auto',
-    desc: '跟随当前幻灯片主题与明暗模式自适应底色',
-  },
-  {
-    label: '极简白',
-    value: '#ffffff',
-    mode: 'light',
-    desc: '纯净高对比白底 (#ffffff)，自动切换深色文字',
-  },
-  {
-    label: '暖羊皮',
-    value: '#f5efe6',
-    mode: 'light',
-    desc: '温润护眼米棕纸张底 (#f5efe6)，自动切换深色文字',
-  },
-  {
-    label: '晴空薄荷',
-    value: 'linear-gradient(135deg, #e0f2fe 0%, #dcfce7 100%)',
-    mode: 'light',
-    desc: '清透天蓝至薄荷微渐变，自动切换深色文字',
-  },
-  {
-    label: '晨曦微光',
-    value: 'linear-gradient(135deg, #fef3c7 0%, #fce7f3 100%)',
-    mode: 'light',
-    desc: '柔和暖金至淡樱微渐变，自动切换深色文字',
-  },
-  {
-    label: '曜石炭黑',
-    value: '#18181b',
-    mode: 'dark',
-    desc: '中性深炭黑 (#18181b)，区别于默认深海蓝底',
-  },
-  {
-    label: '松墨深绿',
-    value: '#0d2621',
-    mode: 'dark',
-    desc: '沉稳森林墨绿 (#0d2621)，自动切换浅色文字',
-  },
-  {
-    label: '极光紫青',
-    value: 'linear-gradient(135deg, #1e1b4b 0%, #0f3d4c 100%)',
-    mode: 'dark',
-    desc: '深邃靛紫至极光青渐变，自动切换浅色文字',
-  },
-  {
-    label: '深空靛蓝',
-    value: 'linear-gradient(135deg, #172554 0%, #312e81 100%)',
-    mode: 'dark',
-    desc: '科技深空蓝至暮色紫渐变，自动切换浅色文字',
-  },
-] as const
-
-function getBgPreviewStyle(bgValue: string): Record<string, string> {
-  const bg = (bgValue || '').trim()
-  if (!bg) {
-    return {
-      background: 'linear-gradient(135deg, #f8fafc 50%, #090d16 50%)',
-    }
-  }
-  if (/^(?:https?:\/\/|\/|data:|assets\/|\.\/assets\/)/i.test(bg)) {
-    const normalized = bg.startsWith('assets/')
-      ? `/${bg}`
-      : bg.startsWith('./assets/')
-        ? bg.slice(1)
-        : bg
-    return {
-      backgroundImage: `url("${normalized}")`,
-      backgroundSize: 'cover',
-      backgroundPosition: 'center',
-    }
-  }
-  return { background: bg }
-}
+import { themeOptions, presetBackgrounds } from '@/ui/components/doc-inspector-options'
+import { useDocSettings } from '@/ui/components/useDocSettings'
 
 const props = defineProps<{
   docTheme: string
@@ -805,4 +570,74 @@ const emit = defineEmits<{
   (e: 'exportPdf'): void
   (e: 'openSetting'): void
 }>()
+
+const plugin = inject<any>('plugin')
+const globalSettings = globalSettingsState
+const managedAiConfig = managedAiConfigState
+const isAdvancedExpanded = ref(false)
+
+// 全局配置领域逻辑收口（RF-038）：AI 字段写入、显示开关与 web serve 开关委托 useDocSettings
+const { updateAiField, toggleDisplaySetting, toggleWebServe, updateWebServeUrl } = useDocSettings(plugin, () => props?.currentDocId)
+
+function openSettingsDialog() {
+  emit('openSetting')
+}
+
+function onAiModelChange(val: string) {
+  return updateAiField('model', val)
+}
+
+function onAiBaseUrlChange(val: string) {
+  return updateAiField('baseUrl', val)
+}
+
+function onAiApiKeyChange(val: string) {
+  return updateAiField('apiKey', val)
+}
+
+function onToggleWebServe(enabled: boolean) {
+  return toggleWebServe(enabled)
+}
+
+function onToggleNormalizeHeadings(enabled: boolean) {
+  return toggleDisplaySetting('normalizeHeadingSizes', enabled)
+}
+
+function onToggleUnorderedMarkers(enabled: boolean) {
+  return toggleDisplaySetting('showUnorderedListMarkers', enabled)
+}
+
+function onToggleOrderedMarkers(enabled: boolean) {
+  return toggleDisplaySetting('showOrderedListMarkers', enabled)
+}
+
+function onWebServeUrlInput(val: string) {
+  return updateWebServeUrl(val, false)
+}
+
+function onWebServeUrlChange(val: string) {
+  return updateWebServeUrl(val, true)
+}
+
+function getBgPreviewStyle(bgValue: string): Record<string, string> {
+  const bg = (bgValue || '').trim()
+  if (!bg) {
+    return {
+      background: 'linear-gradient(135deg, #f8fafc 50%, #090d16 50%)',
+    }
+  }
+  if (/^(?:https?:\/\/|\/|data:|assets\/|\.\/assets\/)/i.test(bg)) {
+    const normalized = bg.startsWith('assets/')
+      ? `/${bg}`
+      : bg.startsWith('./assets/')
+        ? bg.slice(1)
+        : bg
+    return {
+      backgroundImage: `url("${normalized}")`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    }
+  }
+  return { background: bg }
+}
 </script>

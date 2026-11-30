@@ -9,9 +9,10 @@
  * 预设清单统一派生自 motion-presets.ts 单一来源，不再本地重复维护。
  */
 
-import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue'
-import { isAnimationEnabled, isElementAnimationEnabled, isAnyElementAnimationEnabled, isFeatureEnabled } from '@/feature-flags/feature-flags'
-import { MOTION_PRESETS, EMPHASIS_PRESETS } from '@/ui/components/motion-presets'
+import { computed, ref, watch } from 'vue'
+import { isAnimationEnabled, isElementAnimationEnabled, isAnyElementAnimationEnabled, isFeatureEnabled, EMPHASIS_EFFECT_KEYS, TEXT_EFFECT_KEYS } from '@/feature-flags/feature-flags'
+import { MOTION_PRESETS } from '@/ui/components/motion-presets'
+import { useMotionStage } from '@/ui/components/useMotionStage'
 import { MOTION_PATH_PRESETS } from '@/types/slides-protocol'
 
 export type TAnimTab = 'entrance' | 'emphasis' | 'text'
@@ -112,6 +113,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     return isAnimationEnabled(effect)
   }
 
+  // ── 动效 key 词表：派生自 feature-flags 单一来源（RF-031 收口，勿再内联字面量数组） ──
+  const EMPHASIS_ANIMS: string[] = [...EMPHASIS_EFFECT_KEYS]
+  const TEXT_ANIMS: string[] = [...TEXT_EFFECT_KEYS]
+
   // ── 强调与文本高级动效解析 ──
   const currentAnimType = computed(() => (source.elemAnim() || '').trim().toLowerCase())
   const parsedAnimProps = computed<Record<string, any>>(() => {
@@ -129,7 +134,7 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     if (typeof parsedAnimProps.value.duration === 'number' && parsedAnimProps.value.duration > 0) {
       return parsedAnimProps.value.duration
     }
-    return ['countup', 'typewriter', 'odo'].includes(currentAnimType.value) ? 1500 : 2400
+    return TEXT_ANIMS.includes(currentAnimType.value) ? 1500 : 2400
   })
 
   // ── Tab 状态：根据当前生效的属性初始化/自适应 Tab ──
@@ -140,9 +145,9 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     ([motion, anim, tabs]) => {
       let targetTab: TAnimTab | null = null
       if (anim) {
-        if (['pulse', 'float', 'shimmer', 'marquee'].includes(anim) && hasEmphasisEffects.value) {
+        if (EMPHASIS_ANIMS.includes(anim) && hasEmphasisEffects.value) {
           targetTab = 'emphasis'
-        } else if (['countup', 'typewriter', 'odo'].includes(anim) && hasTextEffects.value) {
+        } else if (TEXT_ANIMS.includes(anim) && hasTextEffects.value) {
           targetTab = 'text'
         }
       } else if (motion && isEntranceEnabled.value) {
@@ -171,10 +176,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
         : (availableAnimTabs.value[0] || 'entrance')
 
       if (tabToActivate === 'emphasis' && hasEmphasisEffects.value) {
-        const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : isEffectEnabled('shimmer') ? 'shimmer' : 'marquee'
+        const effect = EMPHASIS_EFFECT_KEYS.find(isEffectEnabled) || 'marquee'
         setEmphasisType(effect)
       } else if (tabToActivate === 'text' && hasTextEffects.value) {
-        const effect = isEffectEnabled('countup') ? 'countup' : isEffectEnabled('typewriter') ? 'typewriter' : 'odo'
+        const effect = TEXT_EFFECT_KEYS.find(isEffectEnabled) || 'odo'
         setTextAnimType(effect)
       } else if (tabToActivate === 'entrance' && isEntranceEnabled.value) {
         emit('update:elemMotion', 'slide-up')
@@ -190,10 +195,10 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
       emit('update:elemAnim', '')
       emit('update:elemMotion', currentPreset.value || 'slide-up')
     } else if (tab === 'emphasis') {
-      const effect = isEffectEnabled('pulse') ? 'pulse' : isEffectEnabled('float') ? 'float' : isEffectEnabled('shimmer') ? 'shimmer' : 'marquee'
+      const effect = EMPHASIS_EFFECT_KEYS.find(isEffectEnabled) || 'marquee'
       setEmphasisType(effect)
     } else if (tab === 'text') {
-      const effect = isEffectEnabled('countup') ? 'countup' : isEffectEnabled('typewriter') ? 'typewriter' : 'odo'
+      const effect = TEXT_EFFECT_KEYS.find(isEffectEnabled) || 'odo'
       setTextAnimType(effect)
     }
   }
@@ -279,187 +284,38 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     }
   }
 
-  // ── 动效即时试播舞台 (Live Preview Stage) 与 WYSIWYG 联动 ──
-  const stagePlayKey = ref(0)
-  const currentStageCountUpValue = ref('0')
-  const currentStageTypewriterText = ref('')
-  let countUpRafId: number | null = null
-  let typewriterTimerId: any = null
-
-  const activeTabTitle = computed(() => {
-    if (activeAnimTab.value === 'emphasis') return '持续强调动效'
-    if (activeAnimTab.value === 'text') return '文本微动效'
-    return '入场微动效'
-  })
-
-  const activeMotionSummaryBadge = computed(() => {
-    if (activeAnimTab.value === 'entrance') {
-      const p = MOTION_PRESETS.find(m => m.name === currentPreset.value)
-      const label = p ? p.label : currentPreset.value
-      const dur = currentDuration.value > 0 ? `${currentDuration.value}ms` : '450ms'
-      const del = currentDelay.value > 0 ? ` · 延时${currentDelay.value}ms` : ''
-      return `${label} · ${dur}${del}`
-    }
-    if (activeAnimTab.value === 'emphasis') {
-      const p = EMPHASIS_PRESETS.find(m => m.name === currentAnimType.value)
-      const label = p ? p.label : '呼吸微光'
-      const dur = (currentAnimDuration.value / 1000).toFixed(1) + 's'
-      return `${label} · 周期${dur}`
-    }
-    if (activeAnimTab.value === 'text') {
-      if (currentAnimType.value === 'countup') {
-        const p = countUpProps.value
-        const targetStr = `${p.prefix}${p.to}${p.suffix}`
-        return `数字滚动 · 目标 ${targetStr}`
-      }
-      if (currentAnimType.value === 'typewriter') {
-        const dur = (currentAnimDuration.value / 1000).toFixed(1) + 's'
-        return `打字机 · 耗时${dur}`
-      }
-      if (currentAnimType.value === 'odo') {
-        const dur = (currentAnimDuration.value / 1000).toFixed(1) + 's'
-        return `翻牌滚轮 · 耗时${dur}`
-      }
-      return '文本动效'
-    }
-    return '未激活'
-  })
-
-  const entranceStageStyle = computed(() => {
-    const dur = currentDuration.value > 0 ? currentDuration.value : 450
-    const del = currentDelay.value > 0 ? currentDelay.value : 0
-    return {
-      '--motion-duration': `${dur}ms`,
-      '--motion-delay': `${del}ms`,
-    }
-  })
-
-  const emphasisStageStyle = computed(() => {
-    const dur = currentAnimDuration.value > 0 ? currentAnimDuration.value : 2400
-    return {
-      '--emphasis-duration': `${dur}ms`,
-    }
-  })
-
-  function cancelTextStageTimers() {
-    if (countUpRafId !== null) {
-      cancelAnimationFrame(countUpRafId)
-      countUpRafId = null
-    }
-    if (typewriterTimerId !== null) {
-      clearTimeout(typewriterTimerId)
-      typewriterTimerId = null
-    }
-  }
-
-  function triggerTextWYSIWYG() {
-    cancelTextStageTimers()
-
-    if (activeAnimTab.value === 'text') {
-      if (currentAnimType.value === 'countup') {
-        const from = typeof countUpProps.value.from === 'number' ? countUpProps.value.from : 0
-        const to = typeof countUpProps.value.to === 'number' ? countUpProps.value.to : 0
-        const duration = countUpProps.value.duration || 1500
-        const decimals = countUpProps.value.decimals || 0
-        const startTime = performance.now()
-        currentStageCountUpValue.value = from.toFixed(decimals)
-
-        const easeOutExpo = (t: number) => (t === 1 ? 1 : 1 - 2 ** (-10 * t))
-        function update(now: number) {
-          const elapsed = now - startTime
-          const progress = Math.min(1, Math.max(0, elapsed / duration))
-          const val = from + (to - from) * easeOutExpo(progress)
-          currentStageCountUpValue.value = val.toFixed(decimals)
-          if (progress < 1) {
-            countUpRafId = requestAnimationFrame(update)
-          } else {
-            countUpRafId = null
-          }
-        }
-        countUpRafId = requestAnimationFrame(update)
-      } else if (currentAnimType.value === 'typewriter') {
-        let rawText = (source.activeBlockContent() || '').trim()
-        if (rawText) {
-          rawText = rawText.replace(/^[#*`>-\s]+/, '').split('\n')[0].trim()
-        }
-        if (!rawText) {
-          rawText = 'Slidev 演示微动效系统'
-        }
-        const fullText = rawText.length > 24 ? rawText.slice(0, 24) + '...' : rawText
-        const len = fullText.length
-        const duration = currentAnimDuration.value || 1500
-        const stepMs = Math.max(25, duration / len)
-        let idx = 0
-        currentStageTypewriterText.value = ''
-
-        function step() {
-          idx++
-          currentStageTypewriterText.value = fullText.slice(0, idx)
-          if (idx < len) {
-            typewriterTimerId = setTimeout(step, stepMs)
-          } else {
-            typewriterTimerId = null
-          }
-        }
-        typewriterTimerId = setTimeout(step, stepMs)
-      }
-    }
-  }
-
-  function replayLiveStage() {
-    stagePlayKey.value++
-    triggerTextWYSIWYG()
-  }
-
-  watch(
-    [
-      () => activeAnimTab.value,
-      () => currentPreset.value,
-      () => currentDuration.value,
-      () => currentDelay.value,
-      () => currentAnimType.value,
-      () => currentAnimDuration.value,
-      () => countUpProps.value.to,
-      () => countUpProps.value.from,
-      () => countUpProps.value.prefix,
-      () => countUpProps.value.suffix,
-      () => countUpProps.value.decimals,
-      () => countUpProps.value.duration,
-    ],
-    () => {
-      replayLiveStage()
-    },
-  )
-
-  onMounted(() => {
-    if (hasAnyMotion.value) {
-      replayLiveStage()
-    }
-  })
-
-  onBeforeUnmount(() => {
-    cancelTextStageTimers()
+  // ── 动效即时试播舞台：状态与驱动委托 useMotionStage（RF-040 拆分，定时器随组件卸载回收） ──
+  const stage = useMotionStage({
+    activeAnimTab: () => activeAnimTab.value,
+    currentPreset: () => currentPreset.value,
+    currentDuration: () => currentDuration.value,
+    currentDelay: () => currentDelay.value,
+    currentAnimType: () => currentAnimType.value,
+    currentAnimDuration: () => currentAnimDuration.value,
+    countUpProps: () => countUpProps.value,
+    hasAnyMotion: () => hasAnyMotion.value,
+    activeBlockContent: () => source.activeBlockContent(),
   })
 
   function handleMotionChange(payload: { preset: string; duration: number; delay: number }) {
     localPreset.value = payload.preset
-    replayLiveStage()
+    stage.replayLiveStage()
     emitMotionChange(payload.preset, payload.duration, payload.delay)
   }
 
   function selectPreset(preset: string) {
     localPreset.value = preset
-    replayLiveStage()
+    stage.replayLiveStage()
     emitMotionChange(preset, currentDuration.value, currentDelay.value)
   }
 
   function updateDuration(duration: number) {
-    replayLiveStage()
+    stage.replayLiveStage()
     emitMotionChange(currentPreset.value, duration, currentDelay.value)
   }
 
   function updateDelay(delay: number) {
-    replayLiveStage()
+    stage.replayLiveStage()
     emitMotionChange(currentPreset.value, currentDuration.value, delay)
   }
 
@@ -488,7 +344,7 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
 
   function updateMotionPath(path: string) {
     const trimmed = path.trim()
-    replayLiveStage()
+    stage.replayLiveStage()
     emitMotionChange(currentPreset.value, currentDuration.value, currentDelay.value, trimmed)
   }
 
@@ -526,15 +382,8 @@ export function useBlockMotionSection(source: IBlockMotionSource, emit: IBlockMo
     countUpProps,
     updateCountUpField,
     autoExtractFromContent,
-    // 试播舞台
-    stagePlayKey,
-    currentStageCountUpValue,
-    currentStageTypewriterText,
-    activeTabTitle,
-    activeMotionSummaryBadge,
-    entranceStageStyle,
-    emphasisStageStyle,
-    replayLiveStage,
+    // 试播舞台（useMotionStage 返回：stagePlayKey/currentStage*/activeTab*/stageStyle/replayLiveStage）
+    ...stage,
     // 变更入口
     handleMotionChange,
     selectPreset,

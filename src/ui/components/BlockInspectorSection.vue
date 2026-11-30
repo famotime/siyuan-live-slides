@@ -359,7 +359,6 @@
             :duration="currentDuration"
             :delay="currentDelay"
             :hide-header="true"
-            :hide-stage="true"
             @change="handleMotionChange"
           />
 
@@ -431,7 +430,7 @@
             <div class="spm-quick-chips" style="margin: 0;">
               <template v-if="currentAnimType === 'marquee'">
                 <button
-                  v-for="d in [8000, 12000, 16000]"
+                  v-for="d in MARQUEE_DURATION_OPTIONS"
                   :key="d"
                   class="spm-chip"
                   :class="{ active: currentAnimDuration === d }"
@@ -554,7 +553,7 @@
                 <span style="opacity: 0.7;">持续耗时</span>
                 <div class="spm-quick-chips" style="margin-top: 2px;">
                   <button
-                    v-for="d in [1000, 1500, 2000]"
+                    v-for="d in COUNTUP_DURATION_OPTIONS"
                     :key="d"
                     class="spm-chip"
                     :class="{ active: countUpProps.duration === d }"
@@ -573,7 +572,7 @@
               <span style="font-size: 11px; opacity: 0.8;">打字总耗时</span>
               <div class="spm-quick-chips" style="margin: 0;">
                 <button
-                  v-for="d in [1000, 1500, 2500]"
+                  v-for="d in TYPEWRITER_DURATION_OPTIONS"
                   :key="d"
                   class="spm-chip"
                   :class="{ active: currentAnimDuration === d }"
@@ -591,7 +590,7 @@
               <span style="font-size: 11px; opacity: 0.8;">滚动总耗时</span>
               <div class="spm-quick-chips" style="margin: 0;">
                 <button
-                  v-for="d in [1000, 1500, 2000, 3000]"
+                  v-for="d in ODO_DURATION_OPTIONS"
                   :key="d"
                   class="spm-chip"
                   :class="{ active: currentAnimDuration === d }"
@@ -810,6 +809,10 @@ import {
   EMPHASIS_PRESETS,
   TEXT_PRESETS,
   EMPHASIS_DURATION_OPTIONS,
+  MARQUEE_DURATION_OPTIONS,
+  COUNTUP_DURATION_OPTIONS,
+  TYPEWRITER_DURATION_OPTIONS,
+  ODO_DURATION_OPTIONS,
 } from '@/ui/components/motion-presets'
 import { useBlockMotionSection } from '@/ui/components/useBlockMotionSection'
 import { useBlockSlotSection } from '@/ui/components/useBlockSlotSection'

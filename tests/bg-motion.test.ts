@@ -158,17 +158,18 @@ describe("双端运行时挂类与样式", () => {
 })
 
 describe("UI 入口接线", () => {
-  const pageInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageInspectorSection.vue"), "utf-8")
+  // RF-039：四张页面动效卡拆分至 PageMotionCards.vue，断言目标随实现迁移
+  const motionCardsSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageMotionCards.vue"), "utf-8")
   const dockViewSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/dock/SlidesInspectorDockView.vue"), "utf-8")
 
   it("页面检查器提供动态背景 4 预设 + 关闭与推拉开关，受 bgMotion flag 控制", () => {
-    expect(pageInspectorSrc).toContain("v-if=\"isBgMotionEnabled\"")
-    expect(pageInspectorSrc).toContain("const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))")
+    expect(motionCardsSrc).toContain("v-if=\"isBgMotionEnabled\"")
+    expect(motionCardsSrc).toContain("const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))")
     for (const preset of ["aurora", "grain", "snow", "grid-flow"]) {
-      expect(pageInspectorSrc).toContain(`'${preset}'`)
+      expect(motionCardsSrc).toContain(`'${preset}'`)
     }
-    expect(pageInspectorSrc).toContain("@click=\"$emit('update:pageBgKenburns', 'in')\"")
-    expect(pageInspectorSrc).toContain("@click=\"$emit('update:pageBgKenburns', 'out')\"")
+    expect(motionCardsSrc).toContain("@click=\"$emit('update:pageBgKenburns', 'in')\"")
+    expect(motionCardsSrc).toContain("@click=\"$emit('update:pageBgKenburns', 'out')\"")
   })
 
   it("Dock 视图接线页面属性读写与事件回传", () => {

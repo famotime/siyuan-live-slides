@@ -69,7 +69,8 @@ describe("PDF 端变量继承", () => {
 })
 
 describe("UI 主题选择卡", () => {
-  const docInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/DocInspectorSection.vue"), "utf-8")
+  // RF-038：主题清单出仓至 doc-inspector-options.ts，断言目标随实现迁移
+  const docInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/doc-inspector-options.ts"), "utf-8")
   const scssSrc = fs.readFileSync(path.resolve(__dirname, "../src/index.scss"), "utf-8")
 
   it("themeOptions 追加三套主题条目（中文 label/desc）", () => {

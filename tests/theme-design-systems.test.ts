@@ -222,20 +222,22 @@ describe("Theme Design Systems & Contrast Guard (三大主题鲜明特色与亮�
   describe("5. 全局演示背景色卡预设与可视化样式 (DocInspectorSection.vue)", () => {
     const docInspectorPath = path.resolve(__dirname, "../src/ui/components/DocInspectorSection.vue")
     const docInspectorSource = fs.readFileSync(docInspectorPath, "utf-8")
+    // RF-038：预设数据出仓至 doc-inspector-options.ts，断言目标随实现迁移
+    const docOptionsSource = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/doc-inspector-options.ts"), "utf-8")
 
     it("应包含 9 个高区分度预设与可视化色卡网格及实时预览输入框", () => {
       expect(docInspectorSource).toContain("spm-bg-swatch-grid")
       expect(docInspectorSource).toContain("spm-bg-swatch-aa")
       expect(docInspectorSource).toContain("spm-bg-input-row")
       expect(docInspectorSource).toContain("spm-bg-input-clear")
-      expect(docInspectorSource).toContain("极简白")
-      expect(docInspectorSource).toContain("暖羊皮")
-      expect(docInspectorSource).toContain("晴空薄荷")
-      expect(docInspectorSource).toContain("晨曦微光")
-      expect(docInspectorSource).toContain("曜石炭黑")
-      expect(docInspectorSource).toContain("松墨深绿")
-      expect(docInspectorSource).toContain("极光紫青")
-      expect(docInspectorSource).toContain("深空靛蓝")
+      expect(docOptionsSource).toContain("极简白")
+      expect(docOptionsSource).toContain("暖羊皮")
+      expect(docOptionsSource).toContain("晴空薄荷")
+      expect(docOptionsSource).toContain("晨曦微光")
+      expect(docOptionsSource).toContain("曜石炭黑")
+      expect(docOptionsSource).toContain("松墨深绿")
+      expect(docOptionsSource).toContain("极光紫青")
+      expect(docOptionsSource).toContain("深空靛蓝")
     })
 
     it("新预设的 4 个浅色背景与 4 个深色背景均应被 isLightColor 正确识别", () => {
@@ -423,19 +425,21 @@ describe("Theme Design Systems & Contrast Guard (三大主题鲜明特色与亮�
   describe("8. 幻灯片主题可视化预览小卡片 (DocInspectorSection.vue & index.scss)", () => {
     it("DocInspectorSection 与全局样式应为三大主题提供 3 列可视化预览小卡片与激活角标", () => {
       const docInspectorSource = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/DocInspectorSection.vue"), "utf-8")
+      const docOptionsSource = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/doc-inspector-options.ts"), "utf-8")
       const scssSource = fs.readFileSync(path.resolve(__dirname, "../src/index.scss"), "utf-8")
 
       expect(docInspectorSource).toContain("spm-theme-card-grid")
       expect(docInspectorSource).toContain("spm-theme-card-preview")
       expect(docInspectorSource).toContain("theme-preview--")
       expect(docInspectorSource).toContain("spm-theme-card-label")
-      expect(docInspectorSource).toContain("极简 apple")
-      expect(docInspectorSource).toContain("科技 tech")
-      expect(docInspectorSource).toContain("优雅 seriph")
+      // RF-038：主题清单数据出仓，条目断言目标迁移至 doc-inspector-options.ts
+      expect(docOptionsSource).toContain("极简 apple")
+      expect(docOptionsSource).toContain("科技 tech")
+      expect(docOptionsSource).toContain("优雅 seriph")
 
-      const appleIdx = docInspectorSource.indexOf("value: 'apple-basic'")
-      const techIdx = docInspectorSource.indexOf("value: 'tech'")
-      const seriphIdx = docInspectorSource.indexOf("value: 'seriph'")
+      const appleIdx = docOptionsSource.indexOf("value: 'apple-basic'")
+      const techIdx = docOptionsSource.indexOf("value: 'tech'")
+      const seriphIdx = docOptionsSource.indexOf("value: 'seriph'")
       expect(appleIdx).toBeGreaterThan(-1)
       expect(techIdx).toBeGreaterThan(appleIdx)
       expect(seriphIdx).toBeGreaterThan(techIdx)

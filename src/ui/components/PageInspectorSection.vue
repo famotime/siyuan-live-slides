@@ -293,234 +293,19 @@
       />
     </div>
 
-    <!-- 页面级交错入场（Stagger）：页面内入场动效块按 DOM 顺序自动错峰依次呈现 -->
-    <div class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="页面内带入场动效的块按 DOM 顺序自动错峰依次入场，无需逐块手动设置延迟"
-          >
-            <SlidesIcon name="sparkles" />
-            <span>交错入场</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-segmented-group">
-        <button
-          class="spm-segmented-item"
-          :class="{ active: !pageStagger }"
-          @click="$emit('update:pageStagger', '')"
-        >
-          关闭
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageStagger === 'auto' || pageStagger === '100' }"
-          @click="$emit('update:pageStagger', 'auto')"
-        >
-          自动
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageStagger === '150' }"
-          @click="$emit('update:pageStagger', '150')"
-        >
-          150ms
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageStagger === '200' }"
-          @click="$emit('update:pageStagger', '200')"
-        >
-          200ms
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageStagger === '300' }"
-          @click="$emit('update:pageStagger', '300')"
-        >
-          300ms
-        </button>
-      </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        自动 = 每块错峰 100ms 依次入场；块上显式设置的「触发延迟」优先于自动交错
-      </div>
-    </div>
-
-    <!-- 动态背景（P1-2）：在静态背景之上叠加可选动态层（极光/颗粒/飘雪/地网），Ken Burns 仅对背景图生效 -->
-    <div v-if="isBgMotionEnabled" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="为静态背景叠加动态氛围层：极光光晕 / 胶片颗粒 / 飘雪粒子 / 透视地网；Ken Burns 慢推拉仅在页面背景为图片时生效"
-          >
-            <SlidesIcon name="sparkles" />
-            <span>动态背景</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-segmented-group">
-        <button
-          class="spm-segmented-item"
-          :class="{ active: !pageBgMotion }"
-          @click="$emit('update:pageBgMotion', '')"
-        >
-          关闭
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgMotion === 'aurora' }"
-          @click="$emit('update:pageBgMotion', 'aurora')"
-        >
-          极光
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgMotion === 'grain' }"
-          @click="$emit('update:pageBgMotion', 'grain')"
-        >
-          颗粒
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgMotion === 'snow' }"
-          @click="$emit('update:pageBgMotion', 'snow')"
-        >
-          飘雪
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgMotion === 'grid-flow' }"
-          @click="$emit('update:pageBgMotion', 'grid-flow')"
-        >
-          地网
-        </button>
-      </div>
-      <div class="spm-segmented-group" style="margin-top: 6px;">
-        <button
-          class="spm-segmented-item"
-          :class="{ active: !pageBgKenburns }"
-          @click="$emit('update:pageBgKenburns', '')"
-        >
-          推拉关
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgKenburns === 'in' }"
-          @click="$emit('update:pageBgKenburns', 'in')"
-        >
-          缓慢放大
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageBgKenburns === 'out' }"
-          @click="$emit('update:pageBgKenburns', 'out')"
-        >
-          缓慢缩小
-        </button>
-      </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        极光/颗粒/飘雪/地网为常驻循环动画；背景推拉仅对「页面背景为图片」的页面生效，24s 缓速往返
-      </div>
-    </div>
-
-    <!-- 3D 鼠标视差（P2-1）：指针位置驱动整页微旋转，触屏设备与 reduced-motion 自动禁用 -->
-    <div v-if="isParallaxEnabled" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="鼠标指针位置驱动当前页整体 3D 微旋转（rAF 节流 + lerp 平滑）；转场期间自动暂停，触屏设备与系统减弱动态效果时自动禁用"
-          >
-            <SlidesIcon name="motion" />
-            <span>3D 鼠标视差</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-segmented-group">
-        <button
-          class="spm-segmented-item"
-          :class="{ active: !pageParallax }"
-          @click="$emit('update:pageParallax', '')"
-        >
-          关闭
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageParallax === 'on' || pageParallax === '1' }"
-          @click="$emit('update:pageParallax', 'on')"
-        >
-          开启
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageParallax === '3' }"
-          @click="$emit('update:pageParallax', '3')"
-        >
-          中
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageParallax === '6' }"
-          @click="$emit('update:pageParallax', '6')"
-        >
-          强
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageParallax === '10' }"
-          @click="$emit('update:pageParallax', '10')"
-        >
-          最强
-        </button>
-      </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        「开启」为默认视角系数（±1.5°），中/强/最强逐档放大；翻页后自动归零复位
-      </div>
-    </div>
-
-    <!-- 卡片风格（P2-2）：玻璃拟态卡片样式，限定卡片类块（fact 卡/clover 象限/列表卡片项） -->
-    <div v-if="isCardStyleEnabled" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="卡片类块应用半透明底色与毛玻璃模糊（backdrop-filter）：fact 数据卡、clover 象限与列表卡片项；aurora 主题默认开启，可经此覆盖"
-          >
-            <SlidesIcon name="sparkles" />
-            <span>卡片风格</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-segmented-group">
-        <button
-          class="spm-segmented-item"
-          :class="{ active: !pageCardStyle }"
-          @click="$emit('update:pageCardStyle', '')"
-        >
-          跟随主题
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageCardStyle === 'glass' }"
-          @click="$emit('update:pageCardStyle', 'glass')"
-        >
-          玻璃拟态
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: pageCardStyle === 'none' }"
-          @click="$emit('update:pageCardStyle', 'none')"
-        >
-          关闭
-        </button>
-      </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        「跟随主题」由主题决定（aurora 默认玻璃拟态）；PDF/打印与截图导出自动退化为半透明底色
-      </div>
-    </div>
+    <!-- 页面动效卡组（交错入场/动态背景/视差/卡片风格，RF-039 拆分至 PageMotionCards） -->
+    <PageMotionCards
+      :page-stagger="pageStagger"
+      :page-bg-motion="pageBgMotion"
+      :page-bg-kenburns="pageBgKenburns"
+      :page-parallax="pageParallax"
+      :page-card-style="pageCardStyle"
+      @update:page-stagger="$emit('update:pageStagger', $event)"
+      @update:page-bg-motion="$emit('update:pageBgMotion', $event)"
+      @update:page-bg-kenburns="$emit('update:pageBgKenburns', $event)"
+      @update:page-parallax="$emit('update:pageParallax', $event)"
+      @update:page-card-style="$emit('update:pageCardStyle', $event)"
+    />
 
     <!-- 页面动态蒙版 (Dynamic Mask) -->
     <div class="spm-card-control">
@@ -664,92 +449,15 @@
       <span>其他配置</span>
     </div>
 
-    <!-- 演讲备忘提词 (Notes，正文备注块驱动) -->
-    <div class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="正文备注块驱动 · 仅演讲者视图可见"
-          >
-            <SlidesIcon name="presenter" />
-            <span>演讲者提词</span>
-          </div>
-        </div>
-        <div v-if="isFeatureEnabled('aiScript')" class="spm-notes-header-actions">
-          <button
-            type="button"
-            class="spm-btn-primary b3-tooltips b3-tooltips__s"
-            :class="{ 'is-loading': isGeneratingNotes }"
-            :disabled="isGeneratingNotes"
-            aria-label="AI 自动生成本页讲稿提示块"
-            @click="$emit('generateNotes')"
-          >
-            <span v-if="isGeneratingNotes" class="spm-btn-spinner"></span>
-            <SlidesIcon v-else name="sparkles" />
-            <span>{{ isGeneratingNotes ? '提炼中...' : 'AI 讲稿' }}</span>
-          </button>
-          <button
-            type="button"
-            class="spm-btn-icon b3-tooltips b3-tooltips__w"
-            aria-label="打开 AI 讲稿服务配置"
-            @click="$emit('openSetting')"
-          >
-            <SlidesIcon name="settings" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 提词状态与预览卡片 -->
-      <div v-if="isGeneratingNotes" class="spm-note-loading-box">
-        <div class="spm-loading-spinner"></div>
-        <div class="spm-loading-text">
-          <span class="spm-loading-title">AI 正在提炼本页演讲提词...</span>
-          <span class="spm-loading-desc">根据幻灯片上下文智能编写口播要点，请稍候</span>
-        </div>
-      </div>
-
-      <div v-else-if="pageNotes" class="spm-note-status-box">
-        <div class="spm-note-status-badge">
-          <span class="spm-badge-dot"></span>
-          <span>已配置正文讲稿</span>
-        </div>
-        <div class="spm-note-preview-text" :title="pageNotes">
-          {{ notePreviewSnippet }}
-        </div>
-        <div class="spm-action-grid" style="margin-top: 6px;">
-          <button
-            class="spm-btn-action b3-tooltips b3-tooltips__se"
-            aria-label="在正文编辑区定位并高亮此讲稿备注块"
-            @click="$emit('locateNoteBlock')"
-          >
-            <SlidesIcon name="search" />
-            <span>定位讲稿块</span>
-          </button>
-          <button
-            class="spm-btn-action b3-tooltips b3-tooltips__sw"
-            aria-label="在本页末尾追加新的讲稿提示块"
-            @click="$emit('addNoteBlock')"
-          >
-            <SlidesIcon name="insert-below" />
-            <span>追加讲稿块</span>
-          </button>
-        </div>
-      </div>
-
-      <div v-else class="spm-note-empty-box">
-        <div class="spm-note-empty-hint">本页暂无讲稿备注块</div>
-        <button
-          class="spm-btn-action b3-tooltips b3-tooltips__s"
-          style="width: 100%; margin-top: 6px;"
-          aria-label="在当前页末尾插入默认演讲备注提示块"
-          @click="$emit('addNoteBlock')"
-        >
-          <SlidesIcon name="insert-below" />
-          <span>添加讲稿备注块</span>
-        </button>
-      </div>
-    </div>
+    <!-- 演讲者提词卡（RF-039 拆分至 PageNotesCard） -->
+    <PageNotesCard
+      :page-notes="pageNotes"
+      :is-generating-notes="isGeneratingNotes"
+      @generate-notes="$emit('generateNotes')"
+      @open-setting="$emit('openSetting')"
+      @locate-note-block="$emit('locateNoteBlock')"
+      @add-note-block="$emit('addNoteBlock')"
+    />
 
     <!-- 快捷操作 (紧凑 2 列网格) -->
     <div class="spm-card-control">
@@ -800,11 +508,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import LayoutPicker from '@/ui/components/LayoutPicker.vue'
 import TransitionSelector from '@/ui/components/TransitionSelector.vue'
+import PageMotionCards from '@/ui/components/PageMotionCards.vue'
+import PageNotesCard from '@/ui/components/PageNotesCard.vue'
 import SlidesIcon from '@/ui/components/SlidesIcon.vue'
-import { isFeatureEnabled } from '@/feature-flags/feature-flags'
 import { usePageMaskControls } from '@/ui/components/usePageMaskControls'
 import { usePageColumnRatio } from '@/ui/components/usePageColumnRatio'
 
@@ -861,15 +569,6 @@ const emit = defineEmits<{
   (e: 'convertToSuperBlock'): void
 }>()
 
-// P1-2 动态背景分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
-const isBgMotionEnabled = computed(() => isFeatureEnabled('bgMotion'))
-
-// P2-1 3D 鼠标视差分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
-const isParallaxEnabled = computed(() => isFeatureEnabled('parallax'))
-
-// P2-2 玻璃拟态卡片风格分区可见性由构建期开关控制（关闭时属性不进模型，UI 入口隐藏）
-const isCardStyleEnabled = computed(() => isFeatureEnabled('cardStyle'))
-
 // 蒙版领域逻辑抽离：时钟/线性形态判定与比例升降级联动由 usePageMaskControls 提供
 const {
   maskRatioPresets,
@@ -906,12 +605,6 @@ const {
   emit,
 )
 
-const notePreviewSnippet = computed(() => {
-  if (!props.pageNotes) return ''
-  const clean = props.pageNotes.replace(/[\r\n]+/g, ' ').trim()
-  return clean.length > 50 ? clean.slice(0, 50) + '...' : clean
-})
-
 const presetImages = [
   { label: '默认封面', value: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=1920&q=80' },
   { label: '清空配图', value: '' },
@@ -919,12 +612,6 @@ const presetImages = [
 </script>
 
 <style scoped lang="scss">
-.spm-notes-header-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .spm-hidden-badge {
   display: inline-flex;
   align-items: center;
@@ -942,174 +629,5 @@ const presetImages = [
   border-color: rgba(245, 158, 11, 0.55);
   background: rgba(245, 158, 11, 0.12);
   color: #d97706;
-}
-
-.spm-btn-primary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 3px 8px;
-  font-size: 11px;
-  font-weight: 500;
-  border-radius: 4px;
-  border: 1px solid var(--b3-theme-primary);
-  background: var(--b3-theme-primary);
-  color: var(--b3-theme-on-primary, #ffffff);
-  cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1.4;
-
-  .slides-icon,
-  svg {
-    width: 12px;
-    height: 12px;
-    color: currentColor;
-  }
-
-  &:hover:not(:disabled) {
-    opacity: 0.92;
-    box-shadow: 0 1px 4px rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.35);
-  }
-
-  &:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  &:disabled,
-  &.is-loading {
-    opacity: 0.75;
-    cursor: not-allowed;
-  }
-}
-
-.spm-btn-spinner {
-  width: 11px;
-  height: 11px;
-  border: 2px solid rgba(255, 255, 255, 0.35);
-  border-top-color: #ffffff;
-  border-radius: 50%;
-  animation: spm-spin 0.8s linear infinite;
-  display: inline-block;
-  flex-shrink: 0;
-}
-
-.spm-btn-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--b3-theme-on-surface);
-  border-radius: 4px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-
-  &:hover {
-    background: var(--b3-theme-surface-lighter, rgba(0, 0, 0, 0.06));
-    border-color: var(--b3-border-color);
-    color: var(--b3-theme-primary);
-  }
-
-  .slides-icon,
-  svg {
-    width: 14px;
-    height: 14px;
-    color: currentColor;
-  }
-}
-
-.spm-note-loading-box {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  background: var(--b3-theme-surface-light, rgba(0, 0, 0, 0.03));
-  border-radius: 6px;
-  border: 1px dashed var(--b3-theme-primary);
-  font-size: 12px;
-}
-
-.spm-loading-spinner {
-  width: 20px;
-  height: 20px;
-  border: 2px solid rgba(var(--b3-theme-primary-rgb, 66, 133, 244), 0.2);
-  border-top-color: var(--b3-theme-primary);
-  border-radius: 50%;
-  animation: spm-spin 0.8s cubic-bezier(0.5, 0.1, 0.4, 0.9) infinite;
-  flex-shrink: 0;
-}
-
-.spm-loading-text {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-
-.spm-loading-title {
-  font-weight: 500;
-  color: var(--b3-theme-primary);
-  font-size: 12px;
-}
-
-.spm-loading-desc {
-  font-size: 11px;
-  color: var(--b3-theme-on-surface);
-  opacity: 0.7;
-  line-height: 1.3;
-}
-
-@keyframes spm-spin {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
-    transform: rotate(360deg);
-  }
-}
-
-.spm-note-status-box,
-.spm-note-empty-box {
-  display: flex;
-  flex-direction: column;
-  padding: 8px 10px;
-  background: var(--b3-theme-surface-light, rgba(0, 0, 0, 0.03));
-  border-radius: 6px;
-  border: 1px solid var(--b3-border-color, rgba(0, 0, 0, 0.08));
-  font-size: 12px;
-}
-
-.spm-note-status-badge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-weight: 500;
-  color: var(--b3-theme-primary);
-  margin-bottom: 4px;
-}
-
-.spm-badge-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--b3-theme-primary);
-}
-
-.spm-note-preview-text {
-  color: var(--b3-theme-on-surface);
-  opacity: 0.85;
-  line-height: 1.4;
-  word-break: break-word;
-}
-
-.spm-note-empty-hint {
-  color: var(--b3-theme-on-surface);
-  opacity: 0.6;
-  text-align: center;
-  padding: 4px 0;
 }
 </style>

@@ -92,34 +92,48 @@ export type LayoutFlagConfig = Record<LayoutKey, boolean>;
 /** 元素动效三大分类 key */
 export type ElementAnimationCategoryKey = 'entrance' | 'emphasis' | 'text';
 
+// ── 动效 key 词表（单一来源：类型与开关配置均由此派生，新增动效只需在此登记） ──
+
+/** 入场过渡具体动效 key 清单 */
+export const ENTRANCE_EFFECT_KEYS = [
+  'slide-up',
+  'fade-in',
+  'slide-down',
+  'slide-left',
+  'slide-right',
+  'zoom-in',
+  'bounce',
+  'blur-in',
+  'wipe-up',
+  'wipe-down',
+  'wipe-left',
+  'wipe-right',
+  'draw',
+] as const;
+
+/** 持续强调具体微动效 key 清单 */
+export const EMPHASIS_EFFECT_KEYS = [
+  'pulse',
+  'float',
+  'shimmer',
+  'marquee',
+] as const;
+
+/** 文本动效具体动效 key 清单 */
+export const TEXT_EFFECT_KEYS = [
+  'countup',
+  'typewriter',
+  'odo',
+] as const;
+
 /** 入场过渡具体动效 key */
-export type EntranceEffectKey =
-  | 'slide-up'
-  | 'fade-in'
-  | 'slide-down'
-  | 'slide-left'
-  | 'slide-right'
-  | 'zoom-in'
-  | 'bounce'
-  | 'blur-in'
-  | 'wipe-up'
-  | 'wipe-down'
-  | 'wipe-left'
-  | 'wipe-right'
-  | 'draw';
+export type EntranceEffectKey = typeof ENTRANCE_EFFECT_KEYS[number];
 
 /** 持续强调具体微动效 key */
-export type EmphasisEffectKey =
-  | 'pulse'
-  | 'float'
-  | 'shimmer'
-  | 'marquee';
+export type EmphasisEffectKey = typeof EMPHASIS_EFFECT_KEYS[number];
 
 /** 文本微动效具体动效 key */
-export type TextEffectKey =
-  | 'countup'
-  | 'typewriter'
-  | 'odo';
+export type TextEffectKey = typeof TEXT_EFFECT_KEYS[number];
 
 export type EntranceEffectFlagConfig = Record<EntranceEffectKey, boolean>;
 export type EmphasisEffectFlagConfig = Record<EmphasisEffectKey, boolean>;
@@ -239,38 +253,6 @@ export const FEATURE_FLAGS: FeatureFlagConfig = {
 };
 
 // ── 工具函数 ──
-
-/** 入场过渡分类包含的具体微动效列表 */
-export const ENTRANCE_EFFECT_KEYS: EntranceEffectKey[] = [
-  'slide-up',
-  'fade-in',
-  'slide-down',
-  'slide-left',
-  'slide-right',
-  'zoom-in',
-  'bounce',
-  'blur-in',
-  'wipe-up',
-  'wipe-down',
-  'wipe-left',
-  'wipe-right',
-  'draw',
-];
-
-/** 持续强调分类包含的具体微动效列表 */
-export const EMPHASIS_EFFECT_KEYS: EmphasisEffectKey[] = [
-  'pulse',
-  'float',
-  'shimmer',
-  'marquee',
-];
-
-/** 文本动效分类包含的具体微动效列表 */
-export const TEXT_EFFECT_KEYS: TextEffectKey[] = [
-  'countup',
-  'typewriter',
-  'odo',
-];
 
 /** 功能是否已被构建期配置关闭（入口不渲染、命令不注册） */
 export function isFeatureDisabled(key: FeatureKey): boolean {

@@ -407,9 +407,11 @@ export const MOTION_PATH_PRESETS: Array<{ label: string; path: string }> = [
 export type TSlideAnimType =
   | "countup"
   | "typewriter"
+  | "odo"
   | "pulse"
   | "float"
   | "shimmer"
+  | "marquee"
 
 /** 元素高级微动效与强调配置结构 */
 export interface ISlideAnimConfig {

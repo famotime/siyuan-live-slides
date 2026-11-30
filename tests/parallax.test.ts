@@ -161,14 +161,15 @@ describe("沙箱视差运行时与样式", () => {
 })
 
 describe("UI 入口接线", () => {
-  const pageInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageInspectorSection.vue"), "utf-8")
+  // RF-039：四张页面动效卡拆分至 PageMotionCards.vue，断言目标随实现迁移
+  const motionCardsSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageMotionCards.vue"), "utf-8")
   const dockViewSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/dock/SlidesInspectorDockView.vue"), "utf-8")
 
   it("页面检查器提供视差强度 5 档选择，受 parallax flag 控制", () => {
-    expect(pageInspectorSrc).toContain("v-if=\"isParallaxEnabled\"")
-    expect(pageInspectorSrc).toContain("const isParallaxEnabled = computed(() => isFeatureEnabled('parallax'))")
+    expect(motionCardsSrc).toContain("v-if=\"isParallaxEnabled\"")
+    expect(motionCardsSrc).toContain("const isParallaxEnabled = computed(() => isFeatureEnabled('parallax'))")
     for (const val of ["'on'", "'3'", "'6'", "'10'"]) {
-      expect(pageInspectorSrc).toContain(`@click="$emit('update:pageParallax', ${val})"`)
+      expect(motionCardsSrc).toContain(`@click="$emit('update:pageParallax', ${val})"`)
     }
   })
 

@@ -319,6 +319,7 @@ describe("P0 优化：编译消费者门闩（无可见消费者时不编译）"
 
 describe("P0 优化：插件接线契约", () => {
   const indexSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/index.ts"), "utf-8")
+  const orchestratorSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/plugin/compile-orchestrator.ts"), "utf-8")
   const mainSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/main.ts"), "utf-8")
   const coordinatorSource = fs.readFileSync(
     path.join(PROJECT_ROOT, "src/sync/inspector-sync-coordinator.ts"),
@@ -333,12 +334,13 @@ describe("P0 优化：插件接线契约", () => {
   })
 
   it("P0-1：自动编译必须经过消费者门闩，并在消费者可见时补跑脏文档", () => {
-    expect(indexSource).toContain("globalCompileConsumerGate.getVisibility()")
-    expect(indexSource).toContain('reason === "auto" && globalCompileConsumerGate.getVisibility() === "none"')
+    // RF-037：编译编排（门闩/防抖/脏集合）抽离至 compile-orchestrator.ts，断言目标随实现迁移
+    expect(orchestratorSource).toContain("globalCompileConsumerGate.getVisibility()")
+    expect(orchestratorSource).toContain('reason === "auto" && globalCompileConsumerGate.getVisibility() === "none"')
     expect(indexSource).toContain("flushDirtyCompile")
     // 消费者被宿主隐藏时必须有界低频编译，避免可见性误判导致同步长时间停摆
-    expect(indexSource).toContain('const effectiveDelay = visibility === "visible" ? delay : Math.max(delay, HIDDEN_CONSUMER_COMPILE_DELAY_MS)')
-    expect(indexSource).toContain("HIDDEN_CONSUMER_COMPILE_DELAY_MS")
+    expect(orchestratorSource).toContain('const effectiveDelay = visibility === "visible" ? delay : Math.max(delay, HIDDEN_CONSUMER_COMPILE_DELAY_MS)')
+    expect(orchestratorSource).toContain("HIDDEN_CONSUMER_COMPILE_DELAY_MS")
     expect(indexSource).toContain('document.addEventListener("visibilitychange"')
     expect(indexSource).toContain('document.removeEventListener("visibilitychange"')
     expect(indexSource).toContain("globalCompileConsumerGate.clear()")
@@ -363,18 +365,24 @@ describe("P0 优化：插件接线契约", () => {
   })
 
   it("P0-3：编译必须走单飞合并与代际校验，并在结束时补跑被合并的请求", () => {
-    expect(indexSource).toContain("this.compileScheduler.tryBegin(docId)")
-    expect(indexSource).toContain("this.compileScheduler.isStale(generation)")
-    expect(indexSource).toContain("this.compileScheduler.finish()")
-    expect(indexSource).toContain("this.markCompileDirty(pendingDocId)")
+    // RF-037：单飞/代际/补跑逻辑随编排器抽离，断言目标迁移（验证强度保持）
+    expect(orchestratorSource).toContain("this.compileScheduler.tryBegin(docId)")
+    expect(orchestratorSource).toContain("this.compileScheduler.isStale(generation)")
+    expect(orchestratorSource).toContain("this.compileScheduler.finish()")
+    expect(orchestratorSource).toContain("this.markCompileDirty(pendingDocId)")
     // 卸载时必须重置调度状态
-    expect(indexSource).toContain("this.compileScheduler.reset()")
+    expect(indexSource).toContain("this.compileOrchestrator.reset()")
+    expect(orchestratorSource).toContain("this.compileScheduler.reset()")
   })
 
   it("自动触发路径应统一走脏标记，不再直接调用全量编译", () => {
     // 文档切换、同步覆写、设置变更、首编译探测等自动路径
     expect(indexSource).not.toMatch(/onSwitchProtyle[\s\S]{0,600}this\.compileCurrentDocument\(docId\)/)
-    const autoPaths = indexSource.match(/this\.markCompileDirty\(/g) || []
+    // RF-037：入口与编排器合并统计（编排器承接补跑路径的脏标记）
+    const autoPaths = [
+      ...(indexSource.match(/this\.markCompileDirty\(/g) || []),
+      ...(orchestratorSource.match(/this\.markCompileDirty\(/g) || []),
+    ]
     expect(autoPaths.length).toBeGreaterThanOrEqual(6)
   })
 })

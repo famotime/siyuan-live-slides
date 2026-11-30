@@ -43,15 +43,19 @@ describe('侧栏全局操作与页面检查器按钮布局规范', () => {
     expect(docInspectorCode).toContain('aria-label="一键清除当前文档中的所有幻灯片分页线（需二次确认）"')
   })
 
-  it('PageInspectorSection「演讲者提词」应取消跨页全部追加与全部删除按钮，保留单页操作', () => {
-    expect(pageInspectorCode).not.toContain('全部追加')
-    expect(pageInspectorCode).not.toContain('全部删除')
+  it('「演讲者提词」卡应取消跨页全部追加与全部删除按钮，保留单页操作（RF-039 拆分至 PageNotesCard）', () => {
+    const notesCardCode = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/PageNotesCard.vue'), 'utf8')
+    expect(notesCardCode).not.toContain('全部追加')
+    expect(notesCardCode).not.toContain('全部删除')
+    expect(notesCardCode).not.toContain('batchAppendNotes')
+    expect(notesCardCode).not.toContain('batchDeleteNotes')
+
+    expect(notesCardCode).toContain('添加讲稿备注块')
+    expect(notesCardCode).toContain('定位讲稿块')
+    expect(notesCardCode).toContain('追加讲稿块')
+    // 父组件经子卡承载，同样不应残留批量按钮
     expect(pageInspectorCode).not.toContain('batchAppendNotes')
     expect(pageInspectorCode).not.toContain('batchDeleteNotes')
-
-    expect(pageInspectorCode).toContain('添加讲稿备注块')
-    expect(pageInspectorCode).toContain('定位讲稿块')
-    expect(pageInspectorCode).toContain('追加讲稿块')
   })
 
   it('SlidesInspectorDockView 应正确绑定全局讲稿增删与全篇动效清理事件', () => {

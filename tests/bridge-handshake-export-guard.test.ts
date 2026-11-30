@@ -120,7 +120,8 @@ describe("WebSandboxBridge 握手队列语义 (状态机审计 P1-A)", () => {
 
 describe("导出防重入与错误收口 (状态机审计 P1-B1/P1-B2)", () => {
   it("命令导出图片的置位必须先于 await 编译（TOCTOU 源码守护）", () => {
-    const source = fs.readFileSync(path.join(PROJECT_ROOT, "src/plugin/command-registry.ts"), "utf-8")
+    // RF-035：导出动作体抽离至 command-actions/export-images.ts，TOCTOU 守护随实现迁移
+    const source = fs.readFileSync(path.join(PROJECT_ROOT, "src/plugin/command-actions/export-images.ts"), "utf-8")
     const setFlagPos = source.indexOf("isCommandExportingImages = true")
     const awaitCompilePos = source.indexOf("await plugin.compileCurrentDocument()")
     expect(setFlagPos).toBeGreaterThan(-1)

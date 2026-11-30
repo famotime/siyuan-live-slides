@@ -1,6 +1,11 @@
 /**
  * 入场、持续强调与文本微动效预设与配置定义
+ *
+ * 动效 key 词表与档位选项统一收口于此 / feature-flags 单一来源，
+ * 持续强调与文本动效的 name 类型直接派生自 feature-flags 词表。
  */
+
+import type { EmphasisEffectKey, TextEffectKey } from '../../feature-flags/feature-flags'
 
 export interface IMotionPreset {
   name: string
@@ -43,9 +48,9 @@ export const MOTION_DELAY_OPTIONS = [
   { label: '延迟 500ms', value: 500 },
 ]
 
-/** 持续强调微动效预设接口 */
+/** 持续强调微动效预设接口（name 词表派生自 feature-flags） */
 export interface IEmphasisPreset {
-  name: 'pulse' | 'float' | 'shimmer' | 'marquee'
+  name: EmphasisEffectKey
   label: string
   desc: string
   icon: string
@@ -84,9 +89,9 @@ export const EMPHASIS_PRESETS: IEmphasisPreset[] = [
   },
 ]
 
-/** 文本微动效预设接口 */
+/** 文本微动效预设接口（name 词表派生自 feature-flags） */
 export interface ITextAnimPreset {
-  name: 'countup' | 'typewriter' | 'odo'
+  name: TextEffectKey
   label: string
   desc: string
   icon: string
@@ -131,4 +136,16 @@ export const TYPEWRITER_SPEED_OPTIONS = [
   { label: '自然 (60ms)', value: 60 },
   { label: '从容 (100ms)', value: 100 },
 ]
+
+/** 跑马灯循环周期档位 (ms)——P2-4 无缝循环滚动特化长周期 */
+export const MARQUEE_DURATION_OPTIONS = [8000, 12000, 16000]
+
+/** 数字滚动持续耗时档位 (ms) */
+export const COUNTUP_DURATION_OPTIONS = [1000, 1500, 2000]
+
+/** 打字机打字总耗时档位 (ms) */
+export const TYPEWRITER_DURATION_OPTIONS = [1000, 1500, 2500]
+
+/** 翻牌滚轮滚动总耗时档位 (ms) */
+export const ODO_DURATION_OPTIONS = [1000, 1500, 2000, 3000]
 

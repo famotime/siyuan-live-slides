@@ -163,11 +163,12 @@ describe("编译调度：脏文档集合与失败保留 lastGoodDoc（状态机�
   it("onunload 清空脏文档集合与启动探测定时器，防止穿越卸载重排编译 (P0-5)", async () => {
     vi.spyOn(globalCompileConsumerGate, "getVisibility").mockReturnValue("none")
     plugin.markCompileDirty("doc-pending")
-    expect((plugin as any).dirtyDocs.size).toBe(1)
+    // RF-037：脏文档集合收敛于编译编排器
+    expect((plugin as any).compileOrchestrator.dirtyDocs.size).toBe(1)
 
     const timersBefore = vi.getTimerCount()
     plugin.onunload()
-    expect((plugin as any).dirtyDocs.size).toBe(0)
+    expect((plugin as any).compileOrchestrator.dirtyDocs.size).toBe(0)
     expect((plugin as any).startupTimers.length).toBe(0)
     // 卸载回收了启动探测定时器
     expect(vi.getTimerCount()).toBeLessThan(timersBefore)

@@ -119,6 +119,7 @@ describe("UI 参数面板接线", () => {
   const blockInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/BlockInspectorSection.vue"), "utf-8")
   const composableSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/useBlockMotionSection.ts"), "utf-8")
   const presetsSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/motion-presets.ts"), "utf-8")
+  const protocolSrc = fs.readFileSync(path.resolve(__dirname, "../src/types/slides-protocol.ts"), "utf-8")
   const indexScss = fs.readFileSync(path.resolve(__dirname, "../src/index.scss"), "utf-8")
 
   it("预设清单扩充：TEXT_PRESETS + odo、EMPHASIS_PRESETS + marquee", () => {
@@ -128,21 +129,35 @@ describe("UI 参数面板接线", () => {
     expect(presetsSrc).toContain("label: '跑马灯'")
   })
 
-  it("Tab 路由与默认效果链覆盖 odo/marquee", () => {
-    expect(composableSrc).toContain("['pulse', 'float', 'shimmer', 'marquee']")
-    expect(composableSrc).toContain("['countup', 'typewriter', 'odo']")
-    expect(composableSrc).toContain("isEffectEnabled('shimmer') ? 'shimmer' : 'marquee'")
-    expect(composableSrc).toContain("isEffectEnabled('typewriter') ? 'typewriter' : 'odo'")
-    expect(composableSrc).toContain("return `翻牌滚轮 · 耗时${dur}`")
+  it("Tab 路由与默认效果链覆盖 odo/marquee（词表收口自 feature-flags 单一来源）", () => {
+    expect(composableSrc).toContain("const EMPHASIS_ANIMS: string[] = [...EMPHASIS_EFFECT_KEYS]")
+    expect(composableSrc).toContain("const TEXT_ANIMS: string[] = [...TEXT_EFFECT_KEYS]")
+    expect(composableSrc).toContain("EMPHASIS_ANIMS.includes(anim)")
+    expect(composableSrc).toContain("TEXT_ANIMS.includes(anim)")
+    expect(composableSrc).toContain("EMPHASIS_EFFECT_KEYS.find(isEffectEnabled) || 'marquee'")
+    expect(composableSrc).toContain("TEXT_EFFECT_KEYS.find(isEffectEnabled) || 'odo'")
+    // RF-040：舞台徽章文案随试播舞台拆分至 useMotionStage.ts
+    const stageSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/useMotionStage.ts"), "utf-8")
+    expect(stageSrc).toContain("return `翻牌滚轮 · 耗时${dur}`")
   })
 
-  it("BlockInspectorSection 提供 odo 滚动耗时档位与 marquee 循环周期特化", () => {
+  it("协议词表 TSlideAnimType 覆盖已上线的 odo/marquee（漂移修复）", () => {
+    expect(protocolSrc).toContain('export type TSlideAnimType')
+    expect(protocolSrc).toContain('"marquee"')
+    expect(protocolSrc).toContain('"odo"')
+  })
+
+  it("BlockInspectorSection 提供 odo 滚动耗时档位与 marquee 循环周期特化（档位收口至 motion-presets）", () => {
+    expect(presetsSrc).toContain("export const MARQUEE_DURATION_OPTIONS = [8000, 12000, 16000]")
+    expect(presetsSrc).toContain("export const ODO_DURATION_OPTIONS = [1000, 1500, 2000, 3000]")
+    expect(presetsSrc).toContain("export const COUNTUP_DURATION_OPTIONS = [1000, 1500, 2000]")
+    expect(presetsSrc).toContain("export const TYPEWRITER_DURATION_OPTIONS = [1000, 1500, 2500]")
     expect(blockInspectorSrc).toContain('v-else-if="currentAnimType === \'odo\'" class="spm-odo-config"')
     expect(blockInspectorSrc).toContain("滚动总耗时")
-    expect(blockInspectorSrc).toContain("v-for=\"d in [1000, 1500, 2000, 3000]\"")
+    expect(blockInspectorSrc).toContain('v-for="d in ODO_DURATION_OPTIONS"')
     expect(blockInspectorSrc).toContain("currentAnimType === 'marquee' ? '循环周期' : '循环时长'")
     expect(blockInspectorSrc).toContain('v-else-if="item.name === \'odo\'" class="mini-text-odo-wrap"')
-    expect(blockInspectorSrc).toContain('v-for="d in [8000, 12000, 16000]"')
+    expect(blockInspectorSrc).toContain('v-for="d in MARQUEE_DURATION_OPTIONS"')
   })
 
   it("微缩动画样式覆盖 marquee/odo 预览", () => {

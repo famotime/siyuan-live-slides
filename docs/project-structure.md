@@ -1,6 +1,6 @@
 # 项目架构与目录结构 (Project Structure)
 
-> 最近刷新：2026-11-21（Pro 双模引擎移除后的目录收敛、死代码清理与测试基线刷新）
+> 最近刷新：2026-11-30（Phase 6 重构 RF-031~RF-040：动效词表收口、死代码清除与入口/动作层/编译器领域抽离）
 
 ## 1. 架构概览
 
@@ -24,24 +24,30 @@ d:\MyCodingProjects\siyuan-live-slides
 │   ├── project-structure.md                # 项目最新架构与模块映射（本文件）
 │   ├── 技术规格定义.md                      # custom-slides-* 块属性协议字典（与 types/slides-protocol.ts 对齐）
 │   ├── 思源笔记即现插件详细方案、实施进展与下一步研发计划.md   # 交付进展总览与研发排期
-│   ├── refactor-plan.md                    # 重构计划与执行日志 (RF-001 ~ RF-030)
+│   ├── refactor-plan.md                    # 重构计划与执行日志 (RF-001 ~ RF-040)
 │   ├── USER-GUIDE.zh-CN.md / USER-GUIDE.md # 中英文用户使用指南
 │   └── ...                                 # 其余设计存档与规划期存档（完整索引见 docs/README.md）
 ├── src/                                    # 插件源码目录
-│   ├── index.ts                            # [RF-007, RF-019, RF-024] 插件入口主类（聚焦生命周期、编译调度与顶层协调，682 行）
+│   ├── index.ts                            # [RF-007, RF-019, RF-024, RF-037] 插件入口主类（聚焦生命周期、事件接线与领域委托，编译编排抽离至 compile-orchestrator，524 行）
 │   ├── main.ts                             # 前端挂载辅助入口（预览页签与 Dock 面板实例管理、编译消费者注册）
 │   ├── api.ts                              # [RF-020] 思源内核 API 精简封装（仅保留 16 个在用接口，215 行）
 │   ├── settings.ts                         # 全局设置读写与运行时配置
 │   ├── index.scss                          # 全局样式（含 spm 与 slidev 视觉变量）
 │   │
 │   ├── plugin/                             # 插件扩展服务层
-│   │   ├── command-registry.ts             # [RF-007] 插件命令注册表（集中调度 12+ 项指令与快捷操作回调）
+│   │   ├── command-registry.ts             # [RF-007, RF-035] 插件命令注册表（集中调度 13 项指令，docId 兜底解析收口、AI/图片导出动作体抽离，230 行）
+│   │   ├── command-actions/                # [RF-035] 命令动作体领域模块
+│   │   │   ├── doc-id.ts                   # 当前文档 id 兜底解析（DOM 探测 + 插件缓存回写，4 处重复收口）
+│   │   │   ├── ai-notes.ts                 # AI 提词卡命令动作（文档级口播稿 → 讲稿块追加 → 属性标记 → 重编）
+│   │   │   └── export-images.ts            # 图片导出命令动作（TOCTOU 防重入守卫 + 后台沙箱导出编排）
+│   │   ├── compile-orchestrator.ts         # [RF-037] 编译编排器（脏文档集合、消费者门闩防抖、单飞代际调度、块索引反查与失败限频提示）
 │   │   ├── preview-tab-title.ts            # [RF-019] 预览页签标题服务（即现标题构造、文档标题三级解析、Pin 联动更新）
 │   │   ├── api-switch-bridge.ts            # [RF-024] 外部 API 切换器桥接服务（siyuan-api-switch 全局事件监听与双向同步）
 │   │   └── preview-window-manager.ts       # [RF-024] 预览页签、演讲者双屏与独立窗口拉起管理服务
 │   │
 │   ├── compiler/                           # 编译与导入管线
-│   │   ├── document-compiler.ts            # [RF-001] 文档编译编排服务（AST 获取、IAL 解析、块引解析、沙箱推送）
+│   │   ├── document-compiler.ts            # [RF-001, RF-033] 文档编译编排服务（AST 获取、IAL 解析、块引解析、沙箱推送；索引建树纯函数抽离至 index-tree）
+│   │   ├── index-tree.ts                   # [RF-033] 索引新鲜度判定与索引建树纯函数（analyzeIndexContent/buildBlockTreeFromIndex，可独立单测）
 │   │   ├── directive-wrapper.ts            # [RF-009] 指令包装器（Frontmatter 序列化、v-click/v-motion 生成、Shiki 聚光注入、三栏分配）
 │   │   ├── slides-ast-builder.ts           # [RF-009] 思源块 AST 到 Slidev 幻灯片数据模型构建器
 │   │   ├── slides-importer.ts              # [RF-003, RF-013] Slidev 导入器主服务（幻灯片切片与思源 AST 映射）
@@ -63,6 +69,7 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   ├── compile-scheduler.ts            # 编译排程器（单飞合并与过期结果丢弃）
 │   │   ├── compile-consumer-gate.ts        # 编译消费者门闩（预览页签/Dock 可见性决定是否发起编译请求）
 │   │   ├── cursor-tracker.ts               # 编辑器光标定位跟踪与幻灯片翻页联动
+│   │   ├── cursor-link.ts                  # [RF-037] 编辑器↔幻灯片光标联动管线（点击/选区双路共享文档头切换与块落点同步）
 │   │   ├── selection-mirror.ts             # 幻灯片点击反向高亮笔记块
 │   │   ├── dom-attr-sync.ts                # Protyle 编辑器 DOM 自定义属性轻量同步
 │   │   └── debounce-controller.ts          # 输入防抖与频繁触发节流控制器
@@ -104,21 +111,32 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   │   ├── useActiveBlockState.ts      # [RF-027] 活动块单点查找与六类属性派生（click/motion/anim/animProps/content/slot，IAL > 容器回退 > 编译模型）
 │   │   │   └── actions/                    # [RF-016] Inspector Actions 领域模块
 │   │   │       ├── attr-persistence.ts     # 属性持久化（saveAttrs/savePageAttr/saveDocAttr + 父容器联动 + frontmatter 即时更新）
-│   │   │       ├── notes-actions.ts        # 备注与 AI（讲稿块创建/转换/定位、AI 提词、批量追加/删除）
-│   │   │       └── layout-actions.ts       # 版式与元素指令（视频开关、图片角色、slot/Shiki、分割线、四叶草）
+│   │   │       ├── notes-actions.ts        # [RF-034] 备注与 AI 门面（讲稿块创建/转换/定位、AI 提词、批量追加/删除；callout 模板与插入定位收口至 note-* 模块）
+│   │   │       ├── note-payload.ts         # [RF-034] 讲稿 callout 负载模板单一来源（头部 + 逐行引言 + IAL 标记）
+│   │   │       ├── note-insert.ts          # [RF-034] 讲稿块三段式插入定位与 ATTR_ELEM_NOTE 属性标记
+│   │   │       ├── layout-actions.ts       # [RF-036] 版式与元素指令门面（视频开关、分页符、超级块转换、文档级动画）
+│   │   │       ├── element-attr-actions.ts # [RF-036] 元素指令领域（v-click/motion/anim/slot/align/Shiki/maxHeight、块属性批量清除）
+│   │   │       ├── page-layout-actions.ts  # [RF-036] 页面版式领域（图片角色级联、配图版式同步、超级块宽度重置、四叶草编排）
+│   │   │       └── layout-dom-scope.ts     # [RF-036] 页面作用域 DOM 搜索助手（锚点推导、作用域枚举、超级块查找、父列表项级联）
 │   │   ├── components/
-│   │   │   ├── PageInspectorSection.vue    # [RF-002, RF-029] 页面级配置子面板（831 行，蒙版与分栏比例领域抽离至 Composable）
-│   │   │   ├── BlockInspectorSection.vue   # [RF-002, RF-026] 块级配置子面板（810 行，动效与插槽领域抽离至 Composable）
-│   │   │   ├── DocInspectorSection.vue     # [RF-002] 全局文档级配置子面板（主题、画幅比例、AI 工具箱、快速操作）
-│   │   │   ├── useBlockMotionSection.ts    # [RF-026] 块级动效领域 Composable（入场/强调/文本动效解析变更、CountUp 推导、试播舞台）
+│   │   │   ├── PageInspectorSection.vue    # [RF-002, RF-029, RF-039] 页面级配置子面板（633 行，蒙版/比例领域抽离 + 动效卡组与提词卡拆分为子组件）
+│   │   │   ├── PageMotionCards.vue         # [RF-039] 页面动效卡组（交错入场/动态背景+Ken Burns/3D 视差/玻璃拟态卡片风格，受构建期开关门控）
+│   │   │   ├── PageNotesCard.vue           # [RF-039] 演讲者提词卡（AI 讲稿生成、讲稿块定位与追加，含专属样式）
+│   │   │   ├── BlockInspectorSection.vue   # [RF-002, RF-026, RF-031] 块级配置子面板（971 行，动效与插槽领域抽离至 Composable，档位收口至 motion-presets）
+│   │   │   ├── DocInspectorSection.vue     # [RF-002, RF-038] 全局文档级配置子面板（643 行，AI 字段写入与显示开关收口至 Composable、数据清单出仓）
+│   │   │   ├── useDocSettings.ts           # [RF-038] 文档全局配置 Composable（updateAiField 收口、toggleDisplaySetting 热应用+重编、web serve 开关）
+│   │   │   ├── doc-inspector-options.ts    # [RF-038] 主题清单与预设背景纯数据（与双端样式层主题 id 对齐）
+│   │   │   ├── useBlockMotionSection.ts    # [RF-026, RF-040] 块级动效领域 Composable（入场/强调/文本动效解析变更、CountUp 推导；试播舞台委托 useMotionStage）
+│   │   │   ├── useMotionStage.ts           # [RF-040] 试播舞台 Composable（stagePlayKey 重播驱动、countup RAF、typewriter 定时器、舞台样式与徽章文案）
+│   │   │   ├── motion-stage-drivers.ts     # [RF-040] 舞台纯函数驱动器（countup easeOutExpo 帧值、typewriter 文本预处理与步进间隔）
 │   │   │   ├── useBlockSlotSection.ts      # [RF-026] 块级多栏插槽领域 Composable（版式判定、分栏数三来源探测、插槽清单与激活互认）
 │   │   │   ├── usePageMaskControls.ts      # [RF-029] 页面蒙版领域 Composable（时钟/线性形态判定、比例升降级联动）
 │   │   │   ├── usePageColumnRatio.ts       # [RF-029] 页面分栏比例领域 Composable（栏数五来源探测、手工指定、预设矩阵、等分重置）
 │   │   │   ├── column-ratio.ts             # [RF-029] 分栏比例共享解析工具（段数解析 2~6、等分比例生成，块级与页面级复用）
 │   │   │   ├── LayoutPicker.vue            # 布局版式选择器组件
 │   │   │   ├── TransitionSelector.vue      # 转场过渡动效选择器组件
-│   │   │   ├── MotionSelector.vue          # 入场微动效可视化选择器组件（即时试播舞台 + 动效轨迹卡片网格 + 时长延迟参数）
-│   │   │   ├── motion-presets.ts           # 入场微动效（v-motion）预设定义与时长延迟选项
+│   │   │   ├── MotionSelector.vue          # [RF-032] 入场微动效可视化选择器组件（动效轨迹卡片网格 + 时长延迟参数；永不渲染的试播舞台死代码已清除）
+│   │   │   ├── motion-presets.ts           # [RF-031] 入场/强调/文本动效预设与档位选项单一来源（含 marquee/countup/typewriter/odo 档位常量）
 │   │   │   ├── SlidesImportDialog.vue      # [RF-015] Slidev 项目导入对话框（精简聚焦 UI 交互与预检卡片）
 │   │   │   ├── useSlidesImport.ts          # [RF-015] 导入编排 Composable（资产上传、新建文档、属性注入与分屏联动）
 │   │   │   ├── SlidesIcon.vue              # 幻灯片 SVG 图标组件
@@ -159,7 +177,7 @@ d:\MyCodingProjects\siyuan-live-slides
 │       ├── api.d.ts                        # 思源内核响应数据类型
 │       └── index.d.ts                      # 全局环境与插件对象类型
 │
-├── tests/                                  # 自动化测试套件 (Vitest, 116 个测试文件，1088 项用例全绿)
+├── tests/                                  # 自动化测试套件 (Vitest, 141 个测试文件，1436 项用例全绿)
 │   ├── mocks/
 │   │   └── siyuan.ts                       # 思源插件宿主环境轻量 Mock（支持纯 Node 离线测试）
 │   ├── __fixtures__/
@@ -185,6 +203,12 @@ d:\MyCodingProjects\siyuan-live-slides
 │   ├── use-page-mask-controls.test.ts      # [RF-029] 页面蒙版领域单测（时钟/线性联动）
 │   ├── use-page-column-ratio.test.ts       # [RF-029] 页面分栏比例领域单测（五来源探测/预设矩阵）
 │   ├── webview-peek-controls.test.ts       # [RF-030] 微型浏览器缩放导航与持久化单测
+│   ├── note-payload.test.ts / note-insert.test.ts           # [RF-034] 讲稿模板与插入定位单测
+│   ├── command-actions.test.ts                               # [RF-035] 命令动作体单测（docId 兜底/AI 提词/导出防重入）
+│   ├── layout-dom-scope.test.ts                              # [RF-036] 页面作用域 DOM 搜索助手单测
+│   ├── cursor-link.test.ts                                   # [RF-037] 光标联动管线单测（点击/选区双路）
+│   ├── use-doc-settings.test.ts                              # [RF-038] 文档全局配置 Composable 单测
+│   ├── motion-stage-drivers.test.ts                          # [RF-040] 舞台纯函数驱动器单测
 │   ├── peek-proxy-session.test.ts / peek-local-html.test.ts / immersion-peek.test.ts # peek 速览子系统
 │   ├── export.test.ts / pdf-template-styles.test.ts # 导出管线
 │   ├── compiler*.test.ts / list-*.test.ts / superblock-*.test.ts # 编译器管线
@@ -200,7 +224,7 @@ d:\MyCodingProjects\siyuan-live-slides
 
 ---
 
-## 3. 重构演进对照表 (RF-001 ~ RF-030)
+## 3. 重构演进对照表 (RF-001 ~ RF-040)
 
 | 模块 | 重构前状况 | 重构后演进 | 收益 |
 | :--- | :--- | :--- | :--- |
@@ -234,3 +258,13 @@ d:\MyCodingProjects\siyuan-live-slides
 | **预览页签导出与抽屉解耦 (RF-028)** | `SlidesPreviewTab.vue` (883 行) 脚本混杂五类导出编排与速览抽屉双通道状态机 | 抽离 `usePreviewExport.ts`（服务注入可测）与 `usePeekDrawerState.ts`（SQL 文档块探测注入化），页签精简至 759 行 | 导出防重入/文件名派生/剪贴板回退与抽屉状态迁移均具备领域单测 |
 | **页面 Inspector 蒙版与比例抽离 (RF-029)** | `PageInspectorSection.vue` (949 行) 蒙版方向联动与分栏比例五来源探测内嵌视图，与块级插槽存在相似 ratio 解析 | 抽离 `usePageMaskControls.ts` 与 `usePageColumnRatio.ts`，新建 `column-ratio.ts` 共享解析工具并复用至 `useBlockSlotSection`，视图精简至 831 行 | 比例段数解析单一实现跨块级/页面级复用，蒙版与比例领域各具备专项单测 |
 | **Peek 微型浏览器控制解耦 (RF-030)** | `WebviewPeekDrawer.vue` (961 行) 视图模式持久化、网络错误文案、缩放状态机与导航委托内嵌组件 | 抽离 `peek-webview-utils.ts` 纯函数模块与 `useWebviewPeekControls.ts`（缩放 0.5~2.5 + 导航委托），组件 re-export 保持 import 兼容，精简至 852 行 | 纯函数可在纯 Node 环境直测，缩放边界与导航委托具备 12 项专项单测 |
+| **动效词表收口与漂移修复 (RF-031)** | `TSlideAnimType` 漏掉已上线的 odo/marquee（真实漂移缺陷）；feature-flags 同一词表三重定义；BlockInspectorSection 内联 4 组档位数组；useBlockMotionSection 硬编码 Tab 路由 | `ENTRANCE/EMPHASIS/TEXT_EFFECT_KEYS` 改为 `as const` 单一来源并派生类型联合；`TSlideAnimType` 补齐 odo/marquee；4 组档位收口至 `motion-presets.ts`（`*_DURATION_OPTIONS`）；Tab 路由与效果链改引 KEYS | 新增动效从「改 3 处」收敛为「登记 1 处」，类型系统强制词表与开关同步；编译器协议词表不再漂移 |
+| **MotionSelector 死代码清除 (RF-032)** | 唯一使用点固定 `hide-stage=true`，试播舞台模板/脚本/scoped 样式约 280 行永不渲染，且与 index.scss 双份实现已漂移（缺 draw） | 整体删除舞台模板/脚本/样式，移除 `hideStage` prop 与调用方传递，组件精简至 384 行 | 消除与全局舞台样式的双份维护与漂移源；组件收敛为「网格 + 参数选择器」单一职责 |
+| **document-compiler 索引建树抽离 (RF-033)** | `document-compiler.ts` (724 行) 编排服务内联索引新鲜度判定与索引建树纯函数 | 抽离 `index-tree.ts`（analyzeIndexContent/buildBlockTreeFromIndex/容器谓词，约 220 行），编排服务 re-export 保持 import 兼容，精简至 533 行 | 纯函数半区零 API 依赖可独立单测；为编译器后续抽离（page-layout-organizer 等）验证了模式 |
+| **备注动作模板与定位去重 (RF-034)** | `notes-actions.ts` callout 模板拼接 5 处逐字重复、三段式插入定位 3 处逐字重复 | 抽离 `note-payload.ts`（callout 模板单一来源）与 `note-insert.ts`（插入定位 + 属性标记），`INotesActions` 门面签名不变 | 模板输出有逐字节回归锚点；插入定位具备 6 项专项单测；AI 提词命令（RF-035）复用同一模板 |
+| **命令注册 docId 收口与动作抽离 (RF-035)** | `command-registry.ts` (343 行) docId 兜底解析 4 处逐字重复，AI 提词与图片导出巨型 execute 内联体 | 抽离 `command-actions/doc-id.ts`（resolveCurrentDocId）与 `ai-notes.ts`/`export-images.ts`，13 个命令注册数不变，注册表精简至 230 行 | TOCTOU 防重入置位时序原样迁移并被行为测试直接覆盖；docId 解析具备 3 项专项单测 |
+| **layout-actions 拆分与作用域去重 (RF-036)** | `layout-actions.ts` (741 行) 页面作用域搜索 3 处重复、父列表项级联 2 处重复，单函数最长 175 行 | 抽离 `layout-dom-scope.ts`（锚点/枚举/查找/级联助手）、`page-layout-actions.ts` 与 `element-attr-actions.ts`，门面精简至 205 行且返回签名不变 | 475 行门面测试零迁移；作用域枚举与父级联具备 11 项专项单测 |
+| **插件入口编译编排与光标联动抽离 (RF-037)** | `index.ts` (789 行) 编译编排约 230 行内联；onEditorClick/onSelectionChange 文档头分支逐行重复 | 抽离 `compile-orchestrator.ts`（脏集合/门闩/单飞代际/块索引/限频）与 `cursor-link.ts`（双路共享管线），入口精简至 524 行，eventBus 对称接线留驻 | 消费者门闩与单飞代际断言随实现迁移且验证强度保持；光标联动具备 9 项双路行为单测 |
+| **DocInspector 配置收口与数据出仓 (RF-038)** | `DocInspectorSection.vue` (808 行) AI 三 handler 复制体、显示开关三 handler 同构、主题/背景数据清单内嵌 | 抽离 `useDocSettings.ts`（updateAiField/toggleDisplaySetting/toggleWebServe/updateWebServeUrl）与 `doc-inspector-options.ts`，组件精简至 643 行 | AI 写入与开关热应用链路具备 8 项专项单测；主题/背景数据单一来源可供设置弹窗共享 |
+| **PageInspector 模板拆卡 (RF-039)** | `PageInspectorSection.vue` (1115 行) 单模板承载 12 张配置卡 | 抽离 `PageMotionCards.vue`（四张动效卡）与 `PageNotesCard.vue`（提词卡 + 专属样式），父组件精简至 633 行，DockView 接口不变 | 卡片按功能域独立演进；结构测试升级为父挂载点 + 子卡内部双层校验 |
+| **试播舞台 Composable 拆分 (RF-040)** | `useBlockMotionSection.ts` (549 行) 试播舞台段（重播驱动/RAF/定时器/样式/徽章）与解析组装混杂 | 抽离 `useMotionStage.ts`（getter 注入宿主派生状态）与 `motion-stage-drivers.ts`（countup/typewriter 纯函数），主文件精简至 398 行且返回 API 键名不变 | 缓动与文本预处理脱离 Vue 可直测；既有 82 项行为测试零迁移 |

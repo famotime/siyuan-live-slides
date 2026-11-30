@@ -2,43 +2,7 @@
   <div class="spm-motion-selector" :class="{ 'spm-motion-selector--no-header': hideHeader }">
     <div v-if="!hideHeader" class="spm-motion-selector__header">{{ title || '入场微动效' }}</div>
 
-    <!-- 1. 动效即时试播舞台 (Live Preview Stage) -->
-    <div v-if="!hideStage" class="spm-motion-stage-card">
-      <div class="spm-motion-stage-header">
-        <div class="spm-stage-title-wrap">
-          <span class="spm-stage-title">即时试播</span>
-          <span class="spm-stage-badge">{{ activePresetSummary }}</span>
-        </div>
-        <button
-          type="button"
-          class="spm-btn-stage-replay b3-tooltips b3-tooltips__s"
-          aria-label="重新播放入场动效"
-          @click="replayLiveStage"
-        >
-          <SlidesIcon name="play" />
-          <span>重播</span>
-        </button>
-      </div>
-
-      <div class="spm-motion-stage-viewport">
-        <!-- 模拟幻灯片内容块在当前选定动效下的运动 -->
-        <div
-          :key="stagePlayKey"
-          class="spm-motion-stage-sample"
-          :class="['stage-motion-' + currentPresetName]"
-          :style="stageSampleStyle"
-        >
-          <div class="spm-sample-header-bar">
-            <span class="spm-sample-dot"></span>
-            <span class="spm-sample-title-line"></span>
-          </div>
-          <div class="spm-sample-text-line"></div>
-          <div class="spm-sample-text-line short"></div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 2. 可视化微动效网格 (Visual Motion Grid) -->
+    <!-- 1. 可视化微动效网格 (Visual Motion Grid) -->
     <div class="spm-motion-grid">
       <div
         v-for="item in MOTION_PRESETS"
@@ -57,7 +21,7 @@
       </div>
     </div>
 
-    <!-- 3. 时长与延迟参数精细调节 -->
+    <!-- 2. 时长与延迟参数精细调节 -->
     <div class="spm-motion-params">
       <div class="spm-param-row">
         <label class="spm-param-label">持续时长</label>
@@ -97,8 +61,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import SlidesIcon from '@/ui/components/SlidesIcon.vue'
+import { computed } from 'vue'
 import { isAnimationEnabled } from '@/feature-flags/feature-flags'
 import {
   MOTION_PRESETS,
@@ -115,7 +78,6 @@ const props = defineProps<{
   duration?: number
   delay?: number
   hideHeader?: boolean
-  hideStage?: boolean
   title?: string
 }>()
 
@@ -130,36 +92,6 @@ const currentPresetName = computed(() => {
   const val = props.modelValue || ''
   if (!val || val === 'none') return 'slide-up'
   return val
-})
-
-const activePresetSummary = computed(() => {
-  const p = MOTION_PRESETS.find(m => m.name === currentPresetName.value)
-  const label = p ? p.label : currentPresetName.value
-  const d = props.duration ? `${props.duration}ms` : '450ms'
-  const del = props.delay ? ` · 延时${props.delay}ms` : ''
-  return `${label} · ${d}${del}`
-})
-
-const stagePlayKey = ref(0)
-
-function replayLiveStage() {
-  stagePlayKey.value++
-}
-
-watch(
-  () => [props.modelValue, props.duration, props.delay],
-  () => {
-    replayLiveStage()
-  }
-)
-
-const stageSampleStyle = computed(() => {
-  const dur = props.duration && props.duration > 0 ? props.duration : 450
-  const del = props.delay && props.delay > 0 ? props.delay : 0
-  return {
-    '--motion-duration': `${dur}ms`,
-    '--motion-delay': `${del}ms`,
-  }
 })
 
 function selectPreset(name: string) {
@@ -202,230 +134,6 @@ function onDelayChange(val: number) {
   font-weight: 600;
   color: var(--b3-theme-on-surface, #475569);
   margin-bottom: 2px;
-}
-
-/* 1. 动效即时试播舞台卡片 */
-.spm-motion-stage-card {
-  background: var(--b3-theme-surface, #f8fafc);
-  border: 1px solid var(--b3-border-color, #e2e8f0);
-  border-radius: 6px;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  overflow: hidden;
-}
-
-.spm-motion-stage-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.spm-stage-title-wrap {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.spm-stage-title {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--b3-theme-on-surface, #1e293b);
-}
-
-.spm-stage-badge {
-  font-size: 10px;
-  color: var(--b3-theme-primary, #3b82f6);
-  background: var(--b3-theme-primary-lightest, rgba(59, 130, 246, 0.12));
-  padding: 1px 5px;
-  border-radius: 3px;
-  font-weight: 500;
-}
-
-.spm-btn-stage-replay {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  padding: 2px 7px;
-  border-radius: 4px;
-  border: 1px solid var(--b3-border-color, #e2e8f0);
-  background: var(--b3-theme-background, #ffffff);
-  color: var(--b3-theme-on-surface, #475569);
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.spm-btn-stage-replay:hover {
-  background: var(--b3-theme-primary-lightest, rgba(59, 130, 246, 0.1));
-  border-color: var(--b3-theme-primary, #3b82f6);
-  color: var(--b3-theme-primary, #3b82f6);
-}
-
-.spm-btn-stage-replay :deep(.slides-icon) {
-  width: 11px;
-  height: 11px;
-}
-
-/* 舞台视口模拟画布 */
-.spm-motion-stage-viewport {
-  position: relative;
-  height: 52px;
-  background: var(--b3-theme-background, #ffffff);
-  border: 1px dashed var(--b3-border-color, #cbd5e1);
-  border-radius: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
-}
-
-.spm-motion-stage-sample {
-  width: 78%;
-  background: var(--b3-theme-surface, #f1f5f9);
-  border: 1px solid var(--b3-border-color, #e2e8f0);
-  border-radius: 4px;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-}
-
-.spm-sample-header-bar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-bottom: 1px;
-}
-
-.spm-sample-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--b3-theme-primary, #3b82f6);
-}
-
-.spm-sample-title-line {
-  height: 5px;
-  width: 45%;
-  background: var(--b3-theme-primary, #3b82f6);
-  opacity: 0.85;
-  border-radius: 2px;
-}
-
-.spm-sample-text-line {
-  height: 4px;
-  width: 90%;
-  background: var(--b3-theme-on-surface, #94a3b8);
-  opacity: 0.35;
-  border-radius: 2px;
-}
-
-.spm-sample-text-line.short {
-  width: 60%;
-}
-
-/* 试播舞台关键帧动画应用 */
-.stage-motion-fade-in {
-  animation: stageMotionFadeIn var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-slide-up {
-  animation: stageMotionSlideUp var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-slide-down {
-  animation: stageMotionSlideDown var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-slide-left {
-  animation: stageMotionSlideLeft var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-slide-right {
-  animation: stageMotionSlideRight var(--motion-duration, 0.45s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-zoom-in {
-  animation: stageMotionZoomIn var(--motion-duration, 0.4s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-bounce {
-  animation: stageMotionBounce var(--motion-duration, 0.6s) cubic-bezier(0.34, 1.56, 0.64, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-blur-in {
-  animation: stageMotionBlurIn var(--motion-duration, 0.55s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-wipe-up {
-  animation: stageMotionWipeUp var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-wipe-down {
-  animation: stageMotionWipeDown var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-wipe-left {
-  animation: stageMotionWipeLeft var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-.stage-motion-wipe-right {
-  animation: stageMotionWipeRight var(--motion-duration, 0.5s) cubic-bezier(0.16, 1, 0.3, 1) var(--motion-delay, 0s) both;
-}
-
-@keyframes stageMotionFadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes stageMotionSlideUp {
-  from { opacity: 0; transform: translateY(22px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes stageMotionSlideDown {
-  from { opacity: 0; transform: translateY(-22px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes stageMotionSlideLeft {
-  from { opacity: 0; transform: translateX(24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes stageMotionSlideRight {
-  from { opacity: 0; transform: translateX(-24px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes stageMotionZoomIn {
-  from { opacity: 0; transform: scale(0.6); }
-  to { opacity: 1; transform: scale(1); }
-}
-
-@keyframes stageMotionBounce {
-  0% { opacity: 0; transform: translateY(24px); }
-  60% { opacity: 1; transform: translateY(-5px); }
-  80% { transform: translateY(2px); }
-  100% { transform: translateY(0); }
-}
-
-@keyframes stageMotionBlurIn {
-  from { opacity: 0; filter: blur(12px); }
-  to { opacity: 1; filter: blur(0); }
-}
-
-@keyframes stageMotionWipeUp {
-  from { clip-path: inset(100% 0 0 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-@keyframes stageMotionWipeDown {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-@keyframes stageMotionWipeLeft {
-  from { clip-path: inset(0 0 0 100%); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-@keyframes stageMotionWipeRight {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0 0 0 0); }
 }
 
 /* 2. 可视化微动效网格 */

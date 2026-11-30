@@ -1,25 +1,19 @@
 import type { Plugin } from "siyuan"
 import { showMessage } from "siyuan"
 import {
-  getChildBlocks,
-  appendBlock,
   setBlockAttrs,
   sql,
 } from "@/api"
-import { requestAiChat } from "@/ai/ai-service"
-import { generateSpeakerNotesWithAI } from "@/ai/notes-generator"
-import { getEffectiveAiConfig } from "@/settings"
-import { globalDocumentCompiler } from "@/compiler/document-compiler"
 import { isFeatureDisabled } from "@/feature-flags/feature-flags"
 import { openDockImportDialog } from "@/main"
 import { clearSlideDividers, runAiAutoSplit } from "@/plugin/ai-auto-split-action"
-import { mirrorBlockSelection } from "@/sync/selection-mirror"
+import { resolveCurrentDocId } from "@/plugin/command-actions/doc-id"
+import { executeAiNotesCommand } from "@/plugin/command-actions/ai-notes"
+import { executeExportImagesCommand } from "@/plugin/command-actions/export-images"
 import { PropertyManagerBridge } from "@/synergy/property-manager-bridge"
 import { identifyAndNormalizeDocumentNotes } from "@/sync/notes-normalizer"
 import { runAutoAnimationForDocument } from "@/sync/auto-animation-normalizer"
 import type { ISlidesDocument } from "@/types/slides-protocol"
-import { hasAllSlidesHidden } from "@/types/slides-protocol"
-import { runHeadlessImageExport, resolveDocumentTitle } from "@/export/image-exporter"
 import { t } from "@/utils/i18n"
 
 export interface ISlidesPluginHost extends Plugin {
@@ -68,18 +62,15 @@ export function registerPluginCommands(plugin: ISlidesPluginHost): void {
     hotkey: "",
     enabled: () => true,
     execute: async () => {
-      if (!plugin.currentDocId) {
-        const activeEl = document.querySelector(".protyle-content[data-doc-id]")
-        plugin.currentDocId = activeEl?.getAttribute("data-doc-id") || ""
-      }
-      if (plugin.currentDocId) {
-        await setBlockAttrs(plugin.currentDocId, {
+      const docId = resolveCurrentDocId(plugin)
+      if (docId) {
+        await setBlockAttrs(docId, {
           "custom-slides-theme": "default",
           "custom-slides-aspect-ratio": "16/9",
           "custom-slides-default-transition": "slide-left",
         })
         showMessage("已为当前文档初始化即现属性")
-        plugin.compileCurrentDocument(plugin.currentDocId)
+        plugin.compileCurrentDocument(docId)
       }
     },
   })
@@ -110,59 +101,7 @@ export function registerPluginCommands(plugin: ISlidesPluginHost): void {
       langText: t("slidesAiNotes", "即现 AI: 自动为当前文档生成演讲者提词卡 (Notes)"),
       hotkey: "",
       enabled: () => true,
-      execute: async () => {
-        if (!plugin.currentDocId) {
-          const activeEl = document.querySelector(".protyle-content[data-doc-id]")
-          plugin.currentDocId = activeEl?.getAttribute("data-doc-id") || ""
-        }
-        if (!plugin.currentDocId) {
-          showMessage("请先打开一篇思源笔记文档")
-          return
-        }
-
-        const effective = getEffectiveAiConfig()
-        if (!effective) {
-          showMessage("未配置 AI 提词服务，请前往设置填写 API 配置或通过「API 旋钮 (siyuan-api-switch)」接管", 6000, "error")
-          return
-        }
-
-        showMessage("正在调用 AI 提炼演讲者口播提词...")
-        const rawBlocks: any[] = await getChildBlocks(plugin.currentDocId).catch(() => [])
-        const dummySlide = {
-          pageIndex: 1,
-          startBlockId: plugin.currentDocId,
-          frontmatter: {},
-          notes: "",
-          blocks: rawBlocks.map((r: any) => ({
-            id: r.id,
-            type: r.type,
-            content: r.content || "",
-            rawMarkdown: r.markdown || "",
-          })),
-          rawMarkdown: "",
-        }
-
-        try {
-          const notes = await generateSpeakerNotesWithAI(dummySlide, requestAiChat)
-          if (!notes) {
-            showMessage("AI 未返回可用的提词内容", 5000, "error")
-            return
-          }
-          const noteLines = notes.split(/\r?\n/).map((l: string) => `> ${l}`).join("\n")
-          const noteMd = `> [!NOTE] 💡 演讲备注\n${noteLines}\n{: custom-slides-note="true"}`
-          const appendRes: any = await appendBlock("markdown", noteMd, plugin.currentDocId).catch(() => null)
-          const newBlockId = appendRes?.[0]?.doOperations?.[0]?.id || appendRes?.[0]?.id
-          if (newBlockId) {
-            await setBlockAttrs(newBlockId, { "custom-slides-note": "true" })
-            globalDocumentCompiler.setBlockAttrOverride(newBlockId, { "custom-slides-note": "true" })
-            mirrorBlockSelection(newBlockId, plugin.app)
-          }
-          showMessage("已成功生成口播提词卡并插入为正文讲稿备注块")
-          plugin.compileCurrentDocument(plugin.currentDocId)
-        } catch (err: any) {
-          showMessage(`AI 提词生成失败: ${err?.message || err}`, 6000, "error")
-        }
-      },
+      execute: () => executeAiNotesCommand(plugin),
     })
   }
 
@@ -174,14 +113,7 @@ export function registerPluginCommands(plugin: ISlidesPluginHost): void {
       hotkey: "",
       enabled: () => true,
       execute: async () => {
-        let docId = plugin.currentDocId
-        if (!docId) {
-          const activeEl = document.querySelector(".protyle-content[data-doc-id]")
-          docId = activeEl?.getAttribute("data-doc-id") || ""
-          if (docId) {
-            plugin.currentDocId = docId
-          }
-        }
+        const docId = resolveCurrentDocId(plugin)
         if (!docId) {
           showMessage("请先在主编辑区打开幻灯片文档")
           return
@@ -204,14 +136,7 @@ export function registerPluginCommands(plugin: ISlidesPluginHost): void {
       hotkey: "",
       enabled: () => true,
       execute: async () => {
-        let docId = plugin.currentDocId
-        if (!docId) {
-          const activeEl = document.querySelector(".protyle-content[data-doc-id]")
-          docId = activeEl?.getAttribute("data-doc-id") || ""
-          if (docId) {
-            plugin.currentDocId = docId
-          }
-        }
+        const docId = resolveCurrentDocId(plugin)
         if (!docId) {
           showMessage("请先在主编辑区打开幻灯片文档")
           return
@@ -294,50 +219,12 @@ export function registerPluginCommands(plugin: ISlidesPluginHost): void {
 
   // 12. 导出幻灯片为图片包 (ZIP)（exportImage 开关关闭时不注册）
   if (!isFeatureDisabled("exportImage")) {
-    let isCommandExportingImages = false
     plugin.addCommand({
       langKey: "slidesExportImagesZip",
       langText: t("slidesExportImagesZip", "即现: 逐页导出幻灯片为高清图片包 (ZIP)"),
       hotkey: "",
       enabled: () => true,
-      execute: async () => {
-        // P1-B1 修复：置位必须先于任何 await，杜绝"检查→await→置位"窗口内的重入双跑；
-        // 编译已就绪时直接同步置位，未就绪路径在编译后于同一持锁区校验文档
-        if (isCommandExportingImages) {
-          showMessage("正在导出图片中，请稍候...", 2000)
-          return
-        }
-        isCommandExportingImages = true
-        try {
-          if (!plugin.latestCompiledDoc) {
-            await plugin.compileCurrentDocument()
-          }
-          if (!plugin.latestCompiledDoc) {
-            showMessage("请先打开并放映一篇思源笔记文档")
-            return
-          }
-          const doc = plugin.latestCompiledDoc
-          if (hasAllSlidesHidden(doc)) {
-            showMessage("当前文档所有页面均已隐藏，无可导出的可见幻灯片")
-            return
-          }
-          showMessage("正在启动后台沙箱并逐页导出幻灯片图片...")
-          const title = await resolveDocumentTitle(doc, plugin.currentDocId, plugin)
-          const res = await runHeadlessImageExport(doc, {
-            title,
-            onProgress: (current, total) => {
-              showMessage(`正在导出幻灯片图片 (${current} / ${total})...`, 2000)
-            },
-          })
-          if (res.success) {
-            showMessage(`🎉 成功导出 ${res.total || 0} 张幻灯片高清图片并已保存为 ${title}.zip！`, 4000)
-          } else {
-            showMessage(`导出图片失败：${res.error || "未知异常"}`)
-          }
-        } finally {
-          isCommandExportingImages = false
-        }
-      },
+      execute: () => executeExportImagesCommand(plugin),
     })
   }
 }

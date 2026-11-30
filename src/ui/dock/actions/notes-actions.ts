@@ -1,10 +1,8 @@
 import { ref } from "vue"
 import { confirm, showMessage } from "siyuan"
 import {
-  appendBlock,
   deleteBlock,
   getBlockKramdown,
-  insertBlock,
   setBlockAttrs,
   updateBlock,
 } from "@/api"
@@ -23,6 +21,8 @@ import {
   normalizeNoteBlock,
   scanDocumentForCandidateNotes,
 } from "@/sync/notes-normalizer"
+import { DEFAULT_NOTE_CONTENT, buildNoteCalloutMarkdown } from "./note-payload"
+import { insertNoteMarkdown, markNoteBlockAttrs } from "./note-insert"
 import type { IInspectorActionsContext } from "./attr-persistence"
 
 export interface INotesActionsDeps {
@@ -53,33 +53,21 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
   const { triggerSaveNotice } = deps
 
   async function createNoteBlockOnCurrentSlide(noteContent?: string) {
-    const content = noteContent || "在此输入本页讲稿提词..."
-    const noteLines = content.split(/\r?\n/).map(l => `> ${l}`).join("\n")
-    const markdownPayload = `> [!NOTE] 💡 演讲备注\n${noteLines}\n{: custom-slides-note="true"}`
+    const content = noteContent || DEFAULT_NOTE_CONTENT
+    const markdownPayload = buildNoteCalloutMarkdown(content)
 
     const slides = ctx.latestDoc.value?.slides || []
     const curSlide = ctx.targetSlide.value
     const curIdx = curSlide ? slides.findIndex(s => s === curSlide) : -1
 
-    let insertedRes: any = null
-    if (curIdx !== -1 && curIdx < slides.length - 1) {
-      const nextSlide = slides[curIdx + 1]
-      insertedRes = await insertBlock("markdown", markdownPayload, nextSlide.startBlockId)
-    } else {
-      const lastBlock = curSlide?.noteBlocks?.slice(-1)[0] || curSlide?.blocks?.slice(-1)[0]
-      const previousId = lastBlock?.id || curSlide?.startBlockId
-      if (previousId) {
-        insertedRes = await insertBlock("markdown", markdownPayload, undefined, previousId)
-      } else {
-        insertedRes = await appendBlock("markdown", markdownPayload, ctx.currentDocId.value)
-      }
-    }
-
-    const newId = insertedRes?.[0]?.doOperations?.[0]?.id || insertedRes?.[0]?.id
+    const newId = await insertNoteMarkdown(markdownPayload, {
+      slide: curSlide,
+      idx: curIdx,
+      slides,
+      docId: ctx.currentDocId.value,
+    })
     if (newId) {
-      await setBlockAttrs(newId, { [ATTR_ELEM_NOTE]: "true" })
-      globalDocumentCompiler.setBlockAttrOverride(newId, { [ATTR_ELEM_NOTE]: "true" })
-      mirrorBlockSelection(newId, ctx.plugin?.app)
+      await markNoteBlockAttrs(newId, { mirrorApp: ctx.plugin?.app })
     }
 
     if (ctx.plugin) {
@@ -103,9 +91,8 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
           }
         } catch (_) {}
 
-        const cleanContent = extractCleanNoteText(sourceText) || sourceText.replace(/<[^>]+>/g, "").trim() || "在此输入本页讲稿提词..."
-        const noteBody = cleanContent.split(/\r?\n/).map(line => `> ${line}`).join("\n")
-        const calloutMd = `> [!NOTE] 💡 演讲备注\n${noteBody}\n{: custom-slides-note="true"}`
+        const cleanContent = extractCleanNoteText(sourceText) || sourceText.replace(/<[^>]+>/g, "").trim() || DEFAULT_NOTE_CONTENT
+        const calloutMd = buildNoteCalloutMarkdown(cleanContent)
 
         await updateBlock("markdown", calloutMd, targetId)
         await setBlockAttrs(targetId, { [ATTR_ELEM_NOTE]: "true" })
@@ -219,7 +206,7 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
       if (result.notes) {
         const existingNoteBlockId = slideToUse.noteBlocks?.[0]?.id || ctx.currentSlideNoteBlockId.value
         if (existingNoteBlockId) {
-          const formattedNoteMd = `> [!NOTE] 💡 演讲备注\n${result.notes.split(/\r?\n/).map(l => `> ${l}`).join("\n")}\n{: custom-slides-note="true"}`
+          const formattedNoteMd = buildNoteCalloutMarkdown(result.notes)
           await updateBlock("markdown", formattedNoteMd, existingNoteBlockId)
           await setBlockAttrs(existingNoteBlockId, { [ATTR_ELEM_NOTE]: "true" })
           globalDocumentCompiler.setBlockAttrOverride(existingNoteBlockId, { [ATTR_ELEM_NOTE]: "true" })
@@ -227,26 +214,14 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
         } else {
           const curIdx = slides.findIndex(s => s === slideToUse)
           if (curIdx !== -1) {
-            const noteLines = result.notes.split(/\r?\n/).map(l => `> ${l}`).join("\n")
-            const markdownPayload = `> [!NOTE] 💡 演讲备注\n${noteLines}\n{: custom-slides-note="true"}`
-            let insertedRes: any = null
-            if (curIdx < slides.length - 1) {
-              const nextSlide = slides[curIdx + 1]
-              insertedRes = await insertBlock("markdown", markdownPayload, nextSlide.startBlockId)
-            } else {
-              const lastBlock = slideToUse.noteBlocks?.slice(-1)[0] || slideToUse.blocks?.slice(-1)[0]
-              const previousId = lastBlock?.id || slideToUse.startBlockId
-              if (previousId) {
-                insertedRes = await insertBlock("markdown", markdownPayload, undefined, previousId)
-              } else {
-                insertedRes = await appendBlock("markdown", markdownPayload, docId)
-              }
-            }
-            const newId = insertedRes?.[0]?.doOperations?.[0]?.id || insertedRes?.[0]?.id
+            const newId = await insertNoteMarkdown(buildNoteCalloutMarkdown(result.notes), {
+              slide: slideToUse,
+              idx: curIdx,
+              slides,
+              docId,
+            })
             if (newId) {
-              await setBlockAttrs(newId, { [ATTR_ELEM_NOTE]: "true" })
-              globalDocumentCompiler.setBlockAttrOverride(newId, { [ATTR_ELEM_NOTE]: "true" })
-              mirrorBlockSelection(newId, ctx.plugin?.app)
+              await markNoteBlockAttrs(newId, { mirrorApp: ctx.plugin?.app })
             }
           } else {
             await createNoteBlockOnCurrentSlide(result.notes)
@@ -264,11 +239,7 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
     }
   }
 
-  const DEFAULT_NOTE_PAYLOAD = (() => {
-    const content = "在此输入本页讲稿提词..."
-    const noteLines = content.split(/\r?\n/).map(l => `> ${l}`).join("\n")
-    return `> [!NOTE] 💡 演讲备注\n${noteLines}\n{: custom-slides-note="true"}`
-  })()
+  const DEFAULT_NOTE_PAYLOAD = buildNoteCalloutMarkdown(DEFAULT_NOTE_CONTENT)
 
   async function resolveDocumentSlides(): Promise<{ docId: string; slides: ISlidesVirtualPage[] }> {
     const docId = ctx.currentDocId.value || ctx.plugin?.currentDocId || ""
@@ -289,24 +260,14 @@ export function createNotesActions(ctx: IInspectorActionsContext, deps: INotesAc
     slides: ISlidesVirtualPage[],
     docId: string
   ) {
-    let insertedRes: any = null
-    if (idx < slides.length - 1) {
-      const nextSlide = slides[idx + 1]
-      insertedRes = await insertBlock("markdown", DEFAULT_NOTE_PAYLOAD, nextSlide.startBlockId)
-    } else {
-      const lastBlock = slide?.noteBlocks?.slice(-1)[0] || slide?.blocks?.slice(-1)[0]
-      const previousId = lastBlock?.id || slide?.startBlockId
-      if (previousId) {
-        insertedRes = await insertBlock("markdown", DEFAULT_NOTE_PAYLOAD, undefined, previousId)
-      } else {
-        insertedRes = await appendBlock("markdown", DEFAULT_NOTE_PAYLOAD, docId || ctx.currentDocId.value)
-      }
-    }
-
-    const newId = insertedRes?.[0]?.doOperations?.[0]?.id || insertedRes?.[0]?.id
+    const newId = await insertNoteMarkdown(DEFAULT_NOTE_PAYLOAD, {
+      slide,
+      idx,
+      slides,
+      docId: docId || ctx.currentDocId.value,
+    })
     if (newId) {
-      await setBlockAttrs(newId, { [ATTR_ELEM_NOTE]: "true" })
-      globalDocumentCompiler.setBlockAttrOverride(newId, { [ATTR_ELEM_NOTE]: "true" })
+      await markNoteBlockAttrs(newId)
     }
   }
 

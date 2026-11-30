@@ -89,6 +89,13 @@ describe('Inspector & Dock Tooltips UX Defensive System (侧栏检查器 Tooltip
   it('9. 卡片容器严禁外裹 b3-tooltips，杜绝与内部子控件产生双重重复 Tooltip 冲突', () => {
     // 卡片外部容器与头部不能直接具有 b3-tooltips，避免鼠标悬浮内部按钮时父级和子级同时触发
     expect(pageInspectorContent).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
+    // RF-039：页面动效子卡与提词子卡同样遵守统一卡片样式约束
+    const motionCardsContent = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/PageMotionCards.vue'), 'utf8')
+    const notesCardContent = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/PageNotesCard.vue'), 'utf8')
+    expect(motionCardsContent).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
+    expect(notesCardContent).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
+    expect(motionCardsContent).not.toContain('class="spm-control-desc"')
+    expect(notesCardContent).not.toContain('class="spm-control-desc"')
     expect(blockInspectorContent).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
     expect(docInspectorContent).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
     expect(pageInspectorContent).not.toMatch(/class="spm-control-header[^"]*b3-tooltips/)

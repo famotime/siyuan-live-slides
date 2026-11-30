@@ -4,25 +4,22 @@ import type {
 import {
   getFrontend,
   Plugin as SyPlugin,
-  showMessage,
 } from "siyuan"
 import { getBlockAttrs } from "@/api"
-import { globalDocumentCompiler } from "@/compiler/document-compiler"
 import {
   globalSandboxBridge,
   mountInspectorDock,
   mountPresenterTab,
   mountPreviewTab,
-  navigateDockToBlock,
   unmountInspectorDock,
   unmountPresenterTab,
   unmountPreviewTab,
-  updateDockDocument,
   updateInspectorCurrentBlock,
 } from "@/main"
 import { registerPluginCommands } from "@/plugin/command-registry"
 import type { ISlidesPluginHost } from "@/plugin/command-registry"
 import { ApiSwitchBridge } from "@/plugin/api-switch-bridge"
+import { CompileOrchestrator } from "@/plugin/compile-orchestrator"
 import { PreviewWindowManager, TAB_TYPE, PRESENTER_TAB_TYPE } from "@/plugin/preview-window-manager"
 import {
   buildPreviewTabTitle as buildTabTitle,
@@ -30,52 +27,12 @@ import {
   updatePreviewTabHeader as updateTabHeader,
 } from "@/plugin/preview-tab-title"
 import { globalInspectorSyncCoordinator } from "@/sync/inspector-sync-coordinator"
-import { globalCompileConsumerGate, HIDDEN_CONSUMER_COMPILE_DELAY_MS } from "@/sync/compile-consumer-gate"
-import { CompileScheduler } from "@/sync/compile-scheduler"
+import { globalCompileConsumerGate } from "@/sync/compile-consumer-gate"
 import { InspectorSyncThrottle } from "@/sync/inspector-sync-cache"
-import { isMultiBlockSelected } from "@/sync/selection-mirror"
+import { handleEditorClick, handleSelectionChange, type ICursorLinkCtx } from "@/sync/cursor-link"
 import type { ISlidesDocument } from "@/types/slides-protocol"
 import { setI18nMessages } from "@/utils/i18n"
 import "@/index.scss"
-
-/** 自动编译防抖时长：编辑器事务停歇该时长后才向内核发起编译 */
-const AUTO_COMPILE_DEBOUNCE_MS = 150
-
-/** 编译失败用户提示限频间隔：内核持续异常时避免每个防抖周期都弹出消息 */
-const COMPILE_ERROR_NOTIFY_INTERVAL_MS = 10_000
-
-/**
- * 从编译模型提取全部块 ID 索引（含页分割线、正文块、备注块与 allBlockIds）
- * 用于 ws 事务块归属反查：内核广播的 transactions 不携带可靠 rootID（前端未填充），
- * 只能以最近一次编译的块索引判定事务真正触及的文档。
- */
-function buildCompiledBlockIndex(doc: ISlidesDocument): Set<string> {
-  const ids = new Set<string>()
-  if (doc.docId) {
-    ids.add(doc.docId)
-  }
-  for (const slide of doc.slides || []) {
-    if (slide.startBlockId) {
-      ids.add(slide.startBlockId)
-    }
-    for (const block of slide.blocks || []) {
-      if (block.id) {
-        ids.add(block.id)
-      }
-    }
-    for (const block of slide.noteBlocks || []) {
-      if (block.id) {
-        ids.add(block.id)
-      }
-    }
-    for (const id of slide.allBlockIds || []) {
-      if (id) {
-        ids.add(id)
-      }
-    }
-  }
-  return ids
-}
 
 // 专属 SVG 幻灯片放映图标
 const ICON_SLIDES_SVG = `<symbol id="iconSlides" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="0.833" stroke-linecap="round" stroke-linejoin="round">
@@ -105,20 +62,15 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
   public previewTab: any = null
   public latestCompiledDoc: ISlidesDocument | null = null
   public setting: any = null
-  private debounceTimer: number | null = null
   private activeCursorBlockId = ""
   private cancelledCursorBlockId = ""
-  // P0 优化：编译消费者门闩 + 脏文档集合（多文档不互相覆盖）+ 单飞/代际调度
-  private compileScheduler = new CompileScheduler()
-  private dirtyDocs = new Set<string>()
-  /** 最近一次编译成功的块索引：ws 事务归属反查用 */
-  private compiledBlockIndex = new Set<string>()
-  private lastCompileErrorNotifyAt = 0
+  /** P0 优化：编译编排（脏集合 + 消费者门闩 + 单飞代际 + 块索引反查）自 RF-037 起收敛于编排器 */
+  private compileOrchestrator = new CompileOrchestrator(this)
+  /** 光标联动节流：同一块的重复触发在时间窗内只同步一次 */
+  private inspectorSyncThrottle = new InspectorSyncThrottle()
   private startupTimers: Array<ReturnType<typeof setTimeout>> = []
   private apiSwitchBridge: ApiSwitchBridge | null = null
   private previewWindowManager = new PreviewWindowManager(this)
-  /** 光标联动节流：同一块的重复触发在时间窗内只同步一次 */
-  private inspectorSyncThrottle = new InspectorSyncThrottle()
 
   private onSwitchProtyleBound = this.onSwitchProtyle.bind(this)
   private onWsMainBound = this.onWsMain.bind(this)
@@ -128,6 +80,22 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
   private onClickEditorContentBound = this.onClickEditorContent.bind(this)
   private onVisibilityChangeBound = this.onVisibilityChange.bind(this)
   private onRequestCompileBound = () => this.compileCurrentDocument()
+
+  /** 光标联动上下文：状态仍由插件字段持有，联动管线委托 cursor-link（RF-037） */
+  private cursorLinkCtx: ICursorLinkCtx = {
+    getActiveCursorBlockId: () => this.activeCursorBlockId,
+    setActiveCursorBlockId: (id) => { this.activeCursorBlockId = id },
+    getCancelledCursorBlockId: () => this.cancelledCursorBlockId,
+    setCancelledCursorBlockId: (id) => { this.cancelledCursorBlockId = id },
+    getCurrentDocId: () => this.currentDocId,
+    setCurrentDocId: (id) => { this.currentDocId = id },
+    hasLatestCompiledDoc: () => Boolean(this.latestCompiledDoc),
+    markCompileDirty: (docId) => this.markCompileDirty(docId),
+    resolveDocIdFromElement: (el) => this.resolveDocIdFromElement(el),
+    switchToDocGlobalInspector: (docId, titleText) => this.switchToDocGlobalInspector(docId, titleText),
+    syncInspectorBlock: (blockEl, blockId, blockType) => this.syncInspectorBlock(blockEl, blockId, blockType),
+    isLocatingLocked: (blockId) => globalInspectorSyncCoordinator.isLocatingLocked(blockId),
+  }
 
   async onload() {
     const frontEnd = getFrontend()
@@ -320,18 +288,13 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
       this.apiSwitchBridge.destroy()
       this.apiSwitchBridge = null
     }
-    if (this.debounceTimer) {
-      window.clearTimeout(this.debounceTimer)
-      this.debounceTimer = null
-    }
     // 启动探测定时器必须随插件卸载回收，防止穿越卸载重排脏编译
     for (const timer of this.startupTimers) {
       clearTimeout(timer)
     }
     this.startupTimers = []
-    this.compileScheduler.reset()
+    this.compileOrchestrator.reset()
     this.inspectorSyncThrottle.reset()
-    this.dirtyDocs.clear()
     globalCompileConsumerGate.clear()
     // 与 onload 逐一对称注销，杜绝匿名闭包泄漏使旧实例穿越卸载驱动编译
     this.eventBus.off("switch-protyle", this.onSwitchProtyleBound)
@@ -467,85 +430,23 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
     this.markCompileDirty(this.resolveAffectedDocId(data))
   }
 
-  /**
-   * 反查 ws 事务真正触及的文档 id
-   *
-   * 内核广播的 transactions 携带的 Operation.rootID 前端未可靠填充（app/src 未赋值，
-   * kernel/model/transaction.go 亦注明"思源内部暂时没有用到"），无法直接读取；
-   * 改用最近一次编译成功的块索引判定事务块归属，未命中（尚未编译过的文档）时回退当前文档。
-   */
+  /** ws 事务归属反查委托（块索引维护在编排器内） */
   private resolveAffectedDocId(data: any): string {
-    const ops: Array<{ id?: string }> = []
-    if (Array.isArray(data?.data)) {
-      for (const tx of data.data) {
-        if (Array.isArray(tx?.doOperations)) {
-          ops.push(...tx.doOperations)
-        }
-      }
-    }
-    if (ops.length === 0) {
-      return ""
-    }
-    if (this.compiledBlockIndex.size > 0 && ops.some(op => op?.id && this.compiledBlockIndex.has(op.id))) {
-      return this.latestCompiledDoc?.docId || ""
-    }
-    return ""
+    return this.compileOrchestrator.resolveAffectedDocId(data)
   }
 
   /**
-   * 登记脏文档并排程一次自动编译（消费者不可见时仅登记，不发请求）
-   *
-   * 脏文档采用集合而非单槽：多文档交替编辑（分屏/固定预览）时不会互相覆盖，
-   * 修复单键 dirtyDocId 在高频切文档时的丢更新缺陷（FSM-1 在插件层的回归）。
+   * 登记脏文档并排程一次自动编译（委托编译编排器）
    */
   private markCompileDirty(docId?: string) {
-    const target = docId || this.currentDocId || this.getActiveDocumentId()
-    if (!target) return
-    // 首次编译阶段 currentDocId 可能为空：此处补齐，避免后续结果因 id 缺失被判定为过期
-    if (!this.currentDocId) {
-      this.currentDocId = target
-    }
-    this.dirtyDocs.add(target)
-    this.scheduleDirtyCompile()
-  }
-
-  /**
-   * 排程脏文档编译：消费者可见性决定延迟
-   * - 消费者全部关闭（none）：只保留脏标记，不发请求
-   * - 消费者被宿主隐藏（hidden）：有界低频编译，保证同步不会长时间停摆
-   * - 消费者可见（visible）：编辑器静默 AUTO_COMPILE_DEBOUNCE_MS 后编译
-   */
-  private scheduleDirtyCompile(delay: number = AUTO_COMPILE_DEBOUNCE_MS) {
-    if (this.debounceTimer) {
-      window.clearTimeout(this.debounceTimer)
-      this.debounceTimer = null
-    }
-    if (this.dirtyDocs.size === 0) return
-
-    const visibility = globalCompileConsumerGate.getVisibility()
-    if (visibility === "none") {
-      // 预览页签与 Dock 均已关闭：只保留脏标记，待消费者重新挂载时补跑
-      return
-    }
-    const effectiveDelay = visibility === "visible" ? delay : Math.max(delay, HIDDEN_CONSUMER_COMPILE_DELAY_MS)
-
-    this.debounceTimer = window.setTimeout(() => {
-      this.debounceTimer = null
-      // 快照后清空集合再逐个编译：批量文档经调度器单飞合并，杜绝单槽覆盖丢更新
-      const docs = Array.from(this.dirtyDocs)
-      this.dirtyDocs.clear()
-      for (const docId of docs) {
-        void this.compileCurrentDocument(docId, { reason: "auto" })
-      }
-    }, effectiveDelay)
+    this.compileOrchestrator.markCompileDirty(docId)
   }
 
   /**
    * 消费者重新可见（预览页签/Dock 挂载、窗口恢复可见）时立即补跑积压编译
    */
   public flushDirtyCompile() {
-    if (this.dirtyDocs.size === 0) return
-    this.scheduleDirtyCompile(0)
+    this.compileOrchestrator.flushDirtyCompile()
   }
 
   /**
@@ -575,119 +476,17 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
   }
 
   /**
-   * 监听编辑器点击事件（点击任意块联动光标并更新右侧演示配置面板）
+   * 监听编辑器点击事件（点击任意块联动光标并更新右侧演示配置面板，管线委托 cursor-link）
    */
   private onEditorClick(e: MouseEvent) {
-    const target = e.target as HTMLElement | null
-    if (!target) return
-
-    // 若当前编辑区处于多选状态（包含思源整块多选或跨块文本连续划选），保持当前设置界面与预览不跳转
-    const protyleRoot = target.closest?.(".protyle") || target.closest?.(".protyle-wysiwyg")
-    if (isMultiBlockSelected(protyleRoot)) {
-      return
-    }
-
-    const titleEl = (target.closest(".protyle-title") || target.closest(".protyle-background")) as HTMLElement | null
-    const isDocHeader = Boolean(titleEl)
-
-    if (isDocHeader) {
-      const docId = this.resolveDocIdFromElement(target)
-      if (docId) {
-        if (this.activeCursorBlockId !== docId) {
-          const actualTitleEl = (titleEl || document.querySelector(`.protyle-title[data-node-id="${docId}"]`) || document.querySelector(`.protyle[data-doc-id="${docId}"] .protyle-title`)) as HTMLElement | null
-          const titleInput = actualTitleEl?.querySelector(".protyle-title__input") as HTMLElement | null
-          const titleText = (titleInput?.innerText || actualTitleEl?.innerText || "").trim()
-          this.switchToDocGlobalInspector(docId, titleText)
-        }
-      }
-      return
-    }
-
-    const protyle = target.closest(".protyle-wysiwyg")
-    if (!protyle) return
-
-    const blockEl = target.closest("[data-node-id]") as HTMLElement | null
-    if (!blockEl) return
-
-    const blockId = blockEl.getAttribute("data-node-id")
-    const blockType = blockEl.getAttribute("data-type") || ""
-    if (blockId) {
-      this.cancelledCursorBlockId = ""
-      if (!this.currentDocId) {
-        this.currentDocId = this.resolveDocIdFromElement(target) || ""
-      }
-      if (this.currentDocId && !this.latestCompiledDoc) {
-        this.markCompileDirty(this.currentDocId)
-      }
-      if (blockId !== this.activeCursorBlockId) {
-        this.activeCursorBlockId = blockId
-        navigateDockToBlock(blockId)
-      }
-      this.syncInspectorBlock(blockEl, blockId, blockType)
-    }
+    void handleEditorClick(this.cursorLinkCtx, e)
   }
 
   /**
-   * 监听选区变化（键盘上下左右移动光标时联动幻灯片与配置面板）
+   * 监听选区变化（键盘上下左右移动光标时联动幻灯片与配置面板，管线委托 cursor-link）
    */
   private onSelectionChange() {
-    if (typeof window === "undefined") return
-    const sel = window.getSelection()
-    if (!sel || sel.rangeCount === 0) return
-    const anchor = sel.anchorNode
-    if (!anchor) return
-
-    const el = (anchor.nodeType === Node.ELEMENT_NODE ? (anchor as Element) : anchor.parentElement) as HTMLElement | null
-    if (!el) return
-
-    // 若当前编辑区处于多选状态（包含思源整块多选或跨块文本连续划选），保持当前设置界面与预览不跳转
-    const protyleRoot = el.closest?.(".protyle") || el.closest?.(".protyle-wysiwyg")
-    if (isMultiBlockSelected(protyleRoot)) {
-      return
-    }
-
-    const titleEl = (el.closest(".protyle-title") || el.closest(".protyle-background")) as HTMLElement | null
-    const isDocHeader = Boolean(titleEl)
-
-    if (isDocHeader) {
-      const docId = this.resolveDocIdFromElement(el as HTMLElement)
-      if (docId) {
-        if (this.activeCursorBlockId !== docId) {
-          const actualTitleEl = (titleEl || document.querySelector(`.protyle-title[data-node-id="${docId}"]`) || document.querySelector(`.protyle[data-doc-id="${docId}"] .protyle-title`)) as HTMLElement | null
-          const titleInput = actualTitleEl?.querySelector(".protyle-title__input") as HTMLElement | null
-          const titleText = (titleInput?.innerText || actualTitleEl?.innerText || "").trim()
-          this.switchToDocGlobalInspector(docId, titleText)
-        }
-      }
-      return
-    }
-
-    if (!el.closest(".protyle-wysiwyg")) return
-
-    const blockEl = el.closest("[data-node-id]") as HTMLElement | null
-    const blockId = blockEl?.getAttribute("data-node-id")
-    const blockType = blockEl?.getAttribute("data-type") || ""
-    if (blockEl && blockId) {
-      // FSM-2 缺陷修复：反向定位平滑滚动期间屏蔽沿途中间过渡块的选区触发
-      if (globalInspectorSyncCoordinator.isLocatingLocked(blockId)) {
-        return
-      }
-
-      if (!this.currentDocId) {
-        this.currentDocId = this.resolveDocIdFromElement(el) || ""
-      }
-      if (this.currentDocId && !this.latestCompiledDoc) {
-        this.markCompileDirty(this.currentDocId)
-      }
-      if (blockId !== this.activeCursorBlockId) {
-        if (blockId === this.cancelledCursorBlockId) {
-          return
-        }
-        this.activeCursorBlockId = blockId
-        navigateDockToBlock(blockId)
-      }
-      this.syncInspectorBlock(blockEl, blockId, blockType)
-    }
+    void handleSelectionChange(this.cursorLinkCtx)
   }
 
   private async syncInspectorBlock(blockEl: HTMLElement, blockId: string, blockType: string) {
@@ -706,10 +505,7 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
   }
 
   /**
-   * 提取并编译当前文档为即现模型，推送给 Dock
-   */
-  /**
-   * 编译指定文档为即现模型，推送给 Dock 与预览页签
+   * 编译指定文档为即现模型，推送给 Dock 与预览页签（管线委托编译编排器）
    *
    * @param targetDocId 目标文档 id，缺省取当前文档
    * @param options.reason "auto" 表示由编辑器事件驱动，需要经过消费者门闩与单飞合并；
@@ -719,68 +515,7 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
     targetDocId?: string,
     options?: { reason?: "auto" | "explicit" },
   ): Promise<void> {
-    const reason = options?.reason ?? "explicit"
-    let docId = targetDocId || this.currentDocId
-    if (!docId) {
-      const inferredId = this.getActiveDocumentId()
-      if (inferredId) {
-        this.currentDocId = inferredId
-        docId = inferredId
-      } else {
-        return
-      }
-    }
-
-    // P0-1：自动编译在消费者全部关闭时只登记脏文档，不向内核发起请求
-    if (reason === "auto" && globalCompileConsumerGate.getVisibility() === "none") {
-      this.dirtyDocs.add(docId)
-      return
-    }
-
-    // P0-3：单飞合并——已有编译在执行时只登记最新待编译文档，杜绝编译重叠叠加
-    const generation = this.compileScheduler.tryBegin(docId)
-    if (generation === null) {
-      return
-    }
-    this.dirtyDocs.delete(docId)
-
-    try {
-      const slidesDoc = await globalDocumentCompiler.compile(docId)
-      // P0-3：代际校验——期间有更新的编译请求时丢弃过期结果；
-      // 仅当明确知道用户已切到其它文档时（currentDocId 非空且不一致）才不回写，避免首编译阶段空 id 导致结果被误丢
-      const docSwitchedAway = Boolean(this.currentDocId) && docId !== this.currentDocId
-      if (!this.compileScheduler.isStale(generation) && !docSwitchedAway) {
-        if (!this.currentDocId) {
-          this.currentDocId = docId
-        }
-        this.latestCompiledDoc = slidesDoc
-        this.compiledBlockIndex = buildCompiledBlockIndex(slidesDoc)
-        updateDockDocument(slidesDoc, docId)
-        void this.updatePreviewTabHeader("", docId)
-
-        // 全量巡检并清除 Protyle 编辑区中的陈旧/残留即现 DOM 属性与角标
-        this.purgeStaleDomSlidesAttrs(slidesDoc)
-      }
-    } catch (err) {
-      // 编译失败必须保留 lastGoodDoc（编译器已改为上抛而非返回空文档兜底），
-      // 并以限频方式提示用户，避免内核持续异常时每个防抖周期都弹消息
-      console.error("[SiYuanLiveSlides] Failed to compile document:", err)
-      const now = Date.now()
-      if (now - this.lastCompileErrorNotifyAt > COMPILE_ERROR_NOTIFY_INTERVAL_MS) {
-        this.lastCompileErrorNotifyAt = now
-        showMessage("演示文档编译失败，已保留上次成功的预览结果", 4000)
-      }
-    } finally {
-      const pendingBatch = this.compileScheduler.finishBatch()
-      const pendingDocId = pendingBatch.length > 0 ? pendingBatch[0] : this.compileScheduler.finish()
-      // 补跑被合并的请求：重新走脏标记与防抖，保证全部待编译文档均不遗漏，且"编辑器静默后才编译"
-      if (pendingDocId) {
-        this.markCompileDirty(pendingDocId)
-      }
-      for (let i = 1; i < pendingBatch.length; i++) {
-        this.markCompileDirty(pendingBatch[i])
-      }
-    }
+    return this.compileOrchestrator.compileDocument(targetDocId, options)
   }
 
   public purgeStaleDomSlidesAttrs(doc: ISlidesDocument): void {

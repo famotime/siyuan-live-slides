@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import fs from 'fs'
+import path from 'path'
 import MotionSelector from '../src/ui/components/MotionSelector.vue'
 import {
   MOTION_PRESETS,
@@ -138,5 +140,28 @@ describe('MotionSelector - 入场微动效与多模式可视化选择器', () =>
     expect(parsed.preset).toBe('bounce')
     expect(parsed.duration).toBe(500)
     expect(parsed.delay).toBe(150)
+  })
+
+  it('RF-032: 试播舞台死代码已清除，组件收敛为网格 + 参数选择器', () => {
+    const selectorSrc = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/MotionSelector.vue'), 'utf-8')
+    const inspectorSrc = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/BlockInspectorSection.vue'), 'utf-8')
+
+    // 永不渲染的舞台实现（唯一使用点固定 hide-stage=true）应整体移除
+    expect(selectorSrc).not.toContain('spm-motion-stage-card')
+    expect(selectorSrc).not.toContain('stagePlayKey')
+    expect(selectorSrc).not.toContain('replayLiveStage')
+    expect(selectorSrc).not.toContain('stageSampleStyle')
+    expect(selectorSrc).not.toContain('activePresetSummary')
+    expect(selectorSrc).not.toContain('stage-motion-')
+    expect(selectorSrc).not.toContain('hideStage')
+
+    // 调用方不再传递 hide-stage
+    expect(inspectorSrc).not.toContain(':hide-stage')
+
+    // 网格与参数选择器职责保持完整
+    expect(selectorSrc).toContain('spm-motion-grid')
+    expect(selectorSrc).toContain('MOTION_DURATION_OPTIONS')
+    expect(selectorSrc).toContain('MOTION_DELAY_OPTIONS')
+    expect(selectorSrc).toContain('selectPreset')
   })
 })

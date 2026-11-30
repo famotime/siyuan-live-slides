@@ -144,15 +144,16 @@ describe("三端玻璃拟态样式", () => {
 })
 
 describe("UI 入口接线", () => {
-  const pageInspectorSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageInspectorSection.vue"), "utf-8")
+  // RF-039：四张页面动效卡拆分至 PageMotionCards.vue，断言目标随实现迁移
+  const motionCardsSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/PageMotionCards.vue"), "utf-8")
   const dockViewSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/dock/SlidesInspectorDockView.vue"), "utf-8")
 
   it("页面检查器提供卡片风格三态选择（跟随主题/玻璃拟态/关闭），受 cardStyle flag 控制", () => {
-    expect(pageInspectorSrc).toContain("v-if=\"isCardStyleEnabled\"")
-    expect(pageInspectorSrc).toContain("const isCardStyleEnabled = computed(() => isFeatureEnabled('cardStyle'))")
-    expect(pageInspectorSrc).toContain("@click=\"$emit('update:pageCardStyle', 'glass')\"")
-    expect(pageInspectorSrc).toContain("@click=\"$emit('update:pageCardStyle', 'none')\"")
-    expect(pageInspectorSrc).toContain("@click=\"$emit('update:pageCardStyle', '')\"")
+    expect(motionCardsSrc).toContain("v-if=\"isCardStyleEnabled\"")
+    expect(motionCardsSrc).toContain("const isCardStyleEnabled = computed(() => isFeatureEnabled('cardStyle'))")
+    expect(motionCardsSrc).toContain("@click=\"$emit('update:pageCardStyle', 'glass')\"")
+    expect(motionCardsSrc).toContain("@click=\"$emit('update:pageCardStyle', 'none')\"")
+    expect(motionCardsSrc).toContain("@click=\"$emit('update:pageCardStyle', '')\"")
   })
 
   it("Dock 视图接线页面属性读写与事件回传", () => {
