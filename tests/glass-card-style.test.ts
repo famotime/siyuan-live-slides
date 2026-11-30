@@ -95,6 +95,7 @@ describe("三端玻璃拟态样式", () => {
     expect(glassStyles).toContain(".slides-card-glass .fact-stat-card")
     expect(glassStyles).toContain(".slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block)")
     expect(glassStyles).toContain(".slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li")
+    expect(glassStyles).toContain(".slides-card-glass :is(.slide-block, .pdf-block) > div > :is(ul, ol) > li")
     expect(glassStyles).toContain("color-mix(in srgb, var(--slide-bg, #ffffff) 55%, transparent)")
     expect(glassStyles).toContain("backdrop-filter: blur(18px) saturate(165%);")
     expect(glassStyles).toContain("-webkit-backdrop-filter: blur(18px) saturate(165%);")
@@ -136,6 +137,7 @@ describe("三端玻璃拟态样式", () => {
     // 截图导出静态化：is-capturing 下关闭 backdrop-filter
     expect(sandboxHtml).toContain(".is-capturing .slides-card-glass .fact-stat-card")
     expect(sandboxHtml).toContain(".is-capturing .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block)")
+    expect(sandboxHtml).toContain(".slides-card-glass :is(.slide-block, .pdf-block) > div > :is(ul, ol) > li")
   })
 
   it("getSharedLayoutStyles 不包含玻璃样式（独立函数便于三端按需注入）", () => {

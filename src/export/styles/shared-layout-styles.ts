@@ -821,6 +821,7 @@ export function getCardGlassStyles(): string {
     ".slides-card-glass .fact-stat-card",
     ".slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block)",
     ".slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li",
+    ".slides-card-glass :is(.slide-block, .pdf-block) > div > :is(ul, ol) > li",
   ].join(",\n    ")
   const darkCardSelectors = cardSelectors
     .split(",\n    ")
@@ -845,8 +846,10 @@ export function getCardGlassStyles(): string {
     .slides-card-glass .layout-clover-grid .slide-block:not(.slide-styled-block) {
       padding: 16px 18px;
     }
-    .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li {
-      padding: 10px 14px;
+    .slides-card-glass :is(.slide-block, .pdf-block) > :is(ul, ol) > li,
+    .slides-card-glass :is(.slide-block, .pdf-block) > div > :is(ul, ol) > li {
+      padding: 10px 14px !important;
+      margin-bottom: 8px;
     }
     /* 打印/截图端静态化：backdrop-filter 在打印与 html2canvas 截图路径不渲染，
        半透明底自然保留（与 PDF 导出视觉一致），显式置 none 避免 Chromium 打印伪影 */
