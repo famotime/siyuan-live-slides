@@ -224,19 +224,6 @@ lanshu-html-ppt-templates 是一套**纯 HTML + CSS + 原生 JS、零依赖零�
 
 ---
 
-## 5. P0 首批方案概要
-
-> 逐项任务拆解、文件清单与测试要点详见《演示效果增强P0批次实施方案.md》，此处仅列要点。
-> **实施状态（2026-11-29）：P0 五项已全部落地**——stagger（页面级 + 文档级 IAL、双端运行时）、入场预设 +5、转场预设 +5、statement/chapter 版式（三端）；附带修复 standalone `runSlideAnimations(stage)` 未定义引用的既有 bug；回归 120 套件 / 1178 用例全绿。
-
-1. **交错入场 stagger**：解析层（`scope-mapper.ts`）进 frontmatter → 三端渲染写 `--stagger-i/--stagger-step` → CSS 延迟公式统一 → `PageInspectorSection` 加开关与步长 → feature flag `motionStagger` 编译层拦截；
-2. **入场预设 +5**：flag 类型与 KEYS 数组 → `motion-presets.ts` 元数据 → keyframes（含 `.v-click-hidden` 抑制）双端 CSS → UI 自动带出；
-3. **转场 +5**：`TransitionSelector.vue` 枚举与悬停预览 → 沙箱 `.transition-*` CSS（dip 黑场渐入、flash 白闪、dissolve blur 溶解、inkwash blur+saturate、wipe clip-path）；
-4. **statement**：三端分支 + 反色容器类，PPT 语境=「大字报」强化版；
-5. **chapter**：三端分支 + 大序号装饰，标题/副标题槽位复用现有 slot 机制。
-
----
-
 ## 6. 风险与注意事项
 
 1. **standalone 字节级快照测试**：改动 `standalone-runtime-sections/*` 后必须重录 `tests/standalone-runtime-sections.test.ts` 基线，评审时人工确认 diff 仅为预期新增；
