@@ -84,6 +84,8 @@ export interface ISlidesPluginConfig {
   normalizeHeadingSizes?: boolean
   showUnorderedListMarkers?: boolean
   showOrderedListMarkers?: boolean
+  /** 运行时由宿主注入：非全屏预览失焦时暂停循环动态背景动画（不持久化到块属性） */
+  pauseBgMotionOnEdit?: boolean
   title?: string
 }
 

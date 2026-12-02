@@ -947,6 +947,16 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       to { transform: scale(1); }
     }
 
+    /* 页面可见性节能暂停（P1-4）：标签页/窗口不可见时暂停常驻循环背景动画 */
+    .slides-bg-paused .slides-bg-motion-aurora::after,
+    .slides-bg-paused .slides-bg-motion-grain::after,
+    .slides-bg-paused .slides-bg-motion-snow::after,
+    .slides-bg-paused .slides-bg-motion-grid-flow::after,
+    .slides-bg-paused .slides-bg-kenburns-in::before,
+    .slides-bg-paused .slides-bg-kenburns-out::before {
+      animation-play-state: paused !important;
+    }
+
     /* reduced-motion：动态背景与 Ken Burns 全部静态化（Ken Burns out 复位到 scale(1) 避免静止偏移） */
     @media (prefers-reduced-motion: reduce) {
       .slides-bg-motion-aurora::after,

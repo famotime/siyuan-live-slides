@@ -162,6 +162,16 @@ describe("双端运行时挂类与样式", () => {
     expect(sandboxHtml).toContain(".slides-bg-motion-snow::after")
     expect(sandboxHtml).not.toContain(".slides-bg-motion-aurora::before")
   })
+
+  it("双端支持页面不可见与编辑态失焦节能暂停（slides-bg-paused）", () => {
+    expect(extraStyles).toContain(".slides-bg-paused .slides-bg-motion-aurora::after")
+    expect(extraStyles).toContain("animation-play-state: paused !important;")
+    expect(script).toContain("function syncStandaloneBgMotionPause()")
+    expect(script).toContain('document.addEventListener("visibilitychange", syncStandaloneBgMotionPause)')
+    expect(sandboxHtml).toContain(".slides-bg-paused .slides-bg-motion-aurora::after")
+    expect(sandboxHtml).toContain("function syncBgMotionEnergySaving()")
+    expect(sandboxHtml).toContain("config.value?.pauseBgMotionOnEdit")
+  })
 })
 
 describe("UI 入口接线", () => {

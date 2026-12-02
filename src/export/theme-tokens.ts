@@ -417,20 +417,15 @@ ${buildModeOverrides("dark", "light")}`
 }
 
 /**
- * 构建 PDF 打印端单主题页面变量与明暗配色 CSS
+ * 构建 PDF 打印端单主题页面变量与明暗配色 CSS（全部 9 套主题统一注入 --slide-bg/--slide-text/--slide-accent）
  */
 export function buildPdfThemeVariablesCss(id: TExportThemeId): string {
   const t = THEME_TOKENS[id]
   const letterSpacingLine = t.pdfLetterSpacing
     ? `\n      letter-spacing: ${t.pdfLetterSpacing};`
     : ""
-  const injectCssVars = id !== "tech" && id !== "seriph" && id !== "apple-basic"
-  const baseVars = injectCssVars
-    ? `\n      --slide-bg: ${t.light.bg};\n      --slide-text: ${t.light.text};\n      --slide-accent: ${t.light.accent};`
-    : ""
-  const darkVars = injectCssVars
-    ? `\n      --slide-bg: ${t.dark.bg};\n      --slide-text: ${t.dark.text};\n      --slide-accent: ${t.dark.accent};`
-    : ""
+  const baseVars = `\n      --slide-bg: ${t.light.bg};\n      --slide-text: ${t.light.text};\n      --slide-accent: ${t.light.accent};`
+  const darkVars = `\n      --slide-bg: ${t.dark.bg};\n      --slide-text: ${t.dark.text};\n      --slide-accent: ${t.dark.accent};`
 
   return `
     .pdf-slide-page.slides-theme-${id} {
@@ -444,4 +439,14 @@ export function buildPdfThemeVariablesCss(id: TExportThemeId): string {
       background: ${t.dark.bg};
       color: ${t.dark.text};${darkVars}
     }`
+}
+
+/**
+ * 生成沙箱端（public/slides-client/index.html）全部 9 套主题变量与视口明暗覆盖 CSS 单一来源块
+ */
+export function buildAllSandboxThemeTokensCss(): string {
+  return [
+    ...EXPORT_THEME_IDS.map((id) => buildStandaloneThemeVariablesCss(id)),
+    buildStandaloneViewportThemeOverridesCss(),
+  ].join("\n")
 }

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
+import fs from "fs"
+import path from "path"
 import {
   EXPORT_THEME_IDS,
   THEME_TOKENS,
+  buildAllSandboxThemeTokensCss,
   buildPdfThemeVariablesCss,
   buildStandaloneThemeVariablesCss,
   buildStandaloneViewportThemeOverridesCss,
@@ -75,5 +78,35 @@ describe("theme-tokens (双端 9 套主题色板与字体栈单一来源)", () =
       expect(buildStandaloneThemeVariablesCss(id)).not.toContain("undefined")
       expect(buildPdfThemeVariablesCss(id)).not.toContain("undefined")
     }
+  })
+
+  it("PDF 端全部 9 套主题（含 tech/seriph/apple-basic）均注入 --slide-bg/--slide-text/--slide-accent", () => {
+    for (const id of EXPORT_THEME_IDS) {
+      const css = buildPdfThemeVariablesCss(id)
+      const token = THEME_TOKENS[id]
+      expect(css).toContain(`--slide-bg: ${token.light.bg};`)
+      expect(css).toContain(`--slide-text: ${token.light.text};`)
+      expect(css).toContain(`--slide-accent: ${token.light.accent};`)
+      expect(css).toContain(`--slide-bg: ${token.dark.bg};`)
+      expect(css).toContain(`--slide-text: ${token.dark.text};`)
+      expect(css).toContain(`--slide-accent: ${token.dark.accent};`)
+    }
+  })
+
+  it("沙箱 public/slides-client/index.html 中的 @theme-tokens 块与 buildAllSandboxThemeTokensCss() 严格一致", () => {
+    const sandboxPath = path.resolve(__dirname, "../public/slides-client/index.html")
+    const html = fs.readFileSync(sandboxPath, "utf8")
+    const startMarker = "/* @theme-tokens:start */"
+    const endMarker = "/* @theme-tokens:end */"
+    const startIdx = html.indexOf(startMarker)
+    const endIdx = html.indexOf(endMarker)
+    expect(startIdx).toBeGreaterThan(-1)
+    expect(endIdx).toBeGreaterThan(startIdx)
+    const extracted = html
+      .slice(startIdx + startMarker.length, endIdx)
+      .replace(/\r?\n/g, "\n")
+      .trim()
+    const expected = buildAllSandboxThemeTokensCss().replace(/\r?\n/g, "\n").trim()
+    expect(extracted).toBe(expected)
   })
 })

@@ -599,6 +599,32 @@
           </div>
         </div>
 
+        <!-- 动态背景编辑态节能开关（P1-4） -->
+        <div v-if="isFeatureEnabled('bgMotion')" class="spm-card-control">
+          <div class="spm-control-header">
+            <div class="spm-control-title-group">
+              <div
+                class="spm-control-title b3-tooltips b3-tooltips__se"
+                aria-label="非全屏分屏编辑且预览窗口失焦时自动暂停极光/颗粒/飘雪/地网循环动画，降低笔记本功耗"
+              >
+                <SlidesIcon name="sparkles" />
+                <span>编辑态暂停动态背景</span>
+              </div>
+            </div>
+            <label
+              class="spm-switch b3-tooltips b3-tooltips__w"
+              :aria-label="globalSettings.pauseBgMotionOnEdit ? '关闭编辑态暂停动态背景' : '开启编辑态暂停动态背景'"
+            >
+              <input
+                type="checkbox"
+                :checked="globalSettings.pauseBgMotionOnEdit"
+                @change="onTogglePauseBgMotion(($event.target as HTMLInputElement).checked)"
+              />
+              <span class="spm-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
         <!-- AI 演讲提词服务配置 (AI Service Config) -->
         <div class="spm-card-control">
           <div class="spm-control-header">
@@ -757,6 +783,10 @@ function onToggleUnorderedMarkers(enabled: boolean) {
 
 function onToggleOrderedMarkers(enabled: boolean) {
   return toggleDisplaySetting('showOrderedListMarkers', enabled)
+}
+
+function onTogglePauseBgMotion(enabled: boolean) {
+  return toggleDisplaySetting('pauseBgMotionOnEdit', enabled)
 }
 
 function onWebServeUrlInput(val: string) {

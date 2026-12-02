@@ -216,6 +216,13 @@ export function getKeyboardScrollInitSection(): string {
         }
       });
 
+      // 页面隐藏时节能暂停常驻动态背景动画（P1-4）
+      function syncStandaloneBgMotionPause() {
+        document.body.classList.toggle("slides-bg-paused", Boolean(document.hidden));
+      }
+      document.addEventListener("visibilitychange", syncStandaloneBgMotionPause);
+      syncStandaloneBgMotionPause();
+
       renderSlide(0);
       updateScale();
     })();`;

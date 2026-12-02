@@ -6,6 +6,7 @@ import type {
 import type { ISlidesPluginConfig, ISlidesVirtualPage } from "../types/slides-protocol"
 import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { detectSiYuanThemeMode } from "../utils/color-utils"
+import { globalSettingsState } from "../settings"
 
 export type TSlideChangedHandler = (
   currentPage: number,
@@ -156,6 +157,7 @@ export class WebSandboxBridge {
           ...config,
           hostThemeMode: config.hostThemeMode || detectSiYuanThemeMode(),
           annotationEnabled: isFeatureEnabled("annotation"),
+          pauseBgMotionOnEdit: config.pauseBgMotionOnEdit ?? globalSettingsState.pauseBgMotionOnEdit,
         }
       : undefined
     this.postMessage("UPDATE_SLIDES", {

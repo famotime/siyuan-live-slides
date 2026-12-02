@@ -18,6 +18,7 @@ export type TDocDisplaySettingKey =
   | 'normalizeHeadingSizes'
   | 'showUnorderedListMarkers'
   | 'showOrderedListMarkers'
+  | 'pauseBgMotionOnEdit'
 
 /** AI 配置可收口写入的字段（覆盖全部 6 字段，RF-045） */
 export type TDocAiField = TAiConfigField

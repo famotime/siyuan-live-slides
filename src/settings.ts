@@ -25,6 +25,7 @@ export interface ISlidesGlobalSettings {
   normalizeHeadingSizes: boolean
   showUnorderedListMarkers: boolean
   showOrderedListMarkers: boolean
+  pauseBgMotionOnEdit: boolean
   aiConfig: IAiServiceConfig
 }
 
@@ -36,6 +37,7 @@ export const DEFAULT_GLOBAL_SETTINGS: ISlidesGlobalSettings = {
   normalizeHeadingSizes: false,
   showUnorderedListMarkers: true,
   showOrderedListMarkers: true,
+  pauseBgMotionOnEdit: false,
   aiConfig: { ...DEFAULT_AI_CONFIG },
 }
 
@@ -143,6 +145,10 @@ export function normalizeGlobalSettings(val: unknown): ISlidesGlobalSettings {
       s.showOrderedListMarkers !== undefined
         ? Boolean(s.showOrderedListMarkers)
         : DEFAULT_GLOBAL_SETTINGS.showOrderedListMarkers,
+    pauseBgMotionOnEdit:
+      s.pauseBgMotionOnEdit !== undefined
+        ? Boolean(s.pauseBgMotionOnEdit)
+        : DEFAULT_GLOBAL_SETTINGS.pauseBgMotionOnEdit,
     aiConfig: normalizeAiConfig(s.aiConfig),
   }
 }
@@ -166,6 +172,9 @@ export function setRuntimeSettings(val: Partial<ISlidesGlobalSettings> | unknown
   }
   if (s.showOrderedListMarkers !== undefined) {
     globalSettingsState.showOrderedListMarkers = Boolean(s.showOrderedListMarkers)
+  }
+  if (s.pauseBgMotionOnEdit !== undefined) {
+    globalSettingsState.pauseBgMotionOnEdit = Boolean(s.pauseBgMotionOnEdit)
   }
   if (s.aiConfig !== undefined) {
     globalSettingsState.aiConfig = normalizeAiConfig(s.aiConfig)
