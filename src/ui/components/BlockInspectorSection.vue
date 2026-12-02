@@ -31,150 +31,25 @@
       </div>
     </div>
 
-    <!-- A2. 超级块专属：列宽比例与布局一键同步 -->
-    <div v-if="isSuperBlock || detectedSbInfo?.hasSuperBlock" class="spm-card-control" style="border-left: 3px solid var(--b3-theme-primary);">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="读取思源超级块列宽并一键同步到幻灯片分栏"
-          >
-            <SlidesIcon name="ratio" />
-            <span>超级块列宽与布局</span>
-          </div>
-        </div>
-      </div>
-
-      <div style="background: var(--b3-theme-surface); border: 1px solid var(--b3-theme-surface-lighter); border-radius: 6px; padding: 10px; margin-bottom: 8px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-          <div style="font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 4px;">
-            <SlidesIcon name="ratio" />
-            <span v-if="detectedSbInfo?.isCustomWidth">已识别自定义列宽比例</span>
-            <span v-else>识别到 {{ detectedSbInfo?.colCount || 2 }} 列超级块分栏</span>
-          </div>
-          <code style="background: rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.16); color: var(--b3-theme-primary); border: 1px solid rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.3); padding: 2px 6px; border-radius: 4px; font-weight: bold; font-size: 12px;">
-            {{ detectedSbInfo?.ratio || '1:1' }}
-          </code>
-        </div>
-        <div style="font-size: 11px; opacity: 0.75; line-height: 1.4;">
-          {{ detectedSbInfo?.isCustomWidth ? '检测到已调节子块宽度，可一键应用为当前页分栏比例。' : '当前超级块子列为思源默认均宽，可在思源中拖动调节或直接应用。' }}
-        </div>
-      </div>
-
-      <div class="spm-action-grid">
-        <button
-          class="spm-btn-action b3-tooltips b3-tooltips__se"
-          aria-label="一键将当前页版式切换为对应双栏/三栏，并写入此列宽比例"
-          style="background: rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.16); color: var(--b3-theme-primary); font-weight: 500; border: 1px solid rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.3);"
-          @click="$emit('applySuperBlockLayout', detectedSbInfo)"
-        >
-          <SlidesIcon name="sparkles" />
-          <span>应用版式与比例</span>
-        </button>
-        <button
-          class="spm-btn-action b3-tooltips b3-tooltips__sw"
-          aria-label="仅将提取的比值写入当前页的分栏比例属性"
-          @click="$emit('applySuperBlockRatio', detectedSbInfo?.ratio || '1:1')"
-        >
-          <SlidesIcon name="check" />
-          <span>应用比例 ({{ detectedSbInfo?.ratio || '1:1' }})</span>
-        </button>
-      </div>
-    </div>
-
-
-    <!-- A3. 演示图片角色与排版 (Role & Layout) - 仅对图片元素或已打标块显示 -->
-    <div v-if="isImage || Boolean(imageRole)" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="设为幻灯片背景图或图文分栏配图"
-          >
-            <SlidesIcon name="image" />
-            <span>图片角色与分栏</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-quick-chips">
-        <button
-          class="spm-chip"
-          :class="{ active: !imageRole }"
-          @click="$emit('update:imageRole', '')"
-        >
-          普通内容
-        </button>
-        <button
-          class="spm-chip"
-          :class="{ active: imageRole === 'background' }"
-          @click="$emit('update:imageRole', 'background')"
-        >
-          <SlidesIcon name="image" />
-          <span>背景图</span>
-        </button>
-        <button
-          class="spm-chip"
-          :class="{ active: imageRole === 'image-left' }"
-          @click="$emit('update:imageRole', 'image-left')"
-        >
-          <SlidesIcon name="image-left" />
-          <span>图左</span>
-        </button>
-        <button
-          class="spm-chip"
-          :class="{ active: imageRole === 'image-right' }"
-          @click="$emit('update:imageRole', 'image-right')"
-        >
-          <SlidesIcon name="image-right" />
-          <span>图右</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- A4. 视频播放设置 (Video Playback) - 仅对视频元素显示 -->
-    <div v-if="isVideo" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="配置播放器控制条、自动播放与循环"
-          >
-            <SlidesIcon name="video" />
-            <span>视频播放设置</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-video-settings-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px;">
-        <div class="spm-toggle-item" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; background: rgba(125,125,125,0.06); border-radius: 4px;">
-          <span style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><SlidesIcon name="sliders" /> 控制条</span>
-          <label class="spm-switch b3-tooltips b3-tooltips__se" :aria-label="videoControls ? '关闭控制条' : '开启控制条'">
-            <input type="checkbox" :checked="Boolean(videoControls)" @change="$emit('toggleVideoControls')" />
-            <span class="spm-switch-slider"></span>
-          </label>
-        </div>
-        <div class="spm-toggle-item" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; background: rgba(125,125,125,0.06); border-radius: 4px;">
-          <span style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><SlidesIcon name="video" /> 自动播放</span>
-          <label class="spm-switch b3-tooltips b3-tooltips__sw" :aria-label="videoAutoplay ? '关闭自动播放' : '开启自动播放'">
-            <input type="checkbox" :checked="Boolean(videoAutoplay)" @change="$emit('toggleVideoAutoplay')" />
-            <span class="spm-switch-slider"></span>
-          </label>
-        </div>
-        <div class="spm-toggle-item" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; background: rgba(125,125,125,0.06); border-radius: 4px;">
-          <span style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><SlidesIcon name="repeat" /> 循环播放</span>
-          <label class="spm-switch b3-tooltips b3-tooltips__se" :aria-label="videoLoop ? '关闭循环播放' : '开启循环播放'">
-            <input type="checkbox" :checked="Boolean(videoLoop)" @change="$emit('toggleVideoLoop')" />
-            <span class="spm-switch-slider"></span>
-          </label>
-        </div>
-        <div class="spm-toggle-item" style="display: flex; align-items: center; justify-content: space-between; padding: 4px 6px; background: rgba(125,125,125,0.06); border-radius: 4px;">
-          <span style="font-size: 11px; display: inline-flex; align-items: center; gap: 4px;"><SlidesIcon name="volume-x" /> 静音播放</span>
-          <label class="spm-switch b3-tooltips b3-tooltips__sw" :aria-label="videoMuted ? '关闭静音' : '开启静音'">
-            <input type="checkbox" :checked="Boolean(videoMuted)" @change="$emit('toggleVideoMuted')" />
-            <span class="spm-switch-slider"></span>
-          </label>
-        </div>
-      </div>
-    </div>
+    <!-- A2~A4. 超级块列宽、图片角色与视频播放设置（RF-053 拆分为 BlockMediaLayoutCards） -->
+    <BlockMediaLayoutCards
+      :is-super-block="isSuperBlock"
+      :detected-sb-info="detectedSbInfo"
+      :is-image="isImage"
+      :image-role="imageRole"
+      :is-video="isVideo"
+      :video-controls="videoControls"
+      :video-autoplay="videoAutoplay"
+      :video-loop="videoLoop"
+      :video-muted="videoMuted"
+      @apply-super-block-layout="$emit('applySuperBlockLayout', $event)"
+      @apply-super-block-ratio="$emit('applySuperBlockRatio', $event)"
+      @update:image-role="$emit('update:imageRole', $event)"
+      @toggle-video-controls="$emit('toggleVideoControls')"
+      @toggle-video-autoplay="$emit('toggleVideoAutoplay')"
+      @toggle-video-loop="$emit('toggleVideoLoop')"
+      @toggle-video-muted="$emit('toggleVideoMuted')"
+    />
 
     <!-- 分区 B：元素动效 -->
     <div class="spm-section-header" :style="hasLayoutControls ? 'margin-top: 6px;' : ''">
@@ -608,85 +483,14 @@
       </template>
     </div>
 
-    <!-- 3. 代码块最大高度限制 (Max Height，仅代码块激活时可见) -->
-    <div v-if="isCodeBlock" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="超出限高自动竖向滚动，弱提示滚动条"
-          >
-            <SlidesIcon name="code" />
-            <span>代码块限高</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-quick-chips">
-        <button
-          v-for="h in ['240px', '320px', '400px', '50%']"
-          :key="h"
-          class="spm-chip"
-          :class="{ active: elemMaxHeight === h || (h === '50%' && (elemMaxHeight === '50vh' || elemMaxHeight === '50%')) }"
-          @click="$emit('update:elemMaxHeight', h)"
-        >
-          {{ h }}
-        </button>
-        <button
-          v-if="elemMaxHeight"
-          class="spm-chip spm-chip-clear"
-          @click="$emit('update:elemMaxHeight', '')"
-        >
-          自适应
-        </button>
-      </div>
-      <input
-        :value="elemMaxHeight"
-        class="spm-input"
-        placeholder="自适应高度，或输入 350px、50%"
-        @input="$emit('update:elemMaxHeight', ($event.target as HTMLInputElement).value)"
-        @change="$emit('update:elemMaxHeight', ($event.target as HTMLInputElement).value)"
-      />
-    </div>
-
-    <!-- 4. 代码逐行聚光高亮 (仅代码块激活时可见) -->
-    <div v-if="isCodeBlock" class="spm-card-control">
-      <div class="spm-control-header">
-        <div class="spm-control-title-group">
-          <div
-            class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="翻页时动态聚光高亮特定行"
-          >
-            <SlidesIcon name="code" />
-            <span>代码逐行聚光</span>
-          </div>
-        </div>
-      </div>
-      <div class="spm-quick-chips">
-        <button
-          v-for="shiki in ['1-3', 'all', '1|2|3', '2-5']"
-          :key="shiki"
-          class="spm-chip"
-          :class="{ active: elemShikiLines === shiki }"
-          @click="$emit('update:elemShikiLines', shiki)"
-        >
-          {{ shiki }}
-        </button>
-        <button
-          v-if="elemShikiLines"
-          class="spm-chip spm-chip-clear"
-          @click="$emit('update:elemShikiLines', '')"
-        >
-          清空
-        </button>
-      </div>
-      <input
-        :value="elemShikiLines"
-        class="spm-input"
-        placeholder="自定义高亮区间，如 1-3|5|all"
-        @input="$emit('update:elemShikiLines', ($event.target as HTMLInputElement).value)"
-        @change="$emit('update:elemShikiLines', ($event.target as HTMLInputElement).value)"
-      />
-    </div>
+    <!-- 3~4. 代码块限高与逐行聚光（RF-053 拆分为 BlockCodeOptionsCards） -->
+    <BlockCodeOptionsCards
+      :is-code-block="isCodeBlock"
+      :elem-max-height="elemMaxHeight"
+      :elem-shiki-lines="elemShikiLines"
+      @update:elem-max-height="$emit('update:elemMaxHeight', $event)"
+      @update:elem-shiki-lines="$emit('update:elemShikiLines', $event)"
+    />
 
     <!-- 4. 紧凑快捷操作 2x2 网格 -->
     <div class="spm-card-control">
@@ -805,6 +609,8 @@
 import { ref, computed } from 'vue'
 import SlidesIcon from '@/ui/components/SlidesIcon.vue'
 import MotionSelector from '@/ui/components/MotionSelector.vue'
+import BlockMediaLayoutCards from '@/ui/components/BlockMediaLayoutCards.vue'
+import BlockCodeOptionsCards from '@/ui/components/BlockCodeOptionsCards.vue'
 import {
   EMPHASIS_PRESETS,
   TEXT_PRESETS,

@@ -45,23 +45,26 @@ describe('Inspector & Dock Tooltips UX Defensive System (侧栏检查器 Tooltip
   })
 
   it('5. 块检查器中多列网格控件（视频设置、超级块操作、快捷操作）必须采用 se / sw 智能防越界方位', () => {
-    // 视频设置网格（2列）：左列 se，右列 sw
-    expect(blockInspectorContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?videoControls/)
-    expect(blockInspectorContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?videoAutoplay/)
-    expect(blockInspectorContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?videoLoop/)
-    expect(blockInspectorContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?videoMuted/)
+    const blockMediaCardsContent = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/BlockMediaLayoutCards.vue'), 'utf8')
+    // 视频设置网格（2列）：左列 se，右列 sw（RF-053 拆分至 BlockMediaLayoutCards）
+    expect(blockMediaCardsContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?videoControls/)
+    expect(blockMediaCardsContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?videoAutoplay/)
+    expect(blockMediaCardsContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?videoLoop/)
+    expect(blockMediaCardsContent).toMatch(/class="spm-switch\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?videoMuted/)
 
     // 快捷操作网格（2列）
     expect(blockInspectorContent).toContain('b3-tooltips b3-tooltips__se')
     expect(blockInspectorContent).toContain('b3-tooltips b3-tooltips__sw')
   })
 
-  it('6. 文档检查器中密集分段按钮与动作网格必须采用防越界方位', () => {
-    // 间距按钮（3项紧凑并排）：首项紧凑 se，末项宽松 sw
-    expect(docInspectorContent).toMatch(/class="spm-segmented-item\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?compact/)
-    expect(docInspectorContent).toMatch(/class="spm-segmented-item\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?loose/)
+  it('6. 文档检查器中密集分段按钮与动作网格必须采用防越界方位', async () => {
+    // 间距按钮（3项紧凑并排）：首项紧凑 se，末项宽松 sw（RF-048 数据驱动绑定 opt.tooltipDir）
+    const { spacingOptions } = await import('../src/ui/components/doc-inspector-options')
+    expect(docInspectorContent).toContain(':class="[opt.tooltipDir,')
+    expect(spacingOptions.find(o => o.value === 'compact')?.tooltipDir).toBe('b3-tooltips__se')
+    expect(spacingOptions.find(o => o.value === 'loose')?.tooltipDir).toBe('b3-tooltips__sw')
 
-    // 6 个动作按钮网格（2列）
+    // 动作按钮网格（2列）
     expect(docInspectorContent).toMatch(/class="spm-btn-action\s+b3-tooltips\s+b3-tooltips__se"[\s\S]*?openBottomPreview/)
     expect(docInspectorContent).toMatch(/class="spm-btn-action\s+b3-tooltips\s+b3-tooltips__sw"[\s\S]*?openPresenter/)
   })

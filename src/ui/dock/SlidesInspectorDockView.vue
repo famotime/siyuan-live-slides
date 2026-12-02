@@ -181,14 +181,14 @@
         :doc-card-style="docCardStyle"
         :is-batch-processing="isBatchProcessing"
         :current-doc-id="currentDocId"
-        @update:doc-theme="onDocThemeChange"
-        @update:doc-background="onDocBackgroundChange"
-        @update:doc-aspect-ratio="onDocAspectRatioChange"
-        @update:doc-default-transition="onDocTransitionChange"
-        @update:doc-spacing="onDocSpacingChange"
-        @update:doc-stagger="onDocStaggerChange"
-        @update:doc-bg-motion="onDocBgMotionChange"
-        @update:doc-card-style="onDocCardStyleChange"
+        @update:doc-theme="saveDocAttr(ATTR_DOC_THEME, $event)"
+        @update:doc-background="saveDocAttr(ATTR_DOC_BACKGROUND, $event)"
+        @update:doc-aspect-ratio="saveDocAttr(ATTR_DOC_ASPECT_RATIO, $event)"
+        @update:doc-default-transition="saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION, $event)"
+        @update:doc-spacing="saveDocAttr(ATTR_DOC_SPACING, $event)"
+        @update:doc-stagger="saveDocAttr(ATTR_DOC_MOTION_STAGGER, $event)"
+        @update:doc-bg-motion="saveDocAttr(ATTR_DOC_BG_MOTION, $event)"
+        @update:doc-card-style="saveDocAttr(ATTR_DOC_CARD_STYLE, $event)"
         @open-bottom-preview="onOpenBottomPreview"
         @open-presenter="onOpenPresenter"
         @add-or-identify-notes="onAddOrIdentifyNotesBlocks"
@@ -213,18 +213,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, inject, onMounted, onUnmounted, watch } from 'vue'
+import { ref, inject } from 'vue'
 import PageInspectorSection from '@/ui/components/PageInspectorSection.vue'
 import BlockInspectorSection from '@/ui/components/BlockInspectorSection.vue'
 import DocInspectorSection from '@/ui/components/DocInspectorSection.vue'
 import SlidesImportDialog from '@/ui/components/SlidesImportDialog.vue'
 import SlidesIcon from '@/ui/components/SlidesIcon.vue'
-import { extractImageUrl } from '@/utils'
-import { globalDocumentCompiler } from '@/compiler/document-compiler'
-import { resolveTargetSlide, isDividerBlockType } from '@/sync/inspector-slide-resolver'
 import { useInspectorActions } from '@/ui/dock/useInspectorActions'
 import { useActiveBlockState } from '@/ui/dock/useActiveBlockState'
-import { createPageAttrResolver } from '@/ui/dock/useInspectorPageOverrides'
+import { useDockInspectorState } from '@/ui/dock/useDockInspectorState'
 import { useSuperBlockInspector, type IDetectedSuperBlockInfo } from '@/ui/dock/useSuperBlockInspector'
 import { isFeatureEnabled } from '@/feature-flags/feature-flags'
 import { clearSlideDividers, runAiAutoSplit } from '@/plugin/ai-auto-split-action'
@@ -258,21 +255,8 @@ import {
   ATTR_PAGE_BACKGROUND,
   ATTR_PAGE_IMAGE,
   ATTR_PAGE_SPACING,
-  ATTR_ELEM_CLICK,
-  ATTR_ELEM_MOTION,
-  ATTR_ELEM_ANIM,
-  ATTR_ELEM_ANIM_PROPS,
-  ATTR_ELEM_SLOT,
-  ATTR_ELEM_ALIGN,
   ATTR_ELEM_SHIKI_LINES,
   ATTR_ELEM_MAX_HEIGHT,
-  ATTR_ELEM_NOTE,
-  ATTR_ELEM_ROLE,
-  ATTR_VIDEO_AUTOPLAY,
-  ATTR_VIDEO_LOOP,
-  ATTR_VIDEO_MUTED,
-  ATTR_VIDEO_CONTROLS,
-  ROLE_BACKGROUND,
 } from '@/types/slides-protocol'
 
 const plugin = inject<any>('plugin')
@@ -301,6 +285,11 @@ const parentContainerClicks = ref('')
 const latestDoc = ref<ISlidesDocument | null>(null)
 const saveStatus = ref('')
 const copyNotice = ref('')
+const pageBackground = ref('')
+const pageImage = ref('')
+const elemShikiLines = ref('')
+const elemMaxHeight = ref('')
+const isImageExplicit = ref(false)
 
 function onCopyBlockId() {
   const id = activeBlockId.value || currentDocId.value
@@ -315,203 +304,69 @@ function onCopyBlockId() {
   }
 }
 
-// 目标标签计算
-const isDivider = computed(() => isDividerBlockType(activeBlockType.value))
-const isCodeBlock = computed(() => activeBlockType.value === 'NodeCodeBlock')
-const isImageExplicit = ref(false)
-const isImageBlock = computed(() => {
-  if (isImageExplicit.value) return true
-  if (imageRole.value) return true
-  const snippet = rawSnippet.value || ''
-  if (extractImageUrl(snippet)) return true
-  return false
-})
-const isVideoBlock = computed(() => {
-  const type = activeBlockType.value || ''
-  if (type === 'NodeVideo' || type === 'video') return true
-  const snippet = rawSnippet.value || ''
-  if (/<video\b/i.test(snippet) || /\.mp4\b/i.test(snippet)) return true
-  return false
-})
-const isDocRoot = computed(() => 
-  !activeBlockId.value || 
-  activeBlockId.value === currentDocId.value || 
-  activeBlockType.value === 'doc' || 
-  activeBlockType.value === 'NodeDocument'
-)
+export type { IDetectedSuperBlockInfo } from '@/ui/dock/useSuperBlockInspector'
 
-const displayShortId = computed(() => {
-  const id = activeBlockId.value || currentDocId.value || ''
-  return id.length > 8 ? id.slice(-8) : id || '无'
-})
-
-const sanitizedSnippet = computed(() => {
-  if (!rawSnippet.value) return ''
-  return rawSnippet.value
-    .replace(/<[^>]+>/g, '')
-    .replace(/[\r\n]+/g, ' ')
-    .trim()
-    .slice(0, 45)
-})
-
-const targetTagLabel = computed(() => {
-  if (isDivider.value) return '分页符 (---)'
-  if (isDocRoot.value) return '全局文档'
-  if (isVideoBlock.value) return '视频块'
-  let baseLabel = '内容块'
-  switch (activeBlockType.value) {
-    case 'NodeHeading': baseLabel = '标题块'; break
-    case 'NodeParagraph': baseLabel = '段落块'; break
-    case 'NodeCodeBlock': baseLabel = '代码块'; break
-    case 'NodeVideo': baseLabel = '视频块'; break
-    case 'NodeList':
-    case 'NodeListItem': baseLabel = '列表项'; break
-    case 'NodeBlockquote': baseLabel = '引述块'; break
-    case 'NodeTable': baseLabel = '表格块'; break
-    case 'NodeSuperBlock':
-    case 's':
-    case 'sb': baseLabel = '超级块'; break
-    default: baseLabel = '内容块'; break
-  }
-  if (parentContainerId.value) {
-    if (parentContainerSlot.value) {
-      const colName = parentContainerSlot.value.replace(/^col-(\d+)$/, '第 $1 栏')
-      return `${colName} › ${baseLabel}`
-    }
-    return `分栏容器 › ${baseLabel}`
-  }
-  return baseLabel
-})
-
-const targetTagClass = computed(() => {
-  if (isDivider.value) return 'tag-divider'
-  if (isDocRoot.value) return 'tag-doc'
-  return 'tag-block'
-})
-
-// 分页符属性绑定
-const pageLayout = computed(() => activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || 'default')
-const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION] || 'slide-left')
-
-// 页面级交错入场步长（stagger）：空串表示未启用（关闭时移除属性）
-const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
-const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
-const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')
-const pageParallax = computed(() => activeBlockAttrs.value[ATTR_PAGE_PARALLAX] || '')
-const pageCardStyle = computed(() => activeBlockAttrs.value[ATTR_PAGE_CARD_STYLE] || '')
-const pageBackground = ref('')
-const pageImage = ref('')
-const pageSpacing = computed(() => activeBlockAttrs.value[ATTR_PAGE_SPACING] || 'inherit')
-
-// 讲稿备注与当前页模型响应式绑定
-const targetSlide = computed(() => {
-  return resolveTargetSlide(latestDoc.value?.slides, {
-    activeBlockId: activeBlockId.value,
-    activeBlockType: activeBlockType.value,
-    currentTopBlockId: currentTopBlockId.value,
-    currentPageDividerId: currentPageDividerId.value,
-    activeBlockAttrs: activeBlockAttrs.value,
-  })
-})
-
-const currentSlideNotes = computed(() => targetSlide.value?.notes || '')
-const currentSlideNoteBlockId = computed(() => targetSlide.value?.noteBlocks?.[0]?.id || '')
-
-const currentSlideLayout = computed(() => {
-  if (isDivider.value) {
-    const directLayout = activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || activeBlockAttrs.value['custom-slides-layout']
-    if (directLayout) return directLayout
-  }
-
-  const blockSlot = activeBlockAttrs.value[ATTR_ELEM_SLOT] || activeBlockAttrs.value['custom-slides-slot']
-  if (blockSlot && (blockSlot === 'header' || ['col-1', 'col-2', 'col-3'].includes(blockSlot) || /^col-\d+$/.test(blockSlot))) {
-    return 'cols-header'
-  }
-
-  if (currentPageDividerLayout.value) {
-    return currentPageDividerLayout.value
-  }
-
-  const divId = currentPageDividerId.value || (isDivider.value ? activeBlockId.value : '')
-  if (divId) {
-    const override = globalDocumentCompiler.getBlockAttrOverride(divId)
-    if (override?.[ATTR_PAGE_LAYOUT]) {
-      return override[ATTR_PAGE_LAYOUT]
-    }
-  }
-
-  if (divId && latestDoc.value?.slides) {
-    const matched = latestDoc.value.slides.find(s => s.startBlockId === divId)
-    if (matched?.frontmatter?.layout) {
-      return matched.frontmatter.layout
-    }
-  }
-
-  if (targetSlide.value?.frontmatter?.layout) {
-    return targetSlide.value.frontmatter.layout
-  }
-
-  if (targetSlide.value?.blocks?.some(b => b.slot && (b.slot === 'header' || ['col-1', 'col-2', 'col-3'].includes(b.slot) || /^col-\d+$/.test(b.slot)))) {
-    return 'cols-header'
-  }
-
-  const docOverride = globalDocumentCompiler.getBlockAttrOverride(currentDocId.value)
-  if (docOverride?.[ATTR_PAGE_LAYOUT]) {
-    return docOverride[ATTR_PAGE_LAYOUT]
-  }
-
-  return 'default'
-})
-
-// 分页符页面属性统一走三级查找工厂（直接属性 → 编译器覆写层 → frontmatter 回退）
-const pageAttrResolver = createPageAttrResolver({
+// 块/页/文档状态派生抽离至 useDockInspectorState (RF-049)
+const {
+  isDivider,
+  isCodeBlock,
+  isImageBlock,
+  isVideoBlock,
+  isDocRoot,
+  displayShortId,
+  sanitizedSnippet,
+  targetTagLabel,
+  targetTagClass,
+  pageLayout,
+  pageTransition,
+  pageStagger,
+  pageBgMotion,
+  pageBgKenburns,
+  pageParallax,
+  pageCardStyle,
+  pageSpacing,
+  targetSlide,
+  currentSlideNotes,
+  currentSlideNoteBlockId,
+  currentSlideLayout,
+  pageLayoutRatio,
+  currentSlideHeader,
+  pageMask,
+  pageMaskRatio,
+  pageMaskStyle,
+  pageMaskInitial,
+  isPageHidden,
+  targetPageIndex,
+  isNoteBlock,
+  isCurrentBlockMainText,
+  videoAutoplay,
+  videoLoop,
+  videoMuted,
+  videoControls,
+  docTheme,
+  docAspectRatio,
+  docDefaultTransition,
+  docSpacing,
+  docBackground,
+  docStagger,
+  docBgMotion,
+  docCardStyle,
+  imageRole,
+  hasBlockAttrs,
+} = useDockInspectorState({
   activeBlockId,
   activeBlockType,
   activeBlockAttrs,
+  rawSnippet,
+  currentDocId,
+  currentTopBlockId,
   currentPageDividerId,
+  currentPageDividerLayout,
+  parentContainerId,
+  parentContainerSlot,
+  latestDoc,
+  isImageExplicit,
 })
-const pageLayoutRatio = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_LAYOUT_RATIO,
-  mode: 'truthy',
-  fallback: () => targetSlide.value?.frontmatter?.layoutRatio || '',
-})
-const pageHeader = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_HEADER,
-  fallback: () => {
-    if (targetSlide.value?.frontmatter?.header !== undefined) {
-      return targetSlide.value.frontmatter.header
-    }
-    return true
-  },
-})
-const currentSlideHeader = computed(() => {
-  return pageHeader.value !== false && pageHeader.value !== 'false'
-})
-const pageMask = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_MASK,
-  fallback: () => targetSlide.value?.frontmatter?.mask || '',
-})
-const pageMaskRatio = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_MASK_RATIO,
-  fallback: () => targetSlide.value?.frontmatter?.maskRatio || '',
-})
-const pageMaskStyle = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_MASK_STYLE,
-  fallback: () => targetSlide.value?.frontmatter?.maskStyle || 'solid',
-})
-const pageMaskInitial = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_MASK_INITIAL,
-  fallback: () => targetSlide.value?.frontmatter?.maskInitial || 'hidden',
-})
-const pageHide = pageAttrResolver.resolvePageAttr({
-  attrKey: ATTR_PAGE_HIDE,
-  fallback: () => Boolean(targetSlide.value?.frontmatter?.hide),
-})
-const isPageHidden = computed(() => {
-  return pageHide.value === true || pageHide.value === 'true'
-})
-
-export type { IDetectedSuperBlockInfo } from '@/ui/dock/useSuperBlockInspector'
 
 const {
   detectedSbInfo,
@@ -525,21 +380,6 @@ const {
   isDivider,
   targetSlide,
 })
-
-const targetPageIndex = computed(() => targetSlide.value?.pageIndex || 1)
-const isNoteBlock = computed(() => Boolean(activeBlockAttrs.value[ATTR_ELEM_NOTE]))
-
-// 内容块属性绑定
-function isCurrentBlockMainText(): boolean {
-  if (!parentContainerId.value) return false
-  if (activeBlockId.value === parentContainerId.value) return true
-  if (typeof document === 'undefined') return true
-  const parentEl = document.querySelector(`.protyle-wysiwyg [data-node-id="${parentContainerId.value}"]`) ||
-                   document.querySelector(`[data-node-id="${parentContainerId.value}"]`)
-  if (!parentEl) return false
-  const firstChild = parentEl.querySelector(':scope > [data-node-id], :scope > div > [data-node-id]')
-  return firstChild?.getAttribute('data-node-id') === activeBlockId.value
-}
 
 // 活动块状态派生抽离：单点查找 + 六类属性读取统一由 useActiveBlockState 提供
 const {
@@ -558,63 +398,6 @@ const {
   parentContainerId,
   parentContainerClicks,
   isCurrentBlockMainText,
-})
-const elemShikiLines = ref('')
-const elemMaxHeight = ref('')
-
-const videoAutoplay = computed(() => activeBlockAttrs.value[ATTR_VIDEO_AUTOPLAY] === 'true')
-const videoLoop = computed(() => activeBlockAttrs.value[ATTR_VIDEO_LOOP] === 'true')
-const videoMuted = computed(() => activeBlockAttrs.value[ATTR_VIDEO_MUTED] === 'true')
-const videoControls = computed(() => activeBlockAttrs.value[ATTR_VIDEO_CONTROLS] !== 'false')
-
-// 文档全局属性绑定
-const docTheme = computed(() => latestDoc.value?.config?.theme || activeBlockAttrs.value[ATTR_DOC_THEME] || 'apple-basic')
-const docAspectRatio = computed(() => latestDoc.value?.config?.aspectRatio || activeBlockAttrs.value[ATTR_DOC_ASPECT_RATIO] || '16/9')
-const docDefaultTransition = computed(() => latestDoc.value?.config?.defaultTransition || activeBlockAttrs.value[ATTR_DOC_DEFAULT_TRANSITION] || 'slide-left')
-const docSpacing = computed(() => latestDoc.value?.config?.spacing || activeBlockAttrs.value[ATTR_DOC_SPACING] || 'normal')
-const docBackground = computed(() => latestDoc.value?.config?.background || activeBlockAttrs.value[ATTR_DOC_BACKGROUND] || '')
-const docStagger = computed(() => latestDoc.value?.config?.stagger || activeBlockAttrs.value[ATTR_DOC_MOTION_STAGGER] || '')
-const docBgMotion = computed(() => latestDoc.value?.config?.bgMotion || activeBlockAttrs.value[ATTR_DOC_BG_MOTION] || '')
-const docCardStyle = computed(() => latestDoc.value?.config?.cardStyle || activeBlockAttrs.value[ATTR_DOC_CARD_STYLE] || '')
-
-const imageRole = computed(() => {
-  const role = activeBlockAttrs.value[ATTR_ELEM_ROLE] || activeBlockAttrs.value['slides-role']
-  if (role === ROLE_BACKGROUND || activeBlockAttrs.value[ATTR_PAGE_BACKGROUND] === 'true') {
-    return 'background'
-  }
-  const layout = activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || activeBlockAttrs.value['slides-layout']
-  if (layout === 'image-left' || layout === 'image-right') {
-    return layout
-  }
-  const snippet = rawSnippet.value || ''
-  const imgUrl = extractImageUrl(snippet)
-  if (imgUrl && targetSlide.value?.frontmatter?.background) {
-    const slideBg = targetSlide.value.frontmatter.background
-    if (slideBg === imgUrl || slideBg.endsWith(imgUrl) || imgUrl.endsWith(slideBg)) {
-      return 'background'
-    }
-  }
-  return ''
-})
-
-const hasBlockAttrs = computed(() => {
-  return Boolean(
-    activeBlockAttrs.value[ATTR_ELEM_CLICK] ||
-    activeBlockAttrs.value[ATTR_ELEM_MOTION] ||
-    activeBlockAttrs.value[ATTR_ELEM_ANIM] ||
-    activeBlockAttrs.value[ATTR_ELEM_ANIM_PROPS] ||
-    activeBlockAttrs.value[ATTR_ELEM_SLOT] ||
-    activeBlockAttrs.value[ATTR_ELEM_ALIGN] ||
-    activeBlockAttrs.value[ATTR_ELEM_SHIKI_LINES] ||
-    activeBlockAttrs.value[ATTR_ELEM_NOTE] ||
-    activeBlockAttrs.value['slides-note'] ||
-    activeBlockAttrs.value[ATTR_ELEM_ROLE] ||
-    activeBlockAttrs.value[ATTR_PAGE_LAYOUT] ||
-    activeBlockAttrs.value[ATTR_VIDEO_AUTOPLAY] ||
-    activeBlockAttrs.value[ATTR_VIDEO_LOOP] ||
-    activeBlockAttrs.value[ATTR_VIDEO_MUTED] ||
-    activeBlockAttrs.value[ATTR_VIDEO_CONTROLS]
-  )
 })
 
 // 引入抽象的 actions 组合逻辑
@@ -752,12 +535,10 @@ function onTransitionChange(val: string) {
   saveAttr(ATTR_PAGE_TRANSITION, val)
 }
 
-// 交错入场（stagger）步长变更：空值移除属性（关闭），"auto" 或毫秒数字写入页面级属性
 function onStaggerChange(val: string) {
   savePageAttr(ATTR_PAGE_MOTION_STAGGER, val)
 }
 
-// P1-2 动态背景与背景推拉变更：空值移除属性（关闭），预设值写入页面级属性
 function onBgMotionChange(val: string) {
   savePageAttr(ATTR_PAGE_BG_MOTION, val)
 }
@@ -766,12 +547,10 @@ function onBgKenburnsChange(val: string) {
   savePageAttr(ATTR_PAGE_BG_KENBURNS, val)
 }
 
-// P2-1 3D 鼠标视差变更：空值移除属性（关闭），"on" 或强度档位写入页面级属性
 function onParallaxChange(val: string) {
   savePageAttr(ATTR_PAGE_PARALLAX, val)
 }
 
-// P2-2 卡片风格变更：空值移除属性（跟随主题），glass/none 写入页面级属性
 function onCardStyleChange(val: string) {
   savePageAttr(ATTR_PAGE_CARD_STYLE, val)
 }
@@ -783,39 +562,6 @@ function onImageChange(val: string) {
 
 function onPageSpacingChange(val: string) {
   saveAttr(ATTR_PAGE_SPACING, val === 'inherit' ? '' : val)
-}
-
-// 场景 C 事件
-function onDocThemeChange(theme: string) {
-  saveDocAttr(ATTR_DOC_THEME, theme)
-}
-
-function onDocBackgroundChange(val: string) {
-  saveDocAttr(ATTR_DOC_BACKGROUND, val)
-}
-
-function onDocAspectRatioChange(ratio: string) {
-  saveDocAttr(ATTR_DOC_ASPECT_RATIO, ratio)
-}
-
-function onDocTransitionChange(trans: string) {
-  saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION, trans)
-}
-
-function onDocSpacingChange(spacing: string) {
-  saveDocAttr(ATTR_DOC_SPACING, spacing)
-}
-
-function onDocStaggerChange(val: string) {
-  saveDocAttr(ATTR_DOC_MOTION_STAGGER, val)
-}
-
-function onDocBgMotionChange(val: string) {
-  saveDocAttr(ATTR_DOC_BG_MOTION, val)
-}
-
-function onDocCardStyleChange(val: string) {
-  saveDocAttr(ATTR_DOC_CARD_STYLE, val)
 }
 
 // 顶栏操作

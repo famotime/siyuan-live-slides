@@ -1,6 +1,6 @@
 # 项目架构与目录结构 (Project Structure)
 
-> 最近刷新：2026-12-02（Phase 7 RF-041~RF-046 + 演示效果增强 P0/P1/P2 与 `slide-animations` 分节拆分：149 个测试套件 / 1478 项用例全绿）
+> 最近刷新：2026-12-02（Phase 8 RF-047~RF-053 完成：153 个测试套件 / 1497 项用例全绿）
 
 ## 1. 架构概览
 
@@ -24,7 +24,7 @@ d:\MyCodingProjects\siyuan-live-slides
 │   ├── project-structure.md                # 项目最新架构与模块映射（本文件）
 │   ├── 技术规格定义.md                      # custom-slides-* 块属性协议字典（与 types/slides-protocol.ts 对齐）
 │   ├── 思源笔记即现演示插件能力差距分析与演进规划.md   # 能力演进规划与阶段基线
-│   ├── refactor-plan.md                    # 重构计划与执行日志 (RF-001 ~ RF-046)
+│   ├── refactor-plan.md                    # 重构计划与执行日志 (RF-001 ~ RF-053)
 │   ├── USER-GUIDE.zh-CN.md / USER-GUIDE.md # 中英文用户使用指南
 │   └── reference/                          # P0/P1/P2 演示效果增强实施方案存档
 ├── scripts/
@@ -61,6 +61,8 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   ├── superblock-detection.ts         # [RF-041] 超级块纯检测底座（横向判定/内容子块过滤/宽度比例/图文检测，253 行，无 scanner 回指）
 │   │   ├── list-column-detection.ts        # [RF-041] 多栏列表超级块纯检测半区（8 纯检测函数 + 5 接口 + isPlainHorizontalSuperBlock 守卫，414 行）
 │   │   ├── slides-importer.ts              # [RF-003, RF-013] Slidev 导入器主服务（幻灯片切片与思源 AST 映射）
+│   │   ├── live-slides-importer.ts         # [RF-051] 即现原生文档解析导入器（472 行，复用 runtime-node，解析辅助函数拆解）
+│   │   ├── live-slides-backfill.ts         # [RF-051] 即现原生文档块树遍历与 1:1 属性回填器（158 行，合并有/无前导分割线循环）
 │   │   ├── frontmatter-parser.ts           # [RF-013] 独立 YAML Frontmatter 解析器与代码切片展开器
 │   │   ├── html-cleaner.ts                 # [RF-003] HTML 标签清洗转换模块（网格容器剥离、Vue 标签保护、Markdown 清洗）
 │   │   ├── superblock-scanner.ts           # [RF-014, RF-041] 图文超级块打标与分栏扫描兼容门面（124 行，纯检测下沉至 superblock-detection）
@@ -73,7 +75,8 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   └── asset-importer.ts               # 外部导入 Slidev 演示时的资源解压与写入
 │   │
 │   ├── sync/                               # 双向毫秒级联动与 DOM 协调
-│   │   ├── inspector-sync-coordinator.ts   # [RF-007] 编辑器选区探测、前置分页符反查、属性自愈与 Inspector 同步协调器
+│   │   ├── inspector-sync-coordinator.ts   # [RF-007, RF-050] 编辑器选区探测、前置分页符反查、属性自愈与 Inspector 同步协调器（587 行）
+│   │   ├── divider-locator.ts              # [RF-050] 前置分页符 DOM 遍历、编译页反查与幽灵 DOM 属性自愈助手（73 行）
 │   │   ├── inspector-slide-resolver.ts     # 当前激活块所属幻灯片页码与父级容器推断
 │   │   ├── inspector-sync-cache.ts         # Inspector 同步节流缓存
 │   │   ├── compile-scheduler.ts            # 编译排程器（单飞合并与过期结果丢弃）
@@ -86,7 +89,11 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │
 │   ├── engine/                             # 运行时与沙箱引擎
 │   │   ├── runtime-node.ts                 # 跨端 Node.js / Electron 运行时自适应适配器（运行时 require、平台与物理路径解析）
-│   │   ├── web-sandbox-bridge.ts           # 内置 Web 沙箱通信桥接器（postMessage 双向通信）
+│   │   ├── web-sandbox-bridge.ts           # [RF-052] 内置 Web 沙箱通信桥接器（526 行，postMessage 双向通信与订阅收口）
+│   │   ├── embedded-remote-server.ts       # [RF-047] 宿主内置手机遥控 HTTP+SSE 一键开服（294 行）
+│   │   ├── qr-encoder.ts                   # [RF-047] 零依赖 QR 矩阵编码与 SVG 生成器（292 行，RS 纠错对齐 remote-server.mjs）
+│   │   ├── remote-lan.ts                   # [RF-047] 局域网 IPv4 选优、手机遥控 HTML 与指令白名单（142 行）
+│   │   ├── remote-proxy.ts                 # 宿主 Node.js 手机遥控 SSE/QR 代理客户端（规避桌面端 Mixed Content 拦截）
 │   │   └── v-click-resolver.ts             # 页面级与块级 v-click 步数聚合计算器（单一事实源）
 │   │
 │   ├── export/                             # 导出与打印管线
@@ -119,7 +126,8 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │
 │   ├── ui/                                 # 用户界面组件层 (Vue 3)
 │   │   ├── dock/
-│   │   │   ├── SlidesInspectorDockView.vue # [RF-002, RF-008, RF-017, RF-023, RF-027] 演示配置主容器 Dock 视图（812 行，活动块查找收敛至 Composable）
+│   │   │   ├── SlidesInspectorDockView.vue # [RF-002, RF-008, RF-017, RF-023, RF-027, RF-049] 演示配置主容器 Dock 视图（653 行）
+│   │   │   ├── useDockInspectorState.ts    # [RF-049] Dock 检查器块/页/文档状态派生 Composable（386 行）
 │   │   │   ├── useInspectorActions.ts      # [RF-008, RF-016] Actions 统一门面（装配三领域模块，86 行）
 │   │   │   ├── useInspectorPageOverrides.ts # [RF-017] 分页符页面属性三级查找工厂（直接属性 → 覆写层 → frontmatter）
 │   │   │   ├── useSuperBlockInspector.ts   # [RF-023] 超级块 DOM 几何列宽与 AST 兜底推断、当前页超级块扫描与块多选监听
@@ -137,10 +145,13 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   │   ├── PageInspectorSection.vue    # [RF-002, RF-029, RF-039] 页面级配置子面板（633 行，蒙版/比例领域抽离 + 动效卡组与提词卡拆分为子组件）
 │   │   │   ├── PageMotionCards.vue         # [RF-039] 页面动效卡组（交错入场/动态背景+Ken Burns/3D 视差/玻璃拟态卡片风格，受构建期开关门控）
 │   │   │   ├── PageNotesCard.vue           # [RF-039] 演讲者提词卡（AI 讲稿生成、讲稿块定位与追加，含专属样式）
-│   │   │   ├── BlockInspectorSection.vue   # [RF-002, RF-026, RF-031] 块级配置子面板（971 行，动效与插槽领域抽离至 Composable，档位收口至 motion-presets）
-│   │   │   ├── DocInspectorSection.vue     # [RF-002, RF-038] 全局文档级配置子面板（643 行，AI 字段写入与显示开关收口至 Composable、数据清单出仓）
+│   │   │   ├── BlockInspectorSection.vue   # [RF-002, RF-026, RF-031, RF-053] 块级配置子面板（778 行，媒体/超级块与代码块子卡出仓）
+│   │   │   ├── BlockMediaLayoutCards.vue   # [RF-053] 超级块列宽、图片角色与视频播放设置子卡组（164 行）
+│   │   │   ├── BlockCodeOptionsCards.vue   # [RF-053] 代码块限高与逐行聚光高亮子卡组（100 行）
+│   │   │   ├── DocInspectorSection.vue     # [RF-002, RF-038, RF-048] 全局文档级配置子面板（456 行，分段选项数据驱动、高级设置出仓）
+│   │   │   ├── DocAdvancedSettingsCard.vue # [RF-048] 全局高级设置折叠子卡（伺服/标题规整/列表标记/节能/遥控/AI 配置，302 行）
 │   │   │   ├── useDocSettings.ts           # [RF-038, RF-045] 文档全局配置 Composable（6 字段 AI 写入委托 ai-config-actions、显示开关热应用+重编、web serve 开关，85 行）
-│   │   │   ├── doc-inspector-options.ts    # [RF-038] 主题清单与预设背景纯数据（与双端样式层主题 id 对齐）
+│   │   │   ├── doc-inspector-options.ts    # [RF-038, RF-048] 主题清单、预设背景与 5 组分段选项纯数据（167 行）
 │   │   │   ├── useBlockMotionSection.ts    # [RF-026, RF-040] 块级动效领域 Composable（入场/强调/文本动效解析变更、CountUp 推导；试播舞台委托 useMotionStage）
 │   │   │   ├── useMotionStage.ts           # [RF-040] 试播舞台 Composable（stagePlayKey 重播驱动、countup RAF、typewriter 定时器、舞台样式与徽章文案）
 │   │   │   ├── motion-stage-drivers.ts     # [RF-040] 舞台纯函数驱动器（countup easeOutExpo 帧值、typewriter 文本预处理与步进间隔）
@@ -168,7 +179,8 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   │   ├── ai-config-actions.ts        # [RF-045] AI 配置共享写入与表单读侧回退（无 @/main 依赖，79 行）
 │   │   │   └── slides-settings.ts          # [RF-045] 思源原生设置弹窗构建器（515 行，复用 ai-config-actions）
 │   │   ├── tab/
-│   │   │   ├── SlidesPreviewTab.vue        # [RF-028] 下方分屏实时演示放映页签（759 行，导出编排与速览抽屉状态抽离至 Composable）
+│   │   │   ├── SlidesPreviewTab.vue        # [RF-028, RF-052] 下方分屏实时演示放映页签（735 行，导出编排、抽屉状态与桥梁接线抽离至 Composable）
+│   │   │   ├── usePreviewBridgeBindings.ts # [RF-052] 预览页签与沙箱桥接生命周期接线及本地文件外跳助手（164 行）
 │   │   │   ├── usePreviewExport.ts         # [RF-028] 导出编排 Composable（HTML/PDF/图片 ZIP/当前页/剪贴板五类动作，服务注入可测）
 │   │   │   ├── usePeekDrawerState.ts       # [RF-028] 速览抽屉状态机 Composable（双通道状态迁移、文档块 SQL 探测注入化）
 │   │   │   ├── SlidesPresenterTab.vue      # [RF-021] 演讲者双屏控制台主视图（724 行，主控界面与缩略图渲染）
@@ -198,7 +210,7 @@ d:\MyCodingProjects\siyuan-live-slides
 │       ├── api.d.ts                        # 思源内核响应数据类型
 │       └── index.d.ts                      # 全局环境与插件对象类型
 │
-├── tests/                                  # 自动化测试套件 (Vitest, 149 个测试文件，1478 项用例全绿)
+├── tests/                                  # 自动化测试套件 (Vitest, 153 个测试文件，1497 项用例全绿)
 │   ├── mocks/
 │   │   └── siyuan.ts                       # 思源插件宿主环境轻量 Mock（支持纯 Node 离线测试）
 │   ├── __fixtures__/
@@ -235,6 +247,10 @@ d:\MyCodingProjects\siyuan-live-slides
 │   ├── page-layout-organizer.test.ts / heading-scope.test.ts # [RF-043] 页面版式组织与标题作用域栈单测
 │   ├── use-hover-preview-card.test.ts                        # [RF-044] 版式悬停示例卡定位与延迟单测
 │   ├── theme-tokens.test.ts                                  # [RF-046] 双端主题 token 完整性与沙箱内联同步一致性单测
+│   ├── doc-inspector-options.test.ts                         # [RF-048] 文档检查器分段选项与 DocAdvancedSettingsCard 拆分契约单测
+│   ├── use-dock-inspector-state.test.ts                      # [RF-049] Dock 检查器状态派生与版式回退链单测
+│   ├── use-preview-bridge-bindings.test.ts                   # [RF-052] 预览页签桥梁订阅收口与生命周期单测
+│   ├── block-subcards.test.ts                                # [RF-053] 块级检查器媒体/超级块与代码块子卡拆分契约单测
 │   ├── reduced-motion-coverage.test.ts / standalone-v-click.test.ts # reduced-motion 全覆与离线 v-click 步进回归
 │   ├── remote-control.test.ts / parallax.test.ts / motion-path.test.ts / bg-motion.test.ts # 遥控/视差/路径/动态背景单测
 │   ├── peek-proxy-session.test.ts / peek-local-html.test.ts / immersion-peek.test.ts # peek 速览子系统
@@ -252,7 +268,7 @@ d:\MyCodingProjects\siyuan-live-slides
 
 ---
 
-## 3. 重构演进对照表 (RF-001 ~ RF-046)
+## 3. 重构演进对照表 (RF-001 ~ RF-053)
 
 | 模块 | 重构前状况 | 重构后演进 | 收益 |
 | :--- | :--- | :--- | :--- |
@@ -302,3 +318,10 @@ d:\MyCodingProjects\siyuan-live-slides
 | **LayoutPicker 悬停示例卡拆分 (RF-044)** | `LayoutPicker.vue` (937 行) 单文件内嵌 14 版式浮层模板、428 行 scoped 样式、定位计时器与选项数据 | 拆分为 `LayoutPreviewCard.vue`（569 行）、`useHoverPreviewCard.ts`（177 行）、`layout-picker-options.ts`（50 行），主组件精简至 219 行 | 浮层定位/延迟逻辑脱离 SFC 可用 fake timers 单测（+3 用例），结构测试按父/子分层校验 |
 | **AI 表单共享下沉 (RF-045)** | `slides-settings.ts` (554 行) 重复实现 AI 写入逻辑，测试连接临时回退 `15/0.7/10` 漂移，且 `useDocSettings.ts` 静态依赖 `@/main` | 抽离零 `@/main` 依赖的 `ai-config-actions.ts`（79 行）供两侧共用 6 字段写入与 UI 读侧回退；统一测试连接回退至 `DEFAULT_AI_CONFIG` | 原生设置弹窗与 Vue 视图树彻底解耦；允许部分填写的本地配置正确回显（+2 用例） |
 | **双端主题 tokens 收敛 (RF-046)** | `standalone-template-styles.ts` (1759 行) 与 `pdf-template-styles.ts` (1413 行) 各自维护 9 套主题 54 组色板与字体栈，且 PDF 端 `aurora`/`chalkboard` 缺失 `"Noto Sans SC"` | 抽离 `src/export/theme-tokens.ts`（447 行）统一 9 主题色板与字体栈单一来源，两端精简至 1357/1282 行并补齐 PDF 缺失字体 | 消除双端主题定义重复与字体漂移，既有金测/主题测试零迁移全绿（+3 用例） |
+| **内置遥控服务拆分与跨端守护 (RF-047)** | `embedded-remote-server.ts` (696 行) 混装 QR 编码、LAN IP 评分、遥控 HTML 与 HTTP/SSE 服务，并与 `remote-server.mjs` 存在大段双份实现 | 抽离 `qr-encoder.ts`（292 行）与 `remote-lan.ts`（142 行），主服务精简至 294 行；新增与 `remote-server.mjs` 的 RS/QR/LAN/指令正则跨脚本契约测试 | QR 与 LAN 选优脱离服务生命周期可独立单测，彻底防范双端遥控协议与算法漂移 |
+| **DocInspector 数据驱动与拆卡 (RF-048)** | `DocInspectorSection.vue` (852 行) 手写五组分段选项模板且内嵌 258 行高级设置折叠区及冗余单行转发 | 选项收口至 `doc-inspector-options.ts`（167 行）改用 `v-for`，抽离 `DocAdvancedSettingsCard.vue`（302 行），父组件精简至 456 行 | 消除模板重复与脚本薄委托，高级设置与全局选项具备独立契约与分层测试 |
+| **Dock 主视图状态派生抽离 (RF-049)** | `SlidesInspectorDockView.vue` (907 行) `<script setup>` 高达 693 行，聚集 18 个派生计算属性与 8 个重复 `onDoc*Change` | 抽离 `useDockInspectorState.ts`（386 行）并收口模板直接调用 `saveDocAttr`，主视图精简至 653 行 | 标签推导、版式回退链与媒体角色逻辑脱离 SFC 可单测（+3 用例），保持对外 expose 签名不变 |
+| **选区同步拆解与自愈去重 (RF-050)** | `inspector-sync-coordinator.ts` (612 行) 中 `syncInspectorBlock` 单函数 210 行，且 DOM 幽灵属性自愈重复 4 处 | 抽离 `divider-locator.ts`（73 行）收口 `healDomSlidesAttrsIfStale` 与分页符遍历，主协调器拆出 3 个私有子方法精简至 587 行 | 消除 4 处 DOM 自愈重复，分页符定位与幽灵属性清理具备纯函数单测 |
+| **即现文档导入器拆解与复用 (RF-051)** | `live-slides-importer.ts` (703 行) 重复实现 `getLocalNodeModule`、内联 333 行主解析函数及双份分割线回填循环 | 复用 `runtime-node.ts#getRuntimeModule`，抽离 `live-slides-backfill.ts`（158 行）合并回填偏移循环，主文件精简至 472 行 | 消除重复运行时适配器与循环样板，解析主流程分块清晰且保持原导出兼容 |
+| **沙箱桥订阅与预览接线收口 (RF-052)** | `web-sandbox-bridge.ts` 含 11 组同构订阅样板；`SlidesPreviewTab.vue` (855 行) 内联 8 个 `unbind*` 与外跳实现 | Bridge 抽出通用 `subscribeHandler`（526 行）；页签抽离 `usePreviewBridgeBindings.ts`（164 行）精简至 735 行 | 消除 11 组订阅样板重复，预览页签生命周期接线与清理具备独立行为单测（+3 用例） |
+| **BlockInspector 子卡模板拆分 (RF-053)** | `BlockInspectorSection.vue` (972 行) 模板内嵌超级块/图片/视频卡与代码块参数卡 | 抽离 `BlockMediaLayoutCards.vue`（164 行）与 `BlockCodeOptionsCards.vue`（100 行），主组件精简至 778 行 | 保持动效/插槽核心与快捷操作不变，媒体与代码块配置面板独立演进 |

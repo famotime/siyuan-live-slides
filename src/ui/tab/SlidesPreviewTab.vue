@@ -200,26 +200,23 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted, inject } from 'vue'
 import type { Plugin } from 'siyuan'
-import { showMessage } from 'siyuan'
 import { sql } from '@/api'
 import { WebSandboxBridge } from '@/engine/web-sandbox-bridge'
-import type { IOpenPeekDrawerDetail } from '@/engine/web-sandbox-bridge'
 import SlidesIcon from '@/ui/components/SlidesIcon.vue'
 import ImmersionDrawerContainer from '@/ui/components/peek/ImmersionDrawerContainer.vue'
 import ProtylePeekDrawer from '@/ui/components/peek/ProtylePeekDrawer.vue'
 import WebviewPeekDrawer from '@/ui/components/peek/WebviewPeekDrawer.vue'
 import { CursorTracker } from '@/sync/cursor-tracker'
-import { mirrorBlockSelection, clearBlockSelectionHighlight } from '@/sync/selection-mirror'
-import { getRuntimeModule } from '@/engine/runtime-node'
-import { resolvePeekUrl, fileUrlToPath } from '@/utils/peek-url'
+import { resolvePeekUrl } from '@/utils/peek-url'
 import { getRuntimeSettings, buildSiYuanWebUrl } from '@/settings'
 import { usePreviewExport } from './usePreviewExport'
 import { usePeekDrawerState } from './usePeekDrawerState'
+import { bindPreviewBridgeLifecycle, openLocalFileExternally } from './usePreviewBridgeBindings'
 import { isFeatureEnabled } from '@/feature-flags/feature-flags'
 import { createPageJumpInput, isEditableTarget } from './page-jump-input'
 import type { ISlidesDocument, ISlidesPluginConfig } from '@/types/slides-protocol'
 import { filterVisibleSlides, getVisibleSlidesDoc } from '@/types/slides-protocol'
-import { detectSiYuanThemeMode, observeSiYuanThemeMode } from '@/utils/color-utils'
+import { detectSiYuanThemeMode } from '@/utils/color-utils'
 
 const plugin = inject<Plugin>('plugin')
 const sandboxBridge = inject<WebSandboxBridge>('sandboxBridge', new WebSandboxBridge())
@@ -319,114 +316,30 @@ function jumpToPage(page: number) {
 
 const iframeSrc = ref('/plugins/siyuan-live-slides/slides-client/index.html')
 
-function onSandboxIframeLoad() {
-  sandboxBridge.resetReady()
-  sandboxBridge.ping()
-}
-
-let unbindSlideChanged: (() => void) | null = null
-let unbindClientReady: (() => void) | null = null
-let unbindBlockClicked: (() => void) | null = null
-let unbindOpenInEditor: (() => void) | null = null
-let unbindOpenPeekDrawer: (() => void) | null = null
-let unbindToggleFullscreen: (() => void) | null = null
-let unbindOpenPresenter: (() => void) | null = null
-let unobserveTheme: (() => void) | null = null
+let cleanupBridgeBindings: (() => void) | null = null
 
 onMounted(() => {
-  if (sandboxIframeRef.value) {
-    sandboxBridge.attach(sandboxIframeRef.value)
-    // P1-A 修复：iframe 自行导航/重载时重置就绪态，握手窗口内的消息转入待发队列，
-    // 避免 isReady 残留 true 导致 postMessage 打进死窗口静默丢失（resetReady 此前是死代码）
-    sandboxIframeRef.value.addEventListener('load', onSandboxIframeLoad)
-    sandboxBridge.ping()
-  }
-
-  unbindSlideChanged = sandboxBridge.onSlideChanged((page, total) => {
-    currentPage.value = page
-    totalPages.value = total
-  })
-
-  unbindClientReady = sandboxBridge.onClientReady(() => {
-    if (latestDoc) {
-      sandboxBridge.updateSlides(
-        latestDoc.slides,
-        { ...latestDoc.config, hostThemeMode: detectSiYuanThemeMode() },
-        latestDoc.customThemeCss,
-      )
-    }
-  })
-
-  unbindBlockClicked = sandboxBridge.onBlockClicked((blockId, page) => {
-    currentPage.value = page
-    cursorTracker.setActiveBlockId(blockId)
-    if (!blockId) {
-      clearBlockSelectionHighlight()
-    }
-    if (plugin && typeof (plugin as any).handleBlockClickedFromSlide === 'function') {
-      ;(plugin as any).handleBlockClickedFromSlide(blockId, page)
-    } else {
-      if (blockId) {
-        mirrorBlockSelection(blockId, (plugin as any)?.app)
-      }
-    }
-  })
-
-  unbindOpenInEditor = sandboxBridge.onOpenInEditor((blockId, page) => {
-    currentPage.value = page
-    cursorTracker.setActiveBlockId(blockId)
-    mirrorBlockSelection(blockId, (plugin as any)?.app)
-  })
-
-  unbindOpenPeekDrawer = sandboxBridge.onOpenPeekDrawer(async (detail: IOpenPeekDrawerDetail) => {
-    await handleOpenPeekDrawer(detail)
-  })
-
-  unbindToggleFullscreen = sandboxBridge.onRequestToggleFullscreen(() => {
-    onFullscreen()
-  })
-
-  // 沙盒内按 P / 工具栏按钮请求打开演讲者控制台：由宿主以思源页签承载
-  unbindOpenPresenter = sandboxBridge.onOpenPresenter(() => {
-    onOpenPresenter()
-  })
-
-  if (typeof document !== 'undefined') {
-    document.addEventListener('fullscreenchange', onFullscreenChange)
-  }
-
-  unobserveTheme = observeSiYuanThemeMode((mode) => {
-    if (latestDoc) {
-      sandboxBridge.updateSlides(
-        latestDoc.slides,
-        { ...latestDoc.config, hostThemeMode: mode },
-        latestDoc.customThemeCss,
-      )
-    }
+  cleanupBridgeBindings = bindPreviewBridgeLifecycle({
+    sandboxBridge,
+    getIframe: () => sandboxIframeRef.value,
+    getLatestDoc: () => latestDoc,
+    plugin,
+    currentPage,
+    totalPages,
+    isFullscreen,
+    cursorTracker,
+    handleOpenPeekDrawer,
+    onToggleFullscreen: onFullscreen,
+    onOpenPresenter,
   })
 })
 
 onUnmounted(() => {
-  if (unobserveTheme) {
-    unobserveTheme()
-    unobserveTheme = null
+  if (cleanupBridgeBindings) {
+    cleanupBridgeBindings()
+    cleanupBridgeBindings = null
   }
-  if (typeof document !== 'undefined') {
-    document.removeEventListener('fullscreenchange', onFullscreenChange)
-  }
-  if (sandboxIframeRef.value) {
-    sandboxIframeRef.value.removeEventListener('load', onSandboxIframeLoad)
-  }
-  if (unbindOpenPeekDrawer) unbindOpenPeekDrawer()
-  if (unbindToggleFullscreen) unbindToggleFullscreen()
-  if (unbindOpenPresenter) unbindOpenPresenter()
-  if (unbindSlideChanged) unbindSlideChanged()
-  if (unbindClientReady) unbindClientReady()
-  if (unbindBlockClicked) unbindBlockClicked()
-  if (unbindOpenInEditor) unbindOpenInEditor()
-  sandboxBridge.detach()
   pageJumpInput.clear()
-  cursorTracker.destroy()
 })
 
 function togglePin() {
@@ -506,39 +419,6 @@ async function onRefresh() {
 function onExternalJump() {
   // 外跳至系统默认浏览器后，自动收起当前速览抽屉，同时保持全屏放映
   onDrawerClose()
-}
-
-/**
- * 工作区之外的本地文件无法由思源内核 HTTP 伺服，交由系统默认浏览器打开
- */
-function openLocalFileExternally(rawUrl: string) {
-  const isFileUrl = /^file:/i.test(rawUrl)
-  const isFilePath = isFileUrl || /^[a-zA-Z]:[\\/]/.test(rawUrl)
-  const electron = getRuntimeModule('electron')
-
-  if (isFilePath && typeof electron?.shell?.openPath === 'function') {
-    electron.shell.openPath(isFileUrl ? fileUrlToPath(rawUrl) : rawUrl)
-    showMessage('本地文件不在思源工作区内，已交由系统默认浏览器打开')
-    return
-  }
-
-  if (typeof electron?.shell?.openExternal === 'function') {
-    electron.shell.openExternal(rawUrl).catch(() => {
-      if (typeof window !== 'undefined') {
-        window.open(rawUrl, '_blank')
-      }
-    })
-  } else if (typeof window !== 'undefined') {
-    window.open(rawUrl, '_blank')
-  }
-  showMessage('该地址无法在速览抽屉内加载，已交由系统默认浏览器打开')
-}
-
-function onFullscreenChange() {
-  if (typeof document !== 'undefined') {
-    isFullscreen.value = !!document.fullscreenElement
-    sandboxBridge.postMessage('FULLSCREEN_CHANGED', { isFullscreen: isFullscreen.value })
-  }
 }
 
 function onFullscreen() {

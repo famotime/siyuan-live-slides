@@ -187,9 +187,10 @@ describe("UI 入口接线", () => {
   })
 
   it("Dock 视图接线页面属性读写与事件回传", () => {
+    const dockStateSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/dock/useDockInspectorState.ts"), "utf-8")
     expect(dockViewSrc).toContain(":page-parallax=\"pageParallax\"")
     expect(dockViewSrc).toContain("@update:page-parallax=\"onParallaxChange\"")
     expect(dockViewSrc).toContain("savePageAttr(ATTR_PAGE_PARALLAX, val)")
-    expect(dockViewSrc).toContain("const pageParallax = computed(() => activeBlockAttrs.value[ATTR_PAGE_PARALLAX] || '')")
+    expect(dockStateSrc).toContain("const pageParallax = computed(() => activeBlockAttrs.value[ATTR_PAGE_PARALLAX] || '')")
   })
 })

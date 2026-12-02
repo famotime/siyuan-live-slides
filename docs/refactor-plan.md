@@ -2,83 +2,68 @@
 
 ## 1. 项目快照
 
-- 生成日期：2026-11-30（Phase 6）
-- 范围：SiYuan Live Slides 插件全仓库 (`d:\MyCodingProjects\siyuan-live-slides`)
-- 当前工程规模：134 个测试文件 / 1376 项测试（全绿）；`src/` 合计约 4.28 万行
-- 基线验证（2026-11-30）：
-  - `pnpm test` → **134 passed (134 文件)，1376 passed (1376 测试)，0 失败**，基线全绿，无需隔离修复
+- 生成日期：2026-12-02（Phase 8）
+- 范围：`siyuan-live-slides` 全仓库（`d:\MyCodingProjects\siyuan-live-slides`）
+- 当前工程规模：155 个源码/脚本文件（`src/`、`public/`、`scripts/`）合计约 51,056 行；`tests/` 共 **149 个测试文件**
+- 基线验证（2026-12-02）：
+  - `pnpm test` → **149 passed (149 文件)，1484 passed (1484 测试)，0 失败**，基线全绿，无需隔离修复
 - 背景与演进：
-  - Phase 1~5（RF-001~RF-030）均已圆满交付；Phase 5（2026-11-20）完成五大 UI 组件 Composable 解耦
-  - 此后 v1.5.3 发布 + 演示效果增强 P0/P1/P2 三批次（40+ 提交）：入场动效扩至 13 种、转场 10 种、stagger 交错入场、statement/chapter/versus 版式、主题库扩至 9 套、动态背景/Ken Burns、3D 视差、CSS Motion Path、odo/marquee、SVG draw、手机遥控、页面隐藏、元素对齐
-  - 功能冲刺沉淀出三类新债（本轮分析证实）：
-    1. **动效词表多处定义且已漂移**：`types/slides-protocol.ts` 的 `TSlideAnimType` 漏了已上线的 `odo`/`marquee`（真实缺陷）；`feature-flags.ts` 同一词表三重定义（类型联合 + effects 字面量 + KEYS 数组）；`BlockInspectorSection.vue` 内联 4 组档位数组；`useBlockMotionSection.ts` 硬编码 Tab 路由数组
-    2. **MotionSelector.vue 试播舞台死代码**：全仓库唯一使用点固定传 `:hide-stage="true"`，舞台模板/脚本/scoped 样式约 280 行永不渲染；与 `index.scss` 第 15 节双份实现且已漂移（scoped 副本缺 draw）
-    3. **入口与动作层重复**：`index.ts` 编译编排约 230 行内联 + 光标联动两个 handler 存在逐行重复；`notes-actions.ts` callout 模板 5 处、插入定位 3 处逐字重复；`command-registry.ts` docId 兜底解析 4 处重复；`layout-actions.ts` 页面作用域搜索/父级联重复
+  - Phase 1~7（RF-001~RF-046）已全部交付完成；随后完成了演示效果增强与手机遥控一键开服（`d604845`、`5cda06c`、`f5d3925`、`f3d0204`）及离线播放器 `slide-animations.ts` 拆节（`ca272f7`）。
+  - 本轮全仓模块扫描识别出 6 项核心重构债务 + 1 项备选组件拆解项：
+    1. **内置手机遥控服务职责混杂与跨端重复**：`src/engine/embedded-remote-server.ts`（696 行）把 280 行 QR 编码器、42 行 LAN IP 评分、86 行手机遥控 HTML 与 275 行 HTTP/SSE 服务混装一体，并与 `public/scripts/remote-server.mjs`（749 行）存在大段双份实现却无跨端一致性测试守护。
+    2. **全局检查器面板再次膨胀**：`src/ui/components/DocInspectorSection.vue` 在 RF-038 瘦身后因新增全篇默认动效/背景/卡片风格与高级开关回涨至 852 行（模板 726 行），选项按钮硬编码且高级设置卡片占模板 258 行。
+    3. **Dock 主容器脚本过厚**：`src/ui/dock/SlidesInspectorDockView.vue`（907 行）`<script setup>` 占 693 行，聚集 18 个派生计算属性（含 45 行 `currentSlideLayout` 回退链）与 20 个事件委托（含 8 组重复 `saveDocAttr` 包装）。
+    4. **同步协调器超长方法与 DOM 自愈重复**：`src/sync/inspector-sync-coordinator.ts`（612 行）中 `syncInspectorBlock` 单函数 210 行，且 `ATTR_PAGE_LAYOUT`/`ATTR_ELEM_ROLE` 幽灵属性自愈逻辑重复 4 处。
+    5. **即现文档导入器重复运行时适配与巨型解析函数**：`src/compiler/live-slides-importer.ts`（703 行）内含重复的 `getLocalNodeModule`（已有 `runtime-node.ts#getRuntimeModule`）、333 行 `parseLiveSlidesMarkdown` 与双份分割线回填循环。
+    6. **沙箱桥接样板订阅与预览页签接线耦合**：`src/engine/web-sandbox-bridge.ts`（549 行）含 11 组同构订阅注册/解绑方法；`src/ui/tab/SlidesPreviewTab.vue`（855 行，脚本 443 行）手动维护 8 个 `unbind*` 与清理逻辑。
 - 目标：
-  1. 收口动效词表至单一来源并修复 `TSlideAnimType` 漂移；
-  2. 清除 MotionSelector 死代码；
-  3. 编译器 `document-compiler` 抽离已直测的纯函数半区（index-tree）；
-  4. 消除动作层（notes/command/layout）三处高频重复并拆分 layout-actions；
-  5. 抽离 `index.ts` 编译编排与光标联动，消除重复 handler；
-  6. 收口 `DocInspectorSection` 配置 handler 与数据清单；
-  7. 刷新 `docs/project-structure.md` 与 `README.md`。
+  1. 拆解 `embedded-remote-server.ts` 并建立与 `remote-server.mjs` 的跨端契约测试守护；
+  2. 将 `DocInspectorSection.vue` 选项数据驱动化并拆出 `DocAdvancedSettingsCard.vue`；
+  3. 抽离 `SlidesInspectorDockView.vue` 状态派生为 `useDockInspectorState.ts` 并收敛重复事件包装；
+  4. 消除 `inspector-sync-coordinator.ts` DOM 自愈重复并拆解 `syncInspectorBlock`；
+  5. 清理 `live-slides-importer.ts` 重复适配器并拆分解析/回填职责；
+  6. 收口 `web-sandbox-bridge.ts` 订阅样板与 `SlidesPreviewTab.vue` 桥梁生命周期接线；
+  7. 完成后统一刷新 `docs/project-structure.md`、`README.md` 与 `AGENTS.md`。
+- 文档刷新目标：`docs/project-structure.md`、`README.md`、`AGENTS.md`
 
 ## 2. 架构与模块分析
 
 | 模块 | 关键文件 | 当前职责 | 主要痛点 | 测试覆盖情况 |
 | --- | --- | --- | --- | --- |
-| 动效词表与功能开关 | `src/feature-flags/feature-flags.ts` (363)、`src/types/slides-protocol.ts`、`src/ui/components/motion-presets.ts` (134) | 动效/版式构建期开关与词表真源 | `TSlideAnimType`（protocol L406-412）缺 `odo`/`marquee`；feature-flags 内部三重定义（L96-122 类型联合 / L202-238 effects 字面量 / L244-273 KEYS 数组）；BlockInspectorSection 内联档位 `[8000,12000,16000]` 等 4 组（L434/557/576/594）；useBlockMotionSection 硬编码 Tab 路由（L132/143/145/174/177/193/196）；`MOTION_PATH_PRESETS` 在 protocol 与 UI 分离 | `motion-stage-coverage.test.ts`（按注册表动态断言，重构友好）、`motion-selector.test.ts` (67 expect)、`feature-flags.test.ts`、`animation-feature-flags.test.ts`、`odo-marquee.test.ts`（含源码字符串断言需迁移） |
-| 动效选择器 | `src/ui/components/MotionSelector.vue` (676) | 动效网格 + 参数选择器 + 试播舞台 | 唯一使用点 BlockInspectorSection L357-364 固定 `:hide-stage="true"` → 舞台模板 L5-39、舞台脚本 L143-163、scoped 舞台样式 L207-429 共约 280 行**永不渲染**；且与 `index.scss:1693-2100` 双份实现已漂移（缺 draw）；网格样式与 index.scss 同类名重复定义 | `motion-selector.test.ts`（import defined + 预设数据校验，67 expect，无挂载） |
-| 块级动效 Composable | `src/ui/components/useBlockMotionSection.ts` (549) | 动效解析(~115)/payload 组装(~166)/试播舞台(~160) | 试播舞台段（stagePlayKey、countup RAF、typewriter 步进、舞台样式、徽章）为可独立领域；解析与组装耦合紧不建议强拆 | `use-block-motion-section.test.ts` (82 expect 绑定返回 API 名)、`visual-motion-grid.test.ts` (52)、`odo-marquee.test.ts` 对源码字符串断言 |
-| 页面 Inspector | `src/ui/components/PageInspectorSection.vue` (1115: 模板 800/脚本 117/样式 194) | 12 张配置卡片 | 脚本已薄（Phase 5 产物），价值全在模板：交错入场/动态背景/视差/卡片风格四卡（~220 行）与提词卡（85 行+194 行样式）可整卡抽离；「转为超级块」按钮与 BlockInspector 逐字重复 | `page-inspector-sections-card.test.ts` (18)、`page-hide.test.ts`、`inspector-tooltips-ux.test.ts` (41)、`columns-manual-count-ux.test.ts` (17)、`doc-global-actions-ui.test.ts` 均 readFileSync 本组件断言 |
-| 文档 Inspector | `src/ui/components/DocInspectorSection.vue` (808: 模板 532/脚本 275) | 主题/背景/AI/web serve/显示开关 | AI 三 handler 仅字段名不同（3×12 行复制体）；显示开关三 handler 同构（~45 行重复）；`themeOptions` (47 行) + `presetBackgrounds` (56 行) 纯数据内嵌；与 `slides-settings.ts` 是同一配置的第二套 UI | `doc-advanced-settings.test.ts` (30)、`doc-inspector-feature-flags.test.ts` (6)、`doc-global-actions-ui.test.ts` (30) 读源码断言 |
-| 插件入口 | `src/index.ts` (789) | 生命周期 + 编译编排 + 光标联动 | 编译编排内联约 230 行（dirtyDocs/单飞/门闩/可见性补跑/块索引反查/resolveAffectedDocId）；`onEditorClick`(580-628) 与 `onSelectionChange`(633-691) 文档头分支逐行重复（~130 行可合并） | `compile-dirty-batch.test.ts`（eventBus 对称正则扫 index.ts 源码）、`compile-p0-optimization.test.ts` (~15 条字符串)、`compile-p1-attr-cache.test.ts` — 迁移量最大的一项 |
-| 命令注册 | `src/plugin/command-registry.ts` (343) | 13 个命令注册与回调 | docId 兜底解析 `document.querySelector(...)` 4 处逐字重复；AI 提词（60 行）与图片导出（47 行）巨型 execute 内联体 | `command-registry.test.ts`（mock host 数 13 命令，保注册数即免迁移）、`bridge-handshake-export-guard.test.ts:123` TOCTOU 顺序断言需随文件迁移 |
-| 版式/元素动作 | `src/ui/dock/actions/layout-actions.ts` (741) | 视频/图片角色/元素指令/分页/clover/文档级动画 | 超级块作用域搜索三连判断在 3 处重复（369-451/463-491）；父列表项级联重复 2 处（108-118/305-314）；clover 单函数 175 行 | `inspector-actions-domains.test.ts` (475 行) 与 `image-layout-single-source.test.ts` 均经 `createLayoutActions` 门面调用，**保门面签名即零迁移** |
-| 备注动作 | `src/ui/dock/actions/notes-actions.ts` (569) | 备注转换/插入/文档级操作 | callout 模板 `> [!NOTE] 💡 演讲备注` 拼接 5 处；「插入下页起始块之前/末块之后/追加文档尾」三段式定位 3 处逐字重复（64-78/228-245/292-311） | 经 `INotesActions` 门面绑定，**保签名即零迁移** |
-| 编译编排 | `src/compiler/document-compiler.ts` (724) | 索引建树 + override 缓存 + compile() 编排 | `analyzeIndexContent`+`buildBlockTreeFromIndex`+谓词（~170 行）为**已直测纯函数**，可整块出仓；另有 4 份近似行→节点映射器、2 份 IAL+override 合并逻辑 | `compile-p1-index-tree.test.ts` 直接 import 纯函数（保导出路径即可）、`document-compiler.test.ts`、`compile-dirty-batch` 等 |
-| 列表分栏扫描 (观察) | `src/compiler/list-column-scanner.ts` (745) | 纯检测半区（8 函数 ~410 行）+ 有状态打标（310 行） | 守卫序言重复 5 次；纯检测半区可低成本出仓，本期列为备选 | `list-column-scanner.test.ts`、`layout-ratio.test.ts`、`clover-layout.test.ts` |
-| AST 构建器 (观察) | `src/compiler/slides-ast-builder.ts` (1152, Phase 5 后 +173) | 巨型 `buildSlidesDocument`（1076 行单函数闭包） | 24 个测试文件绑定；可抽 page-layout-organizer(~172)/chapter-numbering(~11)/heading-scope(~90)，但闭包捕获 `currentPage` 可变状态，侵入风险高 | 24 个测试套件全方位覆盖，本轮保持观察 |
-| 导出运行时/样式 (观察) | `standalone-runtime-sections/slide-rendering.ts` (1112)、`standalone-template-styles.ts` (1759) + `pdf-template-styles.ts` (1413) | 放映端渲染/双端样式 | slide-rendering 可再分 3 节但有**字节级一致基线**承诺；双端样式 219 条声明完全相同、9 套主题双份定义，收敛需重写金测锚点（`export-styles-golden`/`themes-batch*`），收益大但风险高 | 金测以注释锚点与色值断言，本轮保持观察 |
+| 内置手机遥控服务 | `src/engine/embedded-remote-server.ts` (696)、`public/scripts/remote-server.mjs` (749) | 桌面端一键开服 HTTP+SSE+QR 服务 / 独立 CLI 脚本 | `embedded-remote-server.ts` 混装 QR 编码(~280 行)、LAN IP 评分(~42 行)、手机端 HTML(~86 行)与 HTTP/SSE 服务；与 `remote-server.mjs` 大段实现双份复制，缺少跨端同步守护 | `tests/remote-control.test.ts` (365 行)：测 `remote-server.mjs` 进程与 `EmbeddedRemoteServer` 启动，未直接校验两者 QR/IP/指令白名单一致 |
+| 文档全局配置面板 | `src/ui/components/DocInspectorSection.vue` (852)、`doc-inspector-options.ts`、`useDocSettings.ts` | 主题/背景/画幅/间距/默认动效/全局操作/高级设置 | 模板 726 行：五组分段按钮手写重复 HTML；高级设置折叠区(258 行)内嵌主模板；脚本保留 11 个单行薄委托 | `doc-advanced-settings.test.ts`、`doc-inspector-feature-flags.test.ts`、`doc-global-actions-ui.test.ts`（含 `readFileSync` 源码断言）；`use-doc-settings.test.ts` |
+| Dock 检查器主视图 | `src/ui/dock/SlidesInspectorDockView.vue` (907)、`useActiveBlockState.ts`、`useInspectorPageOverrides.ts` | 场景 A/B/C 切换装配、元信息计算、Actions 绑定与 `defineExpose` | `<script setup>` 693 行过厚：`currentSlideLayout` 45 行回退链、6 项页级属性绑定、8 项 `doc*` 计算与 8 项 `onDoc*Change` 重复包装 | `ui-lifecycle.test.ts`、`inspector-state.test.ts`、`doc-global-actions-ui.test.ts`、`inspector-page-overrides.test.ts`、`use-active-block-state.test.ts` |
+| 选区同步协调器 | `src/sync/inspector-sync-coordinator.ts` (612) | 编辑器选区同步、前置分页符反查、属性覆写与 DOM 幽灵属性自愈 | `syncInspectorBlock` 单函数 210 行混合 5 种职责；`ATTR_PAGE_LAYOUT`/`ATTR_ELEM_ROLE` DOM 比对自愈代码重复 4 处 | `inspector-sync-coordinator.test.ts`、`multi-block-selection-sync.test.ts`、`dom-attr-sync.test.ts` |
+| 即现原生文档导入器 | `src/compiler/live-slides-importer.ts` (703) | IAL 剥离、Callout 备注提取、资源收集与块属性回填 | `getLocalNodeModule` 重复 `runtime-node.ts#getRuntimeModule`；`parseLiveSlidesMarkdown` 333 行单函数；回填分割线存在双份循环 | `live-slides-importer.test.ts`、`importer-eof-cycles.test.ts`、`use-slides-import.test.ts` |
+| 沙箱通信桥与预览页签 | `src/engine/web-sandbox-bridge.ts` (549)、`src/ui/tab/SlidesPreviewTab.vue` (855) | iframe postMessage 通信队列/远程代理 / 下方分屏预览页签 | Bridge 11 组 `onXxx` 订阅注册样板重复(75 行)；`SlidesPreviewTab.vue` 脚本 443 行，含 8 个 `unbind*` 手动生命周期与外链跳转内联 | `engine.test.ts`、`bridge-handshake-export-guard.test.ts`、`use-preview-export.test.ts`、`use-peek-drawer-state.test.ts` |
+| 块级配置面板 (备选) | `src/ui/components/BlockInspectorSection.vue` (972) | 排版插槽/媒体角色/逐步呈现/动效试播/代码块参数/快捷操作 | 模板 803 行，但核心状态与计算已在 RF-026/RF-040 抽入 `useBlockMotionSection` 与 `useBlockSlotSection`，脚本仅 169 行 | `block-inspector-ux.test.ts`、`visual-motion-grid.test.ts`、`odo-marquee.test.ts` 等多份 `readFileSync` 测试 |
+| 离线渲染与样式 (延后观察) | `slide-rendering.ts` (906)、`standalone-template-styles.ts` (1358)、`pdf-template-styles.ts` (1283) | 离线播放器整页 DOM 装配与双端导出样式 | `slide-rendering.ts` 已在 `ca272f7` 拆出 `slide-animations.ts`，剩余与样式受字节基线与金测强约束 | `standalone-runtime-sections.test.ts`（字节基线）、`export-styles-golden.test.ts` |
 
 ## 3. 按优先级排序的重构待办
 
 | ID | 优先级 | 模块/场景 | 涉及文件 | 重构目标 | 风险等级 | 重构前测试清单 | 文档影响 | 状态 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| RF-031 | P0 | 动效词表收口与漂移修复 | `src/types/slides-protocol.ts`<br>`src/feature-flags/feature-flags.ts`<br>`src/ui/components/motion-presets.ts`<br>`src/ui/components/BlockInspectorSection.vue`<br>`src/ui/components/useBlockMotionSection.ts` | 1. `TSlideAnimType` 补齐 `odo`/`marquee`（修复真实漂移）；<br>2. feature-flags 由 `ENTRANCE/EMPHASIS/TEXT_EFFECT_KEYS` 数组派生类型联合与 effects 字面量类型，消除三重定义；<br>3. BlockInspectorSection 4 组内联档位（marquee/countup/typewriter/odo）收口至 `motion-presets.ts`（`*_DURATION_OPTIONS` 常量）；<br>4. useBlockMotionSection 硬编码 Tab 路由改为 import `EMPHASIS_EFFECT_KEYS`/`TEXT_EFFECT_KEYS`；<br>5. 行为零变化（纯数据来源收口 + 类型补齐） | 低 | - [x] `feature-flags.test.ts`、`animation-feature-flags.test.ts` 全绿（FEATURE_FLAGS JSON 形状不变）；<br>- [x] `motion-selector.test.ts` (67 expect 预设数据) 全绿；<br>- [x] `motion-stage-coverage.test.ts`（注册表动态断言）全绿；<br>- [x] `odo-marquee.test.ts` / `visual-motion-grid.test.ts` 源码断言随数组迁移同步更新；<br>- [x] 全量 `pnpm test` + `pnpm run build` | `docs/project-structure.md`：词表真源说明 | done |
-| RF-032 | P0 | MotionSelector 试播舞台死代码清除 | `src/ui/components/MotionSelector.vue`<br>`src/ui/components/BlockInspectorSection.vue` | 1. 删除永不渲染的舞台模板（L5-39）、舞台脚本（stagePlayKey/replayLiveStage/stageSampleStyle + watch，L143-163）、scoped 舞台样式（L207-429）；<br>2. 移除随之失去意义的 `hide-stage` prop 及 BlockInspectorSection 处的 `:hide-stage="true"` 传递；<br>3. 保留网格 + 参数选择器职责与其样式（网格样式本轮不动，避免级联变化）；<br>4. 组件 676 → 约 420 行 | 低 | - [x] `motion-selector.test.ts` 全绿（新增 RF-032 死代码守护断言，先红后绿）；<br>- [x] `block-inspector-ux.test.ts`、`visual-motion-grid.test.ts`、`odo-marquee.test.ts`、`motion-stage-coverage.test.ts`、`inspector-tooltips-ux.test.ts` 全绿；<br>- [x] 全量 `pnpm test` + `pnpm run build` | `docs/project-structure.md`：MotionSelector 职责说明更新 | done |
-| RF-033 | P1 | document-compiler 索引建树纯函数抽离 | `src/compiler/document-compiler.ts`<br>新建 `src/compiler/index-tree.ts` | 1. 搬移 `analyzeIndexContent`、`buildBlockTreeFromIndex`、`isContainerRow`、`isHeadingRow`、`isContainerNode` 及配套接口（约 170 行）至 `index-tree.ts`；<br>2. `document-compiler.ts` re-export 保持既有 import 路径兼容，主体 724 → 约 560 行；<br>3. 不触碰 compile() 编排主体与 override 缓存 | 低 | - [x] `compile-p1-index-tree.test.ts`（直测两纯函数，import 路径经 re-export 兼容）全绿；<br>- [x] `document-compiler.test.ts`、`compile-dirty-batch.test.ts`、`override-lifecycle.test.ts`、`inspector-page-overrides.test.ts`、`compile-p0-optimization.test.ts`、`compile-p1-attr-cache.test.ts` 全绿；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：compiler 模块清单 | done |
-| RF-034 | P1 | 备注动作模板与插入定位去重 | `src/ui/dock/actions/notes-actions.ts`<br>新建 `src/ui/dock/actions/note-payload.ts`<br>新建 `src/ui/dock/actions/note-insert.ts` | 1. 抽 callout 模板拼接（5 处重复）至 `note-payload.ts`；<br>2. 抽「下页起始块之前/末块之后/文档尾」三段式插入定位（3 处逐字重复）至 `note-insert.ts`；<br>3. `INotesActions` 门面签名不变，569 → 约 470 行 | 低 | - [x] `inspector-actions-domains.test.ts`（门面绑定）全绿零迁移；<br>- [x] 新增 `note-payload.test.ts`（模板逐字节回归锚点）与 `note-insert.test.ts`（三段式定位 + 属性标记）共 9 用例先红后绿；<br>- [x] `inspector-actions.test.ts`、`notes-normalizer.test.ts` 全绿 + 全量 `pnpm test` + typecheck + build | `docs/project-structure.md`：dock actions 清单 | done |
-| RF-035 | P1 | 命令注册 docId 收口与巨型动作抽离 | `src/plugin/command-registry.ts`<br>新建 `src/plugin/command-actions/ai-notes.ts`<br>新建 `src/plugin/command-actions/export-images.ts` | 1. 抽 `resolveCurrentDocId(plugin)` 助手消除 4 处逐字重复的 docId 兜底解析；<br>2. AI 提词 execute 体（60 行）与图片导出 execute 体（47 行）抽至 `command-actions/`，导出图片的 TOCTOU 守卫时序保持原样迁移；<br>3. 13 个命令注册数与 langKey 不变，343 → 约 270 行 | 低-中 | - [x] `command-registry.test.ts`（13 命令统计）全绿零迁移；<br>- [x] `bridge-handshake-export-guard.test.ts` TOCTOU 断言目标迁移至 `command-actions/export-images.ts`（验证强度保持）；<br>- [x] 新增 `command-actions.test.ts`（docId 兜底解析 3 + AI 提词动作 4 + 图片导出动作 4，含 TOCTOU 重入守卫行为验证）；<br>- [x] 全量 `pnpm test` + typecheck + build | `docs/project-structure.md`：plugin 模块清单 | done |
-| RF-036 | P1 | layout-actions 拆分与作用域助手去重 | `src/ui/dock/actions/layout-actions.ts`<br>新建 `src/ui/dock/actions/page-layout-actions.ts`<br>新建 `src/ui/dock/actions/element-attr-actions.ts` | 1. 抽「页面作用域元素搜索 + 父列表项级联」两个共享助手，消除 3 处作用域搜索重复与 2 处父级联重复（约 -60 行）；<br>2. clover/重置宽度/图片角色/syncPageImageLayout（~350 行）拆至 `page-layout-actions.ts`；元素指令×8（~130 行）拆至 `element-attr-actions.ts`；<br>3. `createLayoutActions` 门面返回签名不变，主文件 741 → 约 300 行 | 中 | - [x] `inspector-actions-domains.test.ts` (475 行门面测试) 全绿零迁移；<br>- [x] 新增 `layout-dom-scope.test.ts`（锚点推导/作用域枚举/超级块查找/父列表项查找 11 用例）；<br>- [x] `image-layout-single-source.test.ts`、`list-superblock-columns.test.ts`、`inspector-superblock-detector.test.ts` 全绿 + 全量 `pnpm test` + typecheck + build | `docs/project-structure.md`：dock actions 清单 | done |
-| RF-037 | P1 | 插件入口编译编排与光标联动抽离 | `src/index.ts`<br>新建 `src/plugin/compile-orchestrator.ts`<br>新建 `src/sync/cursor-link.ts` | 1. 抽编译编排（dirtyDocs 集合/单飞调度/消费者门闩/可见性补跑/块索引反查/resolveAffectedDocId，约 230 行）至 `compile-orchestrator.ts`；<br>2. 合并 `onEditorClick`/`onSelectionChange` 逐行重复的文档头判定与光标状态机（约 130 行）至 `cursor-link.ts`；<br>3. index.ts 789 → 约 450-500 行；eventBus on/off 对称性与匿名闭包禁令约束保持 | 中-高 | - [x] `compile-dirty-batch.test.ts` eventBus 对称正则断言保持于 index.ts（事件接线留驻）；脏集合访问迁移至 `compileOrchestrator.dirtyDocs`；<br>- [x] `compile-p0-optimization.test.ts` 门闩/单飞/补跑断言随实现迁移至 compile-orchestrator（验证强度保持，autoPaths 改为入口+编排器合并统计）；<br>- [x] `compile-p1-attr-cache.test.ts` 节流接线断言保持；<br>- [x] 新增 `cursor-link.test.ts`（点击/选区双路联动 9 用例，含 FSM-2 锁定与 cancelled 守卫）；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：入口与 plugin 模块说明 | done |
-| RF-038 | P2 | DocInspector 配置 handler 收口与数据出仓 | `src/ui/components/DocInspectorSection.vue`<br>新建 `src/ui/components/useDocSettings.ts`<br>新建 `src/ui/components/doc-inspector-options.ts` | 1. AI 三 handler（仅字段名不同）收口为 `updateAiField(field, val)`，`reportLocalAiConfig` 一并纳入 `useDocSettings.ts`；<br>2. 三个同构显示开关 handler 收口为 `toggleDisplaySetting(key, enabled)`，web serve 两 handler 同通道纳入；<br>3. `themeOptions`(47 行)+`presetBackgrounds`(56 行) 纯数据出仓至 `doc-inspector-options.ts`；<br>4. `getBgPreviewStyle` 无重复不单独抽离，脚本 275 → 约 125 行 | 低-中 | - [x] 新增 `use-doc-settings.test.ts`（AI 收口/显示开关/web serve/回退链 8 用例先红后绿）；<br>- [x] `doc-advanced-settings.test.ts`（onAi* 命名保留于组件薄委托）零迁移全绿；<br>- [x] `normalize-headings-hot-apply` / `themes-batch1` / `themes-batch2` / `theme-design-systems` 数据与热应用断言随实现迁移至 useDocSettings.ts 与 doc-inspector-options.ts；<br>- [x] `doc-inspector-feature-flags` / `doc-global-actions-ui` / `transition-and-theme` / `inspector-tooltips-ux` 全绿 + 全量 `pnpm test` + typecheck + build | `docs/project-structure.md`：components 清单 | done |
+| RF-047 | P0 | 内置遥控服务拆分与跨端漂移防护 | `src/engine/embedded-remote-server.ts`<br>新建 `src/engine/qr-encoder.ts`<br>新建 `src/engine/remote-lan.ts`<br>参考对照 `public/scripts/remote-server.mjs` | 1. 抽离纯 QR 矩阵/RS 纠错/SVG 生成至 `qr-encoder.ts`；<br>2. 抽离 LAN IP 评分选优、手机遥控 HTML 模板与指令白名单正则至 `remote-lan.ts`；<br>3. `embedded-remote-server.ts` 聚焦 HTTP/SSE 生命周期编排（696 → 约 260 行），并保留原导出符号兼容；<br>4. 在 `tests/remote-control.test.ts` 新增 QR 标准向量、SVG 输出与 `remote-server.mjs` 跨脚本契约一致性测试 | 低 | - [x] `tests/remote-control.test.ts` 先新增针对 `qr-encoder`、`remote-lan` 与 `remote-server.mjs` 一致性用例；<br>- [x] 定向跑 `tests/remote-control.test.ts`、`tests/web-serve-jump.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：engine 模块清单更新 | done |
+| RF-048 | P0 | DocInspectorSection 数据驱动与高级设置拆卡 | `src/ui/components/DocInspectorSection.vue`<br>`src/ui/components/doc-inspector-options.ts`<br>新建 `src/ui/components/DocAdvancedSettingsCard.vue` | 1. 将画幅/间距/默认交错入场/默认动态背景/默认卡片风格选项抽入 `doc-inspector-options.ts`，模板改为 `v-for` 渲染；<br>2. 抽离「高级设置」折叠菜单至 `DocAdvancedSettingsCard.vue`，组件瘦身至约 430 行；<br>3. 清理冗余单行包装函数（AI 三字段或保留薄委托视子卡接口定），功能开关与 emit 事件名完全不变；<br>4. 同步更新 `doc-advanced-settings.test.ts` 等结构测试为父/子分层校验 | 中 | - [x] 先补充 `doc-inspector-options` 选项完整性与 `DocAdvancedSettingsCard` 挂载/委托单测；<br>- [x] 跑通 `doc-advanced-settings.test.ts`、`doc-inspector-feature-flags.test.ts`、`doc-global-actions-ui.test.ts`、`use-doc-settings.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：components 清单更新 | done |
+| RF-049 | P1 | Dock 主视图状态派生 Composable 化 | `src/ui/dock/SlidesInspectorDockView.vue`<br>新建 `src/ui/dock/useDockInspectorState.ts` | 1. 抽离块类型/标签/预览条推导、`currentSlideLayout` 回退链、`pageAttrResolver` 群组、`imageRole`、`hasBlockAttrs`、`doc*` 全局计算属性至 `useDockInspectorState.ts`；<br>2. 收口 8 个 `onDoc*Change` 重复包装；<br>3. 保持 `defineExpose` 四方法与子组件 props/emits 签名零变化，主文件 907 → 约 480 行 | 中 | - [x] 先新增 `tests/use-dock-inspector-state.test.ts` 覆盖标签推导、版式回退链与 `imageRole`/`hasBlockAttrs`；<br>- [x] 定向跑 `ui-lifecycle.test.ts`、`inspector-state.test.ts`、`doc-global-actions-ui.test.ts`、`inspector-page-overrides.test.ts`、`use-active-block-state.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：dock 模块清单更新 | done |
+| RF-050 | P1 | InspectorSyncCoordinator 拆解与 DOM 自愈去重 | `src/sync/inspector-sync-coordinator.ts`<br>新建 `src/sync/divider-locator.ts`（或私有纯函数抽离） | 1. 抽离 `healDomSlidesAttrsIfStale` 消除 4 处重复的 `ATTR_PAGE_LAYOUT`/`ATTR_ELEM_ROLE` 比对自愈代码；<br>2. 拆解 210 行 `syncInspectorBlock`：将前置分页符查找/虚拟滚动模型反查/长文档最近分页符守卫抽离为独立可测函数；<br>3. 保持 `globalInspectorSyncCoordinator` 公共签名、`inspectorSyncSeq` 代际丢弃与 `isLocatingLocked` 行为零变化 | 中 | - [x] 先新增/补充单测覆盖 DOM 幽灵属性自愈（块自身 + 父列表项）与分页符三路回溯；<br>- [x] 定向跑 `inspector-sync-coordinator.test.ts`、`multi-block-selection-sync.test.ts`、`dom-attr-sync.test.ts`、`sync.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：sync 模块清单更新 | done |
+| RF-051 | P1 | live-slides-importer 运行时复用与函数拆解 | `src/compiler/live-slides-importer.ts`<br>新建 `src/compiler/live-slides-backfill.ts`（或拆分辅助函数） | 1. 删除局部重复的 `getLocalNodeModule`，改为复用 `src/engine/runtime-node.ts` 的 `getRuntimeModule`；<br>2. 合并 `backfillLiveSlidesAttributes` 中有/无前导分割线两段重复写入循环，分割线判断复用统一谓词；<br>3. 拆解 333 行 `parseLiveSlidesMarkdown` 为独立解析步骤函数，保持 `live-slides-importer.ts` 导出签名 100% 兼容 | 低-中 | - [x] 先补充 `live-slides-importer.test.ts` 覆盖无前导分割线降级回填、Callout 剥离/保留与本地资源收集；<br>- [x] 定向跑 `live-slides-importer.test.ts`、`importer-eof-cycles.test.ts`、`use-slides-import.test.ts`、`compiler-importer.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：compiler 模块清单更新 | done |
+| RF-052 | P2 | 沙箱桥订阅收口与预览页签桥梁接线抽离 | `src/engine/web-sandbox-bridge.ts`<br>`src/ui/tab/SlidesPreviewTab.vue`<br>新建 `src/ui/tab/usePreviewBridgeBindings.ts` | 1. `web-sandbox-bridge.ts` 用通用 `subscribeHandler` 收口 11 组重复 `onXxx` 注册/解绑方法（约 -60 行）；<br>2. 抽离 `SlidesPreviewTab.vue` 中 8 个桥接事件监听/清理、主题观察、iframe 重载握手与外部文件打开逻辑至 `usePreviewBridgeBindings.ts`；<br>3. 保持 `SlidesPreviewTab` `defineExpose` 与工具栏 DOM 结构完全不变 | 低-中 | - [x] 先新增 `tests/use-preview-bridge-bindings.test.ts` 覆盖绑定/卸载清理、theme 同步与 `openLocalFileExternally`；<br>- [x] 定向跑 `engine.test.ts`、`bridge-handshake-export-guard.test.ts`、`use-preview-export.test.ts`、`use-peek-drawer-state.test.ts`；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：tab/engine 模块清单更新 | done |
 
-**备选条目**（本轮默认不执行，批准时可追加）：
+**备选条目**（用户明确批准时可追加）：
 
-| ID | 优先级 | 模块/场景 | 涉及文件 | 重构目标 | 风险等级 | 状态 |
-| --- | --- | --- | --- | --- | --- | --- |
-| RF-039 | P2 | PageInspector 模板拆卡 | `PageInspectorSection.vue`<br>新建 `PageMotionCards.vue`、`PageNotesCard.vue` | 交错入场/动态背景/视差/卡片风格四卡（~220 行）与提词卡（85 行 + 194 行样式）整卡抽离，1115 → 633 行 + 两个子卡组件；6 个测试文件断言目标迁移/分层校验 | 中 | done |
-| RF-040 | P2 | 动效试播舞台 Composable 拆分 | `useBlockMotionSection.ts`<br>新建 `useMotionStage.ts`、`motion-stage-drivers.ts` | 舞台段（~160 行：stagePlayKey/countup RAF/typewriter 步进/样式/徽章）出仓，countup 缓动与 typewriter 步进提为可单测纯函数；`use-block-motion-section.test.ts` (82 expect) 与 visual-motion-grid/odo-marquee 源码断言需迁移 | 中 | done |
-
-### Phase 7 遗留观察项收敛（RF-041~046）
-
-| ID | 优先级 | 模块/场景 | 涉及文件 | 重构目标 | 风险等级 | 状态 |
-| --- | --- | --- | --- | --- | --- | --- |
-| RF-041 | P1 | list-column-scanner 纯检测半区出仓与谓词基建 | 新建 `block-type-predicates.ts`、`superblock-detection.ts`、`list-column-detection.ts`<br>`list-column-scanner.ts`、`superblock-scanner.ts` | 纯检测半区出仓并收口 5 处三连守卫为 `isPlainHorizontalSuperBlock`，下沉 `superblock-detection.ts` 形成严格单向 DAG 打断循环依赖，保留 re-export 兼容 | 低 | done |
-| RF-042 | P1 | AST 域魔法字符串谓词收口 | `block-type-predicates.ts`、AST 域 ~15 处调用点 | 将 AST 域 `"l"/"NodeList"/"list"` 等硬编码类型判断收口至 `block-type-predicates.ts`，保留不同语义边界 | 低-中 | done |
-| RF-043 | P1 | slides-ast-builder 深拆 | `slides-ast-builder.ts`、新建 `page-layout-organizer.ts`、`heading-scope.ts` | 搬移版式组织/章节编号与参数化 `headingStack` 作用域解析 | 中 | done |
-| RF-044 | P2 | LayoutPicker 悬停示例卡拆分 | `LayoutPicker.vue`、新建 `LayoutPreviewCard.vue`、`useHoverPreviewCard.ts`、`layout-picker-options.ts` | 拆分 14 版式悬停卡片、定时器定位 composable 与选项数据 | 中 | done |
-| RF-045 | P2 | AI 表单共享下沉 | 新建 `ai-config-actions.ts`、`useDocSettings.ts`、`slides-settings.ts` | 解耦 `@/main` 抽离 6 字段写入管线与 UI 读侧回退，修正测试连接回退常量 | 中 | done |
-| RF-046 | P2 | theme-tokens 双端主题收敛 | 新建 `theme-tokens.ts`、`standalone-template-styles.ts`、`pdf-template-styles.ts` | 统一 9 套主题色板与字体栈单一来源，补齐 PDF 端 `aurora`/`chalkboard` 缺失字体 | 中-高 | done |
+| ID | 优先级 | 模块/场景 | 涉及文件 | 重构目标 | 风险等级 | 重构前测试清单 | 文档影响 | 状态 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| RF-053 | P2 | BlockInspectorSection 子卡模板拆分 | `src/ui/components/BlockInspectorSection.vue`<br>新建 `BlockMediaLayoutCards.vue`、`BlockCodeOptionsCards.vue` | 抽离超级块/图片角色/视频配置卡与代码块限高/聚光卡至子组件，主组件 972 → ~620 行，保持「元素排版」「元素动效」主骨架与快捷操作按钮位置不变 | 中 | - [x] 确认 `block-inspector-ux.test.ts`、`visual-motion-grid.test.ts`、`odo-marquee.test.ts` 断言路径与覆盖强度不降级；<br>- [x] 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | `docs/project-structure.md`：components 清单更新 | done |
 
 **延后观察项**（本轮不动，理由与条件）：
-- `src/export/standalone-runtime-sections/slide-rendering.ts`（1113 行）再分节：核心 `renderSlide` 主体约 695 行（L169-863）与辅助段深度共享闭合状态（`slideData`/`allSlides`/`currentIdx`/`el` 等），且受 `tests/__fixtures__/standalone-runtime-baseline.txt` 字节级基线限制，继续延后。
+- `src/export/standalone-runtime-sections/slide-rendering.ts`（906 行）：已于 `ca272f7` 拆出 `slide-animations.ts`，剩余版式渲染分支深度共享闭合变量且受 `tests/__fixtures__/standalone-runtime-baseline.txt` 字节级基线保护，本轮不动。
+- `src/export/standalone-template-styles.ts`（1358 行）与 `src/export/pdf-template-styles.ts`（1283 行）：已完成 RF-046 主题 token 收敛，其余样式高度特化且受金测保护，本轮不动。
 
 优先级说明：
-- `P0`：价值和风险都最高，优先执行（RF-031 词表收口含真实缺陷修复、RF-032 死代码清除）
-- `P1`：中等风险或中等价值，放在 P0 之后（RF-033~RF-037，按风险从低到高排序）
-- `P2`：低风险清理项，最后执行（RF-038）
+- `P0`：价值和风险控制收益最高（RF-047 消除高内聚混装与跨端漂移风险；RF-048 收口刚膨胀的 `DocInspectorSection.vue`）
+- `P1`：中等规模模块减负与重复消除（RF-049~RF-051）
+- `P2`：样板去重与生命周期收口（RF-052，备选 RF-053）
 
 状态说明：`pending` / `in_progress` / `done` / `blocked`
 
@@ -86,98 +71,42 @@
 
 | ID | 开始日期 | 结束日期 | 验证命令 | 结果 | 已刷新文档 | 备注 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 基线 | 2026-11-30 | 2026-11-30 | `pnpm test` | 134 passed (134 文件)，1376 passed (1376 测试)，0 失败 | — | 基线全绿，无需隔离修复 |
-| RF-031 | 2026-11-30 | 2026-11-30 | `pnpm test`（10 个动效/开关定向文件 99 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 134 文件/1377 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 测试先行：odo-marquee.test.ts 新增 3 项断言（词表收口/协议漂移/档位收口）先红后绿；ENTRANCE/EMPHASIS/TEXT_EFFECT_KEYS 改为 as const 单一来源并派生类型；TSlideAnimType 补齐 odo/marquee；4 组档位收口至 motion-presets；Tab 路由与效果链改引 KEYS |
-| RF-032 | 2026-11-30 | 2026-11-30 | `pnpm test`（6 个定向文件 54 用例）+ 全量 `pnpm test` + `pnpm run build` | pass（全量 134 文件/1378 用例全绿，build 产物校验通过） | （完成时统一刷新） | motion-selector.test.ts 新增死代码守护断言（先红后绿）；删除 MotionSelector 永不渲染的舞台模板/脚本/样式约 260 行，移除 hideStage prop 与调用方 `:hide-stage` 传递；组件 676 → 384 行 |
-| RF-033 | 2026-11-30 | 2026-11-30 | `pnpm test`（7 个定向文件 79 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 134 文件/1378 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 src/compiler/index-tree.ts（isContainerRow/isHeadingRow 私有，analyzeIndexContent/buildBlockTreeFromIndex/isContainerNode 导出，约 220 行）；document-compiler 删除内联定义并 re-export 兼容既有 import 路径；typecheck 捕获并移除 isSuperBlock 冗余导入；document-compiler 724 → 约 500 行 |
-| RF-034 | 2026-11-30 | 2026-11-30 | `pnpm test`（5 个定向文件 58 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 136 文件/1387 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 note-payload.ts（callout 模板单一来源，25 行）与 note-insert.ts（三段式插入定位 + ATTR_ELEM_NOTE 标记，60 行）；notes-actions 5 处模板拼接与 3 处插入定位去重，569 → 530 行；INotesActions 门面签名不变，既有领域测试零迁移 |
-| RF-035 | 2026-11-30 | 2026-11-30 | `pnpm test`（3 个定向文件 22 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 137 文件/1398 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 command-actions/doc-id.ts（resolveCurrentDocId 收口 4 处 DOM 兜底探测）、ai-notes.ts（65 行）、export-images.ts（51 行，TOCTOU 置位时序原样保持）；AI 提词 callout 模板复用 note-payload.buildNoteCalloutMarkdown；13 命令注册数不变；command-registry 343 → 230 行；TOCTOU 源码守护测试随文件迁移 |
-| RF-036 | 2026-11-30 | 2026-11-30 | `pnpm test`（6 个定向文件 94 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 138 文件/1409 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 layout-dom-scope.ts（resolvePageScopeAnchorId/collectPageScopeElements/findFirstSuperBlockInScope/findParentListItemId，消除 3 处作用域枚举与 2 处父级联重复）、page-layout-actions.ts（373 行：图片角色/配图同步/宽度重置/clover）、element-attr-actions.ts（180 行：元素指令×8 + 批量清除）；createLayoutActions 门面签名不变，主文件 741 → 205 行；Node.DOCUMENT_POSITION_FOLLOWING 改用等值局部常量以脱离 DOM 环境耦合 |
-| RF-037 | 2026-11-30 | 2026-11-30 | `pnpm test`（6 个定向文件 71 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 139 文件/1418 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 plugin/compile-orchestrator.ts（脏集合/门闩防抖/单飞代际/块索引反查/失败限频，243 行）与 sync/cursor-link.ts（合并 onEditorClick/onSelectionChange 重复对为共享文档头切换 + 块落点管线，151 行）；插件保留事件接线/字段状态/public 委托，activeCursorBlockId 等字段留驻满足行为测试；Node.ELEMENT_NODE 用字面量比较；index.ts 789 → 524 行；unload 保留 globalCompileConsumerGate.clear() 与门闩断言一致 |
-| RF-038 | 2026-11-30 | 2026-11-30 | `pnpm test`（6 个定向文件 32 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 140 文件/1426 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 useDocSettings.ts（updateAiField/toggleDisplaySetting/toggleWebServe/updateWebServeUrl 收口，91 行）与 doc-inspector-options.ts（themeOptions+presetBackgrounds 数据出仓，112 行）；组件保留 onAi*/onToggle* 命名薄委托以稳住既有断言，props/emit 前置消除 TDZ 隐患；脚本 275 → 约 120 行，组件 808 → 643 行 |
-| RF-039 | 2026-11-30 | 2026-11-30 | `pnpm test`（11 个定向文件 130 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 140 文件/1428 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 PageMotionCards.vue（交错入场/动态背景/视差/卡片风格四卡，269 行）与 PageNotesCard.vue（提词卡 + 194 行专属样式，297 行）；父组件以挂载点 + 事件转发承载，DockView 接口不变；「页面动效」分区标题与转场卡留守；提词卡 notePreviewSnippet 一并出仓；结构测试改为父/子分层校验 |
-| RF-040 | 2026-11-30 | 2026-11-30 | `pnpm test`（7 个定向文件 100 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 141 文件/1436 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 motion-stage-drivers.ts（countup easeOutExpo 帧值/typewriter 文本预处理/步进间隔纯函数，39 行）与 useMotionStage.ts（stagePlayKey 驱动/RAF 与定时器编排/样式与徽章文案，203 行，getter 注入宿主派生状态）；useBlockMotionSection 返回清单经展开保持 API 键名不变，既有 82 项行为测试零迁移；odo-marquee 舞台徽章断言迁移至 useMotionStage；主文件 549 → 398 行 |
-| RF-041 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（6 个定向文件 99 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 142 文件/1443 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 block-type-predicates.ts、superblock-detection.ts（下沉超级块纯检测，消除三跳循环依赖）、list-column-detection.ts（搬移 8 纯检测函数 + 5 接口，收口 5 处三连守卫为 isPlainHorizontalSuperBlock）；list-column-scanner 与 superblock-scanner 保留 re-export 兼容；新增 list-column-detection.test.ts（7 用例，先红后绿） |
-| RF-042 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 46 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 143 文件/1448 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 将 slides-ast-builder/index-tree/markdown-utils/directive-wrapper/live-slides-importer/auto-splitter/superblock-transform/slide-layout-renderer 等 AST 域类型判断收口至 block-type-predicates；保留 live-slides-importer "p" 段落容错、directive-wrapper "item" 别名与 DOM 域查询原行为；新增 block-type-predicates.test.ts（5 用例，先红后绿） |
-| RF-043 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 53 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 145 文件/1453 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 page-layout-organizer.ts（organizePageLayouts + assignChapterNumbers）与 heading-scope.ts（resolveHeadingScope 参数化 headingStack）；slides-ast-builder 保留 51-58 兼容 re-export 层，24 个绑定测试零迁移；新增 page-layout-organizer.test.ts（3 用例）与 heading-scope.test.ts（2 用例），先红后绿 |
-| RF-044 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（5 个定向文件 33 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 146 文件/1456 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 LayoutPreviewCard.vue（14 版式 mockup + scoped 样式）、useHoverPreviewCard.ts（250ms/90ms 延迟与视口钳制定位）、layout-picker-options.ts（layoutGroups 数据）；LayoutPicker 937 → ~160 行；layout-picker-preview 与 layout-icons 改为父/子/数据分层校验；新增 use-hover-preview-card.test.ts（3 用例，fake timers，先红后绿） |
-| RF-045 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（4 个定向文件 49 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 146 文件/1458 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 ai-config-actions.ts（无 @/main 依赖，提供 saveAiConfigPatch/reportLocalAiConfig/resolveFormAiConfig）；useDocSettings 扩展至 6 字段并委托共享写入；slides-settings 复用共享读写、修复测试连接回退 15/0.7/10 → DEFAULT_AI_CONFIG、收口 3 处排版开关并加注语义差异；use-doc-settings.test.ts 新增 2 用例（先红后绿） |
-| RF-046 | 2026-11-30 | 2026-11-30 | `pnpm exec vitest run`（9 个定向文件 71 用例）+ 全量 `pnpm test` + `pnpm run typecheck` + `pnpm run build` | pass（全量 147 文件/1461 用例全绿，typecheck 0 报错，build 产物校验通过） | （完成时统一刷新） | 新建 src/export/theme-tokens.ts（9 主题 × 明暗色板 + 字体栈单一来源 + 双端 CSS 构建器）；standalone-template-styles（1759→1357）与 pdf-template-styles（1413→1282）改为派生拼装，顺便为 PDF 端 aurora/chalkboard 补齐 Noto Sans SC 字体；既有导出金测/主题测试零迁移全绿；新增 theme-tokens.test.ts（3 用例，先红后绿） |
+| 基线 | 2026-12-02 | 2026-12-02 | `pnpm test` | 149 passed (149 文件)，1484 passed (1484 测试)，0 失败 | — | 基线全绿，无需隔离修复 |
+| RF-047 | 2026-12-02 | 2026-12-02 | `tests/remote-control.test.ts` + `tests/web-serve-jump.test.ts` + `pnpm test` + `typecheck` + `build` | pass（149 文件 / 1485 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 新建 `src/engine/qr-encoder.ts`(236 行) 与 `src/engine/remote-lan.ts`(109 行)；`embedded-remote-server.ts` 696 → 278 行并保留原符号 re-export；`remote-control.test.ts` 新增跨脚本 RS/QR/LAN/指令正则契约一致性用例（先红后绿） |
+| RF-048 | 2026-12-02 | 2026-12-02 | 8 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（150 文件 / 1487 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 五组分段选项数据收口至 `doc-inspector-options.ts`，模板改用 `v-for`；抽离 `DocAdvancedSettingsCard.vue`(281 行)，清理 8 个冗余单行包装函数；`DocInspectorSection.vue` 852 → 356 行；新增 `tests/doc-inspector-options.test.ts` 并分层迁移 5 个源码测试 |
+| RF-049 | 2026-12-02 | 2026-12-02 | 11 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（151 文件 / 1490 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 新建 `src/ui/dock/useDockInspectorState.ts`(348 行)；`SlidesInspectorDockView.vue` 收口 8 个 `onDoc*Change` 重复包装并简化脚本，907 → 653 行；新增 `tests/use-dock-inspector-state.test.ts`（3 用例）并迁移 3 个源码测试至新位置 |
+| RF-050 | 2026-12-02 | 2026-12-02 | 4 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（151 文件 / 1491 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 新建 `src/sync/divider-locator.ts`(71 行)；抽离 `healDomSlidesAttrsIfStale` 消除 4 处 DOM 幽灵属性自愈重复；将 210 行 `syncInspectorBlock` 拆为 `resolveCalloutTarget`/`resolvePageDividerContext`/`resolveParentListItemContext`；`inspector-sync-coordinator.ts` 612 → 503 行 |
+| RF-051 | 2026-12-02 | 2026-12-02 | 4 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（151 文件 / 1492 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 新建 `src/compiler/live-slides-backfill.ts`(142 行)；移除重复 `getLocalNodeModule` 改为复用 `getRuntimeModule`；合并有/无前导分割线双份回填循环；`parseLiveSlidesMarkdown` 拆为 4 个聚焦辅助函数，`live-slides-importer.ts` 703 → 399 行 |
+| RF-052 | 2026-12-02 | 2026-12-02 | 9 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（152 文件 / 1495 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | `web-sandbox-bridge.ts` 抽出 `subscribeHandler` 收口 11 组同构 `onXxx` 订阅样板；新建 `src/ui/tab/usePreviewBridgeBindings.ts`(163 行) 托管 7 类桥接订阅、iframe load 重握手、全屏/主题观察与本地外跳；`SlidesPreviewTab.vue` 855 → 735 行；新增 `tests/use-preview-bridge-bindings.test.ts`（3 用例） |
+| RF-053 | 2026-12-02 | 2026-12-02 | 9 个定向文件 + `pnpm test` + `typecheck` + `build` | pass（153 文件 / 1497 用例全绿，typecheck 0 报错，build 产物 22 项通过） | （完成时统一刷新） | 新建 `BlockMediaLayoutCards.vue`(164 行) 与 `BlockCodeOptionsCards.vue`(100 行)；`BlockInspectorSection.vue` 972 → 778 行；新增 `tests/block-subcards.test.ts`（2 用例）并分层更新 `inspector-tooltips-ux.test.ts` 视频开关校验 |
 
 ## 5. 决策与确认
 
-- 用户批准的条目：**Phase 6 全部 10 项（RF-031~040）** 与 **Phase 7 全部 6 项（RF-041~046）**
-- 延后的条目：`src/export/standalone-runtime-sections/slide-rendering.ts`（1113 行）再分节（核心 `renderSlide` 主体约 695 行耦合闭包状态，且受 `tests/__fixtures__/standalone-runtime-baseline.txt` 字节级基线限制）
-- `public/slides-client/index.html` 第三副本不在 RF-046 范围（色值未变动，无需同步）
+- 用户批准的条目：**全部核心项 `RF-047 ~ RF-052`** + **追加备选 `RF-053`**（共 7 项，2026-12-02 批准）
+- 延后的条目：`slide-rendering.ts` 再分节、导出样式文件再拆分（受字节级基线与金测保护）
 - 阻塞条目及原因：无
 
 ## 6. 文档刷新
 
-- `docs/project-structure.md`：已于 2026-11-30 刷新——头部更新至 Phase 7（RF-041~RF-046）；目录树新增 `block-type-predicates.ts`、`superblock-detection.ts`、`list-column-detection.ts`、`page-layout-organizer.ts`、`heading-scope.ts`、`theme-tokens.ts`、`LayoutPreviewCard.vue`、`useHoverPreviewCard.ts`、`layout-picker-options.ts`、`ai-config-actions.ts` 及 6 个新测试文件条目；更新精简模块行数与 RF 标注；测试规模更新为 147 个测试文件 / 1461 项用例全绿；演进对照表扩展至 RF-046。
-- `README.md`：核对后无需变更——README 仅描述用户可见能力与设计理念，Phase 7 全部 6 项重构均为内部解耦/去重/单一来源收敛（1461 项自动化测试全绿验证），未改变用户可见行为。
-- 最终同步检查：`pnpm test` 全绿（147 文件/1461 用例，0 失败）+ `pnpm run typecheck` 0 报错 + `pnpm run build` 产物与 package.zip（22 个条目）校验通过。
+- `docs/project-structure.md`：已于 2026-12-02 刷新——头部更新至 Phase 8（RF-047~RF-053）；目录树新增 `qr-encoder.ts`、`remote-lan.ts`、`DocAdvancedSettingsCard.vue`、`useDockInspectorState.ts`、`divider-locator.ts`、`live-slides-backfill.ts`、`usePreviewBridgeBindings.ts`、`BlockMediaLayoutCards.vue`、`BlockCodeOptionsCards.vue` 及 4 个新测试文件条目；更新精简模块行数；测试规模更新为 153 个测试文件 / 1497 项用例全绿；演进对照表扩展至 RF-053。
+- `README.md`：已核对全部用户能力与文档链接，第 148 行手机遥控说明同步补充桌面端内置一键开服与 `remote-server.mjs` 双路径。
+- `AGENTS.md`：保持精简，更新 `src/engine/` 内置遥控服务列表与测试套件规模（153 suites / 1497 tests）。
+- 最终同步检查：`pnpm test` 全绿（153 文件 / 1497 用例，0 失败）+ `pnpm run typecheck` 0 报错 + `pnpm run build` 产物与 package.zip（22 个条目）校验通过。
 
-## 7. 交付总结
+## 7. 交付总结与下一步
 
-Phase 6（RF-031~040）与 Phase 7（RF-041~046）已全部遵循测试先行原则交付：
-- **Phase 7 新增 10 个领域模块**：`block-type-predicates` / `superblock-detection` / `list-column-detection` / `page-layout-organizer` / `heading-scope` / `LayoutPreviewCard` / `useHoverPreviewCard` / `layout-picker-options` / `ai-config-actions` / `theme-tokens`，新增 6 个新测试文件 + 扩展 1 个测试文件（共 +25 项新增用例）；
-- **消除循环依赖与双端漂移**：彻底打断 `list-column-scanner ⇄ superblock-scanner` 循环依赖形成严格 DAG；补齐 PDF 端 `aurora`/`chalkboard` 缺失的 `"Noto Sans SC"` 字体；收口 AST 域 ~15 处块类型硬编码；解耦 `@/main` 实现设置弹窗与 Dock 检查器共享 AI 6 字段写入；
-- **Phase 7 核心大文件精简**：`superblock-scanner` 372→124、`list-column-scanner` 745→374、`slides-ast-builder` 1152→897、`LayoutPicker` 937→219、`slides-settings` 554→515、`standalone-template-styles` 1759→1357、`pdf-template-styles` 1413→1282；
-- **最终基线**：**147 个测试文件 / 1461 项用例全绿（0 失败）**、`pnpm run typecheck` 0 报错、`pnpm run build` 产物与 `package.zip` 校验通过。
-严格遵守仓库规范，未执行 `git commit` 或 `git push`。
-
-## 8. 下一步
-
-1. 等待用户审查与验收 Phase 7 交付。
-2. 延后观察项延续：`src/export/standalone-runtime-sections/slide-rendering.ts` 再分节（仅当未来放开字节级基线或重构离线播放器渲染引擎时一并评估）；`public/slides-client/index.html` 主题第三副本按需对齐。
-3. 块类型谓词、版式组织、主题 token 与 AI 配置读写均已收敛至单一来源，后续增量演进按新分层维护即可。
-
-## 9. 原「下一步」（计划批准期内容，已执行完毕）
-
-1. 等待用户按条目 ID 批准本轮范围（核心 RF-031~038 + 备选 RF-039/040）——已于 2026-11-30 获批全部 10 项。
-2. 按 P0 → P1 → P2 顺序逐项执行，每项测试先行、定向测试 → 实施 → 定向测试 → 全量回归——已全部完成。
-3. 全部获批条目 done 后刷新 `docs/project-structure.md` 与 `README.md`，并在本计划回写文档刷新记录——已完成。
+1. Phase 8 全部 7 项重构（核心 `RF-047 ~ RF-052` + 备选 `RF-053`）均已按「测试先行 → 定向验证 → 实施重构 → 全量回归与构建校验」交付完成。
+2. 延后观察项延续：`slide-rendering.ts` 再分节与双端导出样式大文件拆分继续受字节级基线与金测保护，本轮保持未动。
+3. 严格遵守仓库规范，未执行 `git commit` 或 `git push`，等待用户审阅并确认验收。
 
 ---
 
-## 附：历史已完成重构项归档
+## 附：历史已完成重构项归档（Phase 1 ~ Phase 7）
 
-### Phase 5 (2026-11-20 完成，细节见 git 历史)
-- [x] **RF-026** (P0): 块级动效 Inspector 领域解耦（`useBlockMotionSection.ts`、`useBlockSlotSection.ts`，1245→810 行）[done]
-- [x] **RF-027** (P1): Dock 主视图重复块查找消除（`useActiveBlockState.ts`）[done]
-- [x] **RF-028** (P1): 预览页签导出编排与 peek 状态解耦（`usePreviewExport.ts`、`usePeekDrawerState.ts`）[done]
-- [x] **RF-029** (P2): 页面 Inspector 蒙版/分栏比例领域抽离（`usePageMaskControls.ts`、`usePageColumnRatio.ts`、`column-ratio.ts`）[done]
-- [x] **RF-030** (P2): Peek 微型浏览器控制解耦（`peek-webview-utils.ts`、`useWebviewPeekControls.ts`）[done]
-
-### Phase 4 (2026-11-14 完成)
-- [x] **RF-021** (P0): 演讲者控制台巨石组件解耦拆分 [done]
-- [x] **RF-022** (P0): 导出样式层解耦与公共规则复用 [done]
-- [x] **RF-023** (P1): Inspector 主视图超级块计算逻辑抽离 [done]
-- [x] **RF-024** (P1): 插件入口外部服务桥接与窗口管理解耦 [done]
-- [x] **RF-025** (P2): 修复构建期版式开关单测断言对齐 [done]
-
-### Phase 3 (2026-10-25 完成)
-- [x] **RF-016** (P0): Inspector Actions 按领域分层拆分 [done]
-- [x] **RF-017** (P0): Dock 视图重复覆写查询消除与状态瘦身 [done]
-- [x] **RF-018** (P1): 离线播放器运行时分节拆分 [done]
-- [x] **RF-019** (P1): 插件入口抽离预览页签标题服务 [done]
-- [x] **RF-020** (P2): 内核 API 死代码清理与 `kernel.ts` 移除 [done]
-
-### Phase 2 (2026-10-06 完成)
-- [x] **RF-011** (P0): 剥离 PDF 导出器内联打印样式表 [done]
-- [x] **RF-012** (P0): 拆解超千行 Markdown 块级渲染器 [done]
-- [x] **RF-013** (P1): 抽离 YAML 解析器与代码切片展开器 [done]
-- [x] **RF-014** (P1): 拆解超级块扫描器，剥离多栏列表扫描 [done]
-- [x] **RF-015** (P2): 抽取 Slidev 导入弹窗业务为 Composable [done]
-
-### Phase 1 (2026-10-04 ~ 2026-10-06 完成)
-- [x] **RF-001** (P0): 抽离文档编译编排服务 [done]
-- [x] **RF-002** (P0): 拆解超千行 Inspector 演示配置面板 [done]
-- [x] **RF-003** (P1): 抽离 Slidev 导入器中的 HTML 清洗模块 [done]
-- [x] **RF-004** (P1): 统一并复用导出模块中的 Markdown 块级渲染器 [done]
-- [x] **RF-005** (P2): 清理遗留模板死代码与孤立组件 [done]
-- [x] **RF-006** (P0): 剥离单文件 HTML 导出器海量样式与运行时 [done]
-- [x] **RF-007** (P0): 拆解入口类，解耦命令注册器与光标/DOM 同步协调器 [done]
-- [x] **RF-008** (P1): 抽离 Inspector 面板底层 API 编排与操作 Actions [done]
-- [x] **RF-009** (P1): 拆分 AST 构建器中的指令与动效包装工具函数 [done]
-- [x] **RF-010** (P2): 统一跨域通用工具导出与类型规范清理 [done]
+- **Phase 7 (2026-11-30 完成，RF-041 ~ RF-046)**：`block-type-predicates`、`superblock-detection`、`list-column-detection`、AST 域谓词收口、`page-layout-organizer` / `heading-scope`、`LayoutPreviewCard` / `useHoverPreviewCard` / `layout-picker-options`、`ai-config-actions`、`theme-tokens` 双端收敛 [done]
+- **Phase 6 (2026-11-30 完成，RF-031 ~ RF-040)**：动效词表收口、`MotionSelector` 舞台死代码清除、`index-tree` 抽离、`note-payload`/`note-insert` 去重、`command-actions`、`layout-dom-scope`/`page-layout-actions`/`element-attr-actions`、`compile-orchestrator`/`cursor-link`、`useDocSettings`/`doc-inspector-options`、`PageMotionCards`/`PageNotesCard`、`useMotionStage`/`motion-stage-drivers` [done]
+- **Phase 5 (2026-11-20 完成，RF-026 ~ RF-030)**：五大 UI 组件 Composable 解耦 [done]
+- **Phase 4 (2026-11-14 完成，RF-021 ~ RF-025)**：演讲者控制台拆分、导出样式复用、超级块计算抽离、桥接与窗口管理解耦 [done]
+- **Phase 3 (2026-10-25 完成，RF-016 ~ RF-020)**：Actions 领域分层、覆写查询复用、离线运行时分节、页签标题服务、`kernel.ts` 清理 [done]
+- **Phase 2 (2026-10-06 完成，RF-011 ~ RF-015)**：PDF 样式剥离、Markdown 块级渲染器拆分、YAML 解析器抽离、超级块/列表扫描拆解、导入 Composable [done]
+- **Phase 1 (2026-10-04 ~ 2026-10-06 完成，RF-001 ~ RF-010)**：编译编排、Inspector 面板拆解、HTML 清洗、离线 HTML 样式/运行时剥离、入口与命令注册解耦、工具出口统一 [done]

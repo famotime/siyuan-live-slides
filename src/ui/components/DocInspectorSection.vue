@@ -116,25 +116,13 @@
       </div>
       <div class="spm-segmented-group">
         <button
+          v-for="opt in aspectRatioOptions"
+          :key="opt.value"
           class="spm-segmented-item"
-          :class="{ active: docAspectRatio === '16/9' }"
-          @click="$emit('update:docAspectRatio', '16/9')"
+          :class="{ active: docAspectRatio === opt.value }"
+          @click="$emit('update:docAspectRatio', opt.value)"
         >
-          16 : 9 (宽屏)
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docAspectRatio === '4/3' }"
-          @click="$emit('update:docAspectRatio', '4/3')"
-        >
-          4 : 3 (标屏)
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docAspectRatio === '16/10' }"
-          @click="$emit('update:docAspectRatio', '16/10')"
-        >
-          16 : 10
+          {{ opt.label }}
         </button>
       </div>
     </div>
@@ -154,28 +142,14 @@
       </div>
       <div class="spm-segmented-group">
         <button
-          class="spm-segmented-item b3-tooltips b3-tooltips__se"
-          :class="{ active: (docSpacing || 'normal') === 'compact' }"
-          aria-label="紧凑排版：外衬 16/28px，块距 8px，行高 1.45"
-          @click="$emit('update:docSpacing', 'compact')"
+          v-for="opt in spacingOptions"
+          :key="opt.value"
+          class="spm-segmented-item b3-tooltips"
+          :class="[opt.tooltipDir, { active: (docSpacing || 'normal') === opt.value }]"
+          :aria-label="opt.desc"
+          @click="$emit('update:docSpacing', opt.value)"
         >
-          紧凑
-        </button>
-        <button
-          class="spm-segmented-item b3-tooltips b3-tooltips__s"
-          :class="{ active: (docSpacing || 'normal') === 'normal' }"
-          aria-label="标准排版：外衬 32/48px，块距 14px，行高 1.60（推荐默认）"
-          @click="$emit('update:docSpacing', 'normal')"
-        >
-          标准
-        </button>
-        <button
-          class="spm-segmented-item b3-tooltips b3-tooltips__sw"
-          :class="{ active: (docSpacing || 'normal') === 'loose' }"
-          aria-label="宽松排版：外衬 52/72px，块距 22px，行高 1.75"
-          @click="$emit('update:docSpacing', 'loose')"
-        >
-          宽松
+          {{ opt.label }}
         </button>
       </div>
     </div>
@@ -215,39 +189,13 @@
       </div>
       <div class="spm-segmented-group">
         <button
+          v-for="opt in docStaggerOptions"
+          :key="opt.value || '__off__'"
           class="spm-segmented-item"
-          :class="{ active: !docStagger }"
-          @click="$emit('update:docStagger', '')"
+          :class="{ active: opt.value === 'auto' ? (docStagger === 'auto' || docStagger === '100') : (docStagger || '') === opt.value }"
+          @click="$emit('update:docStagger', opt.value)"
         >
-          关闭
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docStagger === 'auto' || docStagger === '100' }"
-          @click="$emit('update:docStagger', 'auto')"
-        >
-          自动
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docStagger === '150' }"
-          @click="$emit('update:docStagger', '150')"
-        >
-          150ms
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docStagger === '200' }"
-          @click="$emit('update:docStagger', '200')"
-        >
-          200ms
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docStagger === '300' }"
-          @click="$emit('update:docStagger', '300')"
-        >
-          300ms
+          {{ opt.label }}
         </button>
       </div>
     </div>
@@ -267,39 +215,13 @@
       </div>
       <div class="spm-segmented-group">
         <button
+          v-for="opt in docBgMotionOptions"
+          :key="opt.value || '__off__'"
           class="spm-segmented-item"
-          :class="{ active: !docBgMotion }"
-          @click="$emit('update:docBgMotion', '')"
+          :class="{ active: (docBgMotion || '') === opt.value }"
+          @click="$emit('update:docBgMotion', opt.value)"
         >
-          关闭
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docBgMotion === 'aurora' }"
-          @click="$emit('update:docBgMotion', 'aurora')"
-        >
-          极光
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docBgMotion === 'grain' }"
-          @click="$emit('update:docBgMotion', 'grain')"
-        >
-          颗粒
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docBgMotion === 'snow' }"
-          @click="$emit('update:docBgMotion', 'snow')"
-        >
-          飘雪
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docBgMotion === 'grid-flow' }"
-          @click="$emit('update:docBgMotion', 'grid-flow')"
-        >
-          地网
+          {{ opt.label }}
         </button>
       </div>
     </div>
@@ -319,25 +241,13 @@
       </div>
       <div class="spm-segmented-group">
         <button
+          v-for="opt in docCardStyleOptions"
+          :key="opt.value || '__theme__'"
           class="spm-segmented-item"
-          :class="{ active: !docCardStyle }"
-          @click="$emit('update:docCardStyle', '')"
+          :class="{ active: (docCardStyle || '') === opt.value }"
+          @click="$emit('update:docCardStyle', opt.value)"
         >
-          跟随主题
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docCardStyle === 'glass' }"
-          @click="$emit('update:docCardStyle', 'glass')"
-        >
-          玻璃拟态
-        </button>
-        <button
-          class="spm-segmented-item"
-          :class="{ active: docCardStyle === 'none' }"
-          @click="$emit('update:docCardStyle', 'none')"
-        >
-          关闭
+          {{ opt.label }}
         </button>
       </div>
     </div>
@@ -463,280 +373,30 @@
       </div>
     </div>
 
-    <!-- 高级设置（默认折叠，需手动点击展开） -->
-    <div class="spm-advanced-menu" :class="{ 'is-expanded': isAdvancedExpanded }">
-      <button
-        type="button"
-        class="spm-advanced-toggle b3-tooltips b3-tooltips__nw"
-        :aria-expanded="isAdvancedExpanded"
-        :aria-label="isAdvancedExpanded ? '点击收起高级设置' : '点击展开本地伺服、标题规整、AI提词等高级设置'"
-        @click="isAdvancedExpanded = !isAdvancedExpanded"
-      >
-        <span class="spm-advanced-toggle-label">
-          <SlidesIcon name="settings" class="spm-advanced-settings-icon" />
-          <span class="spm-advanced-title">高级设置</span>
-          <span class="spm-advanced-pill">伺服 / 规整 / AI</span>
-        </span>
-        <span class="spm-advanced-toggle-action">
-          <span class="spm-advanced-state-text">{{ isAdvancedExpanded ? '收起' : '展开' }}</span>
-          <SlidesIcon name="chevron-right" class="spm-advanced-chevron" />
-        </span>
-      </button>
-
-      <div v-if="isAdvancedExpanded" class="spm-advanced-content">
-        <!-- 本地网络伺服预览 (Web Serve) -->
-        <div class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="点击文档/块链接以 Webview 抽屉呈现，支持外跳"
-              >
-                <SlidesIcon name="external-link" />
-                <span>本地网络伺服预览</span>
-              </div>
-            </div>
-            <label
-              class="spm-switch b3-tooltips b3-tooltips__w"
-              :aria-label="globalSettings.enableWebServeJump ? '关闭本地网络伺服预览' : '开启本地网络伺服预览'"
-            >
-              <input
-                type="checkbox"
-                :checked="globalSettings.enableWebServeJump"
-                @change="onToggleWebServe(($event.target as HTMLInputElement).checked)"
-              />
-              <span class="spm-switch-slider"></span>
-            </label>
-          </div>
-          <div v-if="globalSettings.enableWebServeJump" class="spm-control-body" style="margin-top: 8px;">
-            <input
-              :value="globalSettings.webServeUrl"
-              class="spm-input"
-              placeholder="http://127.0.0.1:6806"
-              spellcheck="false"
-              @keydown.stop
-              @keyup.stop
-              @input="onWebServeUrlInput(($event.target as HTMLInputElement).value)"
-              @change="onWebServeUrlChange(($event.target as HTMLInputElement).value)"
-            />
-          </div>
-        </div>
-
-        <!-- 规范化特定标题大小 (Normalize Heading Sizes) -->
-        <div class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="除封面外页首标题按 H2、多栏内首标题按 H3 大小展示"
-              >
-                <SlidesIcon name="type" />
-                <span>固定页面标题大小</span>
-              </div>
-            </div>
-            <label
-              class="spm-switch b3-tooltips b3-tooltips__w"
-              :aria-label="globalSettings.normalizeHeadingSizes ? '关闭固定页面标题大小' : '开启固定页面标题大小'"
-            >
-              <input
-                type="checkbox"
-                :checked="globalSettings.normalizeHeadingSizes"
-                @change="onToggleNormalizeHeadings(($event.target as HTMLInputElement).checked)"
-              />
-              <span class="spm-switch-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- 列表前缀标记 (List Markers) -->
-        <div class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="分别控制正文中无序列表圆点与有序列表数字序号的呈现"
-              >
-                <SlidesIcon name="list" />
-                <span>列表前缀标记</span>
-              </div>
-            </div>
-          </div>
-          <div class="spm-list-markers-toggles" style="display: flex; gap: 8px; margin-top: 8px;">
-            <div
-              class="spm-marker-toggle-item"
-              style="flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--b3-theme-surface); border: 1px solid var(--b3-border-color); border-radius: 4px;"
-            >
-              <span style="font-size: 12px; color: var(--b3-theme-on-surface);">无序圆点</span>
-              <label
-                class="spm-switch b3-tooltips b3-tooltips__w"
-                :aria-label="globalSettings.showUnorderedListMarkers ? '关闭无序列表圆点显示' : '开启无序列表圆点显示'"
-              >
-                <input
-                  type="checkbox"
-                  :checked="globalSettings.showUnorderedListMarkers"
-                  @change="onToggleUnorderedMarkers(($event.target as HTMLInputElement).checked)"
-                />
-                <span class="spm-switch-slider"></span>
-              </label>
-            </div>
-            <div
-              class="spm-marker-toggle-item"
-              style="flex: 1; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--b3-theme-surface); border: 1px solid var(--b3-border-color); border-radius: 4px;"
-            >
-              <span style="font-size: 12px; color: var(--b3-theme-on-surface);">有序序号</span>
-              <label
-                class="spm-switch b3-tooltips b3-tooltips__w"
-                :aria-label="globalSettings.showOrderedListMarkers ? '关闭有序列表序号显示' : '开启有序列表序号显示'"
-              >
-                <input
-                  type="checkbox"
-                  :checked="globalSettings.showOrderedListMarkers"
-                  @change="onToggleOrderedMarkers(($event.target as HTMLInputElement).checked)"
-                />
-                <span class="spm-switch-slider"></span>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <!-- 动态背景编辑态节能开关（P1-4） -->
-        <div v-if="isFeatureEnabled('bgMotion')" class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="非全屏分屏编辑且预览窗口失焦时自动暂停极光/颗粒/飘雪/地网循环动画，降低笔记本功耗"
-              >
-                <SlidesIcon name="sparkles" />
-                <span>编辑态暂停动态背景</span>
-              </div>
-            </div>
-            <label
-              class="spm-switch b3-tooltips b3-tooltips__w"
-              :aria-label="globalSettings.pauseBgMotionOnEdit ? '关闭编辑态暂停动态背景' : '开启编辑态暂停动态背景'"
-            >
-              <input
-                type="checkbox"
-                :checked="globalSettings.pauseBgMotionOnEdit"
-                @change="onTogglePauseBgMotion(($event.target as HTMLInputElement).checked)"
-              />
-              <span class="spm-switch-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- 离线 HTML 导出嵌入遥控客户端开关（P2-1） -->
-        <div v-if="isFeatureEnabled('remote')" class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="开启后导出的单文件离线 HTML 内嵌 M 键手机遥控配对客户端；高安全离线归档场景可关闭"
-              >
-                <SlidesIcon name="smartphone" />
-                <span>HTML 导出嵌入遥控器</span>
-              </div>
-            </div>
-            <label
-              class="spm-switch b3-tooltips b3-tooltips__w"
-              :aria-label="globalSettings.enableRemoteInHtmlExport ? '关闭离线 HTML 内嵌遥控客户端' : '开启离线 HTML 内嵌遥控客户端'"
-            >
-              <input
-                type="checkbox"
-                :checked="globalSettings.enableRemoteInHtmlExport"
-                @change="onToggleRemoteHtmlExport(($event.target as HTMLInputElement).checked)"
-              />
-              <span class="spm-switch-slider"></span>
-            </label>
-          </div>
-        </div>
-
-        <!-- AI 演讲提词服务配置 (AI Service Config) -->
-        <div class="spm-card-control">
-          <div class="spm-control-header">
-            <div class="spm-control-title-group">
-              <div
-                class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="提炼演讲口播提词卡，支持 API 旋钮接管调度"
-              >
-                <SlidesIcon name="sparkles" />
-                <span>AI 演讲提词服务</span>
-              </div>
-            </div>
-            <button
-              type="button"
-              class="spm-btn-icon b3-tooltips b3-tooltips__w"
-              aria-label="打开完整设置弹窗"
-              @click="openSettingsDialog"
-            >
-              <SlidesIcon name="settings" />
-            </button>
-          </div>
-
-          <!-- 接管状态横幅 -->
-          <div
-            v-if="managedAiConfig"
-            class="api-switch-managed-tip"
-            style="margin-top: 8px; background-color: var(--b3-theme-primary-light, rgba(63, 81, 181, 0.08)); border: 1px solid var(--b3-theme-primary, rgba(63, 81, 181, 0.2)); border-radius: 6px; padding: 8px 10px; font-size: 11px; line-height: 1.4; color: var(--b3-theme-on-background);"
-          >
-            💡 通用 AI API 已由 <strong>API 旋钮 (siyuan-api-switch)</strong> 接管 (Profile: {{ managedAiConfig.profileName || '未命名' }})。相关输入框已置灰只读。
-          </div>
-
-          <!-- 紧凑表单 -->
-          <div class="spm-control-body" style="margin-top: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <span style="font-size: 12px; min-width: 60px; color: var(--b3-theme-on-surface);">模型:</span>
-              <input
-                :value="managedAiConfig ? managedAiConfig.model : globalSettings.aiConfig.model"
-                class="spm-input"
-                :disabled="Boolean(managedAiConfig)"
-                placeholder="例如 deepseek-chat"
-                @change="onAiModelChange(($event.target as HTMLInputElement).value)"
-              />
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <span style="font-size: 12px; min-width: 60px; color: var(--b3-theme-on-surface);">Base URL:</span>
-              <input
-                :value="managedAiConfig ? managedAiConfig.baseUrl : globalSettings.aiConfig.baseUrl"
-                class="spm-input"
-                :disabled="Boolean(managedAiConfig)"
-                placeholder="https://api.openai.com/v1"
-                @change="onAiBaseUrlChange(($event.target as HTMLInputElement).value)"
-              />
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-              <span style="font-size: 12px; min-width: 60px; color: var(--b3-theme-on-surface);">API Key:</span>
-              <input
-                :value="managedAiConfig ? managedAiConfig.apiKey : globalSettings.aiConfig.apiKey"
-                type="password"
-                class="spm-input"
-                :disabled="Boolean(managedAiConfig)"
-                placeholder="sk-..."
-                @change="onAiApiKeyChange(($event.target as HTMLInputElement).value)"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+    <!-- 高级设置（RF-048 拆分为独立子卡组件） -->
+    <DocAdvancedSettingsCard
+      :current-doc-id="currentDocId"
+      @open-setting="$emit('openSetting')"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { inject, ref } from 'vue'
 import SlidesIcon from '@/ui/components/SlidesIcon.vue'
 import TransitionSelector from '@/ui/components/TransitionSelector.vue'
-import {
-  globalSettingsState,
-  managedAiConfigState,
-} from '@/settings'
+import DocAdvancedSettingsCard from '@/ui/components/DocAdvancedSettingsCard.vue'
 import { isFeatureEnabled } from '@/feature-flags/feature-flags'
-import { themeOptions, presetBackgrounds } from '@/ui/components/doc-inspector-options'
-import { useDocSettings } from '@/ui/components/useDocSettings'
+import {
+  themeOptions,
+  presetBackgrounds,
+  aspectRatioOptions,
+  spacingOptions,
+  docStaggerOptions,
+  docBgMotionOptions,
+  docCardStyleOptions,
+} from '@/ui/components/doc-inspector-options'
 
-const props = defineProps<{
+defineProps<{
   docTheme: string
   docBackground?: string
   docAspectRatio: string
@@ -749,7 +409,7 @@ const props = defineProps<{
   currentDocId?: string
 }>()
 
-const emit = defineEmits<{
+defineEmits<{
   (e: 'update:docTheme', val: string): void
   (e: 'update:docBackground', val: string): void
   (e: 'update:docAspectRatio', val: string): void
@@ -770,62 +430,6 @@ const emit = defineEmits<{
   (e: 'exportPdf'): void
   (e: 'openSetting'): void
 }>()
-
-const plugin = inject<any>('plugin')
-const globalSettings = globalSettingsState
-const managedAiConfig = managedAiConfigState
-const isAdvancedExpanded = ref(false)
-
-// 全局配置领域逻辑收口（RF-038）：AI 字段写入、显示开关与 web serve 开关委托 useDocSettings
-const { updateAiField, toggleDisplaySetting, toggleWebServe, toggleRemoteHtmlExport, updateWebServeUrl } = useDocSettings(plugin, () => props?.currentDocId)
-
-function openSettingsDialog() {
-  emit('openSetting')
-}
-
-function onAiModelChange(val: string) {
-  return updateAiField('model', val)
-}
-
-function onAiBaseUrlChange(val: string) {
-  return updateAiField('baseUrl', val)
-}
-
-function onAiApiKeyChange(val: string) {
-  return updateAiField('apiKey', val)
-}
-
-function onToggleWebServe(enabled: boolean) {
-  return toggleWebServe(enabled)
-}
-
-function onToggleNormalizeHeadings(enabled: boolean) {
-  return toggleDisplaySetting('normalizeHeadingSizes', enabled)
-}
-
-function onToggleUnorderedMarkers(enabled: boolean) {
-  return toggleDisplaySetting('showUnorderedListMarkers', enabled)
-}
-
-function onToggleOrderedMarkers(enabled: boolean) {
-  return toggleDisplaySetting('showOrderedListMarkers', enabled)
-}
-
-function onTogglePauseBgMotion(enabled: boolean) {
-  return toggleDisplaySetting('pauseBgMotionOnEdit', enabled)
-}
-
-function onToggleRemoteHtmlExport(enabled: boolean) {
-  return toggleRemoteHtmlExport(enabled)
-}
-
-function onWebServeUrlInput(val: string) {
-  return updateWebServeUrl(val, false)
-}
-
-function onWebServeUrlChange(val: string) {
-  return updateWebServeUrl(val, true)
-}
 
 function getBgPreviewStyle(bgValue: string): Record<string, string> {
   const bg = (bgValue || '').trim()

@@ -306,81 +306,58 @@ export class WebSandboxBridge {
     this.postMessage("CANCEL_IMAGE_EXPORT", {})
   }
 
-  public onCaptureProgress(handler: TCaptureProgressHandler): () => void {
-    this.captureProgressHandlers.push(handler)
+  private subscribeHandler<T>(list: T[], handler: T): () => void {
+    list.push(handler)
     return () => {
-      this.captureProgressHandlers = this.captureProgressHandlers.filter(h => h !== handler)
+      const idx = list.indexOf(handler)
+      if (idx !== -1) {
+        list.splice(idx, 1)
+      }
     }
+  }
+
+  public onCaptureProgress(handler: TCaptureProgressHandler): () => void {
+    return this.subscribeHandler(this.captureProgressHandlers, handler)
   }
 
   public onCapturePageDone(handler: TCapturePageDoneHandler): () => void {
-    this.capturePageDoneHandlers.push(handler)
-    return () => {
-      this.capturePageDoneHandlers = this.capturePageDoneHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.capturePageDoneHandlers, handler)
   }
 
   public onCaptureComplete(handler: TCaptureCompleteHandler): () => void {
-    this.captureCompleteHandlers.push(handler)
-    return () => {
-      this.captureCompleteHandlers = this.captureCompleteHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.captureCompleteHandlers, handler)
   }
 
   public onCaptureError(handler: TCaptureErrorHandler): () => void {
-    this.captureErrorHandlers.push(handler)
-    return () => {
-      this.captureErrorHandlers = this.captureErrorHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.captureErrorHandlers, handler)
   }
 
   public onSlideChanged(handler: TSlideChangedHandler): () => void {
-    this.slideChangedHandlers.push(handler)
-    return () => {
-      this.slideChangedHandlers = this.slideChangedHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.slideChangedHandlers, handler)
   }
 
   public onBlockClicked(handler: TBlockClickedHandler): () => void {
-    this.blockClickedHandlers.push(handler)
-    return () => {
-      this.blockClickedHandlers = this.blockClickedHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.blockClickedHandlers, handler)
   }
 
   public onOpenInEditor(handler: TOpenInEditorHandler): () => void {
-    this.openInEditorHandlers.push(handler)
-    return () => {
-      this.openInEditorHandlers = this.openInEditorHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.openInEditorHandlers, handler)
   }
 
   public onOpenPeekDrawer(handler: TOpenPeekDrawerHandler): () => void {
-    this.openPeekDrawerHandlers.push(handler)
-    return () => {
-      this.openPeekDrawerHandlers = this.openPeekDrawerHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.openPeekDrawerHandlers, handler)
   }
 
   public onRequestToggleFullscreen(handler: () => void): () => void {
-    this.toggleFullscreenHandlers.push(handler)
-    return () => {
-      this.toggleFullscreenHandlers = this.toggleFullscreenHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.toggleFullscreenHandlers, handler)
   }
 
   public onOpenPresenter(handler: TOpenPresenterHandler): () => void {
-    this.openPresenterHandlers.push(handler)
-    return () => {
-      this.openPresenterHandlers = this.openPresenterHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.openPresenterHandlers, handler)
   }
 
   public onClientReady(handler: TClientReadyHandler): () => void {
-    this.clientReadyHandlers.push(handler)
-    return () => {
-      this.clientReadyHandlers = this.clientReadyHandlers.filter(h => h !== handler)
-    }
+    return this.subscribeHandler(this.clientReadyHandlers, handler)
   }
 
   /**

@@ -110,3 +110,57 @@ export const presetBackgrounds = [
     desc: '科技深空蓝至暮色紫渐变，自动切换浅色文字',
   },
 ] as const
+
+/** 画幅比例分段选项 */
+export const aspectRatioOptions = [
+  { value: '16/9', label: '16 : 9 (宽屏)' },
+  { value: '4/3', label: '4 : 3 (标屏)' },
+  { value: '16/10', label: '16 : 10' },
+] as const
+
+/** 间距风格分段选项 */
+export const spacingOptions = [
+  {
+    value: 'compact',
+    label: '紧凑',
+    tooltipDir: 'b3-tooltips__se',
+    desc: '紧凑排版：外衬 16/28px，块距 8px，行高 1.45',
+  },
+  {
+    value: 'normal',
+    label: '标准',
+    tooltipDir: 'b3-tooltips__s',
+    desc: '标准排版：外衬 32/48px，块距 14px，行高 1.60（推荐默认）',
+  },
+  {
+    value: 'loose',
+    label: '宽松',
+    tooltipDir: 'b3-tooltips__sw',
+    desc: '宽松排版：外衬 52/72px，块距 22px，行高 1.75',
+  },
+] as const
+
+/** 全篇默认交错入场步长选项 */
+export const docStaggerOptions = [
+  { value: '', label: '关闭' },
+  { value: 'auto', label: '自动' },
+  { value: '150', label: '150ms' },
+  { value: '200', label: '200ms' },
+  { value: '300', label: '300ms' },
+] as const
+
+/** 全篇默认动态背景选项 */
+export const docBgMotionOptions = [
+  { value: '', label: '关闭' },
+  { value: 'aurora', label: '极光' },
+  { value: 'grain', label: '颗粒' },
+  { value: 'snow', label: '飘雪' },
+  { value: 'grid-flow', label: '地网' },
+] as const
+
+/** 全篇默认卡片风格选项 */
+export const docCardStyleOptions = [
+  { value: '', label: '跟随主题' },
+  { value: 'glass', label: '玻璃拟态' },
+  { value: 'none', label: '关闭' },
+] as const

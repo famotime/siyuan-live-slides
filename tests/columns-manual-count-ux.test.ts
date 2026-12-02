@@ -54,7 +54,9 @@ describe('多栏栏数手工指定与表头插槽 UX 架构 (columns-manual-coun
   })
 
   it('5. SlidesInspectorDockView 必须向 BlockInspectorSection 注入 currentSlideLayoutRatio，并识别 header 插槽归属多栏', () => {
+    const dockStatePath = path.resolve(__dirname, '../src/ui/dock/useDockInspectorState.ts')
+    const dockStateContent = fs.readFileSync(dockStatePath, 'utf8')
     expect(dockContent).toContain(':current-slide-layout-ratio="pageLayoutRatio"')
-    expect(dockContent).toMatch(/blockSlot\s*===\s*['"]header['"]/)
+    expect(dockStateContent).toMatch(/blockSlot\s*===\s*['"]header['"]/)
   })
 })

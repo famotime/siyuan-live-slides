@@ -232,11 +232,12 @@ describe("本地 HTML 链接速览：客户端拦截器与宿主归一化逻辑�
 
   it("抽屉宿主与微型浏览器都应接入 resolvePeekUrl，工作区外文件外跳系统浏览器", () => {
     const tabSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/ui/tab/SlidesPreviewTab.vue"), "utf-8")
-    // RF-028：宿主以 resolvePeekUrl 注入 usePeekDrawerState，外跳实现 openLocalFileExternally 保留在宿主
+    const bindingsSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/ui/tab/usePreviewBridgeBindings.ts"), "utf-8")
+    // RF-028 / RF-052：宿主注入 resolvePeekUrl 与 openLocalFileExternally（外跳实现收口至 usePreviewBridgeBindings）
     expect(tabSource).toContain("resolveUrl: resolvePeekUrl")
     expect(tabSource).toContain("openExternalUrl: openLocalFileExternally")
-    expect(tabSource).toContain("openLocalFileExternally")
-    expect(tabSource).toContain("fileUrlToPath")
+    expect(bindingsSource).toContain("openLocalFileExternally")
+    expect(bindingsSource).toContain("fileUrlToPath")
 
     // 归一化消费位于 usePeekDrawerState 领域模块
     const drawerStateSource = fs.readFileSync(path.join(PROJECT_ROOT, "src/ui/tab/usePeekDrawerState.ts"), "utf-8")

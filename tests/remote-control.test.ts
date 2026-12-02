@@ -362,4 +362,46 @@ describe("standalone 遥控分节", () => {
     expect(bridgeSrc).toContain("\"TOGGLE_REMOTE_OVERLAY\"")
     expect(sandboxHtml).toMatch(/case "TOGGLE_REMOTE_OVERLAY":[\s\S]*?remoteToggleOverlay\(\)/)
   })
+
+  it("RF-047: qr-encoder 与 remote-lan 独立模块输出应与 remote-server.mjs 跨脚本契约一致", async () => {
+    const { qrEncodeText, qrModulesToSvg, rsRemainder } = await import("../src/engine/qr-encoder")
+    const { scoreEmbeddedLanIp, renderMobileRemoteHtml, REMOTE_CMD_REGEX } = await import("../src/engine/remote-lan")
+
+    // 1. ISO 18004 RS 标准向量与 SVG 输出应与 remote-server.mjs 完全字节一致
+    const isoHelloWorldData = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17]
+    expect(rsRemainder(isoHelloWorldData, 10)).toEqual([196, 35, 39, 119, 235, 215, 231, 226, 93, 23])
+
+    const serverSrc = fs.readFileSync(SERVER_SCRIPT, "utf-8")
+    const qrPart = serverSrc.slice(serverSrc.indexOf("const QR_TOTAL_CODEWORDS"), serverSrc.indexOf("// ── 遥控器页面"))
+    const cliQr = new Function(`${qrPart}; return { qrToSvg, qrEncode }`)()
+    const sampleUrl = "http://192.168.3.97:58970/r/083516"
+    expect(qrModulesToSvg(qrEncodeText(sampleUrl)!, 4)).toBe(cliQr.qrToSvg(cliQr.qrEncode(sampleUrl), 4))
+    expect(qrEncodeText("x".repeat(400))).toBeNull()
+
+    // 2. LAN IP 评分规则应与 remote-server.mjs 完全一致
+    const fnMatch = serverSrc.match(/const VIRTUAL_IFACE_RE[\s\S]*?function scoreLanAddress\([\s\S]*?\n\}/)
+    expect(fnMatch).not.toBeNull()
+    const scoreCli = new Function(`${fnMatch![0]}; return scoreLanAddress`)() as (n: string, ip: string) => number
+    const cases: [string, string][] = [
+      ["WLAN", "192.168.1.25"],
+      ["Ethernet", "10.0.0.8"],
+      ["Meta", "198.18.0.1"],
+      ["vEthernet (WSL)", "172.24.80.1"],
+      ["docker0", "172.17.0.1"],
+      ["Tailscale", "100.64.12.3"],
+      ["Local", "169.254.10.2"],
+    ]
+    for (const [iface, ip] of cases) {
+      expect(scoreEmbeddedLanIp(iface, ip)).toBe(scoreCli(iface, ip))
+    }
+
+    // 3. 遥控 HTML 与指令白名单校验
+    const html = renderMobileRemoteHtml("123456")
+    expect(html).toContain("配对码 123456")
+    expect(html).toContain("/api/s/")
+    expect(REMOTE_CMD_REGEX.test("next")).toBe(true)
+    expect(REMOTE_CMD_REGEX.test("jump:12")).toBe(true)
+    expect(REMOTE_CMD_REGEX.test("rm -rf")).toBe(false)
+    expect(serverSrc).toContain(REMOTE_CMD_REGEX.source)
+  })
 })

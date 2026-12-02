@@ -160,13 +160,16 @@ describe("页面排版间距体系优化 (Spacing Gradient & Hierarchy Linkage)"
 
   describe("5. 属性检查器 UI (DocInspectorSection & PageInspectorSection)", () => {
     const docInspectorCode = fs.readFileSync(docInspectorPath, "utf-8")
+    const docOptionsCode = fs.readFileSync(path.resolve(__dirname, "../src/ui/components/doc-inspector-options.ts"), "utf-8")
     const pageInspectorCode = fs.readFileSync(pageInspectorPath, "utf-8")
 
     it("文档级与页面级检查器按钮 Tooltip 应清晰呈现外衬、块距与行高梯级", () => {
-      expect(docInspectorCode).toContain("紧凑排版：外衬 16/28px，块距 8px，行高 1.45")
-      expect(docInspectorCode).toContain("标准排版：外衬 32/48px，块距 14px，行高 1.60（推荐默认）")
-      expect(docInspectorCode).toContain("宽松排版：外衬 52/72px，块距 22px，行高 1.75")
+      // RF-048：间距选项数据收口至 doc-inspector-options.ts，模板通过 v-for 绑定 :aria-label="opt.desc"
+      expect(docOptionsCode).toContain("紧凑排版：外衬 16/28px，块距 8px，行高 1.45")
+      expect(docOptionsCode).toContain("标准排版：外衬 32/48px，块距 14px，行高 1.60（推荐默认）")
+      expect(docOptionsCode).toContain("宽松排版：外衬 52/72px，块距 22px，行高 1.75")
       expect(docInspectorCode).toContain("内衬、内容间隙与正文行距预设")
+      expect(docInspectorCode).toContain("v-for=\"opt in spacingOptions\"")
 
       expect(pageInspectorCode).toContain("紧凑排版：外衬 16/28px，块距 8px，行高 1.45")
       expect(pageInspectorCode).toContain("标准排版：外衬 32/48px，块距 14px，行高 1.60")

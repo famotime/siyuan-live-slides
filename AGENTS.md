@@ -41,6 +41,7 @@ Stack: Vue 3, TypeScript, Vite, Vitest, Sass, SiYuan Plugin API.
   - `runtime-node.ts`: Cross-runtime Node.js/Electron adapter (runtime `require`, platform & physical path resolution).
   - `v-click-resolver.ts`: Single Source of Truth for `v-click` step scheduling plans (Slidev-spec compliant incremental steps).
   - `web-sandbox-bridge.ts`: Handles iframe postMessage IPC with the embedded preview player.
+  - `embedded-remote-server.ts`, `qr-encoder.ts`, `remote-lan.ts`, `remote-proxy.ts`: Built-in LAN phone remote HTTP+SSE+QR server and desktop proxy client.
 - **Feature Flags**: `src/feature-flags/feature-flags.ts`
   - Build-time constants (`FEATURE_FLAGS`) gating command/UI entry points (`presenterMode`, `exportHtml`, `import`, `aiScript`, layouts, animation effects...). Disabled features keep code in bundle but strip entry points.
 - **Export Pipeline**: `src/export/`
@@ -64,7 +65,7 @@ Stack: Vue 3, TypeScript, Vite, Vitest, Sass, SiYuan Plugin API.
   - `tab/SlidesPresenterTab.vue`: Dual-screen presenter console view with external SCSS and timer/sync composables.
   - `tab/usePresenterTimer.ts` & `tab/usePresenterSync.ts`: FSM-8 drift-proof timer and cross-window BroadcastChannel sync composables.
 - **Testing & Mocks**: `tests/`
-  - 116 test suites (~1090 tests) covering compiler, cleaner, renderer, inspector state, actions (facade + domain modules), coordinator, engine, export runtime sections & shared styles, import composable, peek, presenter, and synergy.
+  - 153 test suites (1497 tests) covering compiler, cleaner, renderer, inspector state, actions (facade + domain modules), coordinator, engine (including remote QR/SSE), export runtime sections & shared styles, import composable, peek, presenter, and synergy.
   - `tests/mocks/siyuan.ts`: Host plugin mock aliased in `vitest.config.ts` for running tests in pure Node environments.
 
 ---

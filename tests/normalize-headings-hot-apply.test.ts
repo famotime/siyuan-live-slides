@@ -16,6 +16,8 @@ describe('固定特定标题大小热应用与封面独立性', () => {
   const previewTabCode = fs.readFileSync(previewTabPath, 'utf8')
   const docInspectorPath = path.resolve(__dirname, '../src/ui/components/DocInspectorSection.vue')
   const docInspectorCode = fs.readFileSync(docInspectorPath, 'utf8')
+  const advancedCardPath = path.resolve(__dirname, '../src/ui/components/DocAdvancedSettingsCard.vue')
+  const advancedCardCode = fs.readFileSync(advancedCardPath, 'utf8')
   // RF-038：显示开关收口至 useDocSettings.ts，热应用/重编断言随实现迁移（逐 key 行为验证见 use-doc-settings.test.ts）
   const docSettingsPath = path.resolve(__dirname, '../src/ui/components/useDocSettings.ts')
   const docSettingsCode = fs.readFileSync(docSettingsPath, 'utf8')
@@ -23,13 +25,14 @@ describe('固定特定标题大小热应用与封面独立性', () => {
   describe('1. 侧栏高级设置开启即时热应用机制', () => {
     it('useDocSettings 应在开关变动时立即调用 applyGlobalDisplaySettingImmediate，组件逐 key 接线', () => {
       expect(docSettingsCode).toContain('applyGlobalDisplaySettingImmediate({ [key]: enabled }')
-      expect(docInspectorCode).toContain("toggleDisplaySetting('normalizeHeadingSizes', enabled)")
-      expect(docInspectorCode).toContain("toggleDisplaySetting('showUnorderedListMarkers', enabled)")
-      expect(docInspectorCode).toContain("toggleDisplaySetting('showOrderedListMarkers', enabled)")
+      expect(advancedCardCode).toContain("toggleDisplaySetting('normalizeHeadingSizes',")
+      expect(advancedCardCode).toContain("toggleDisplaySetting('showUnorderedListMarkers',")
+      expect(advancedCardCode).toContain("toggleDisplaySetting('showOrderedListMarkers',")
     })
 
     it('开关重编应显式携带 docId 与 explicit 选项，组件仍接收 currentDocId', () => {
       expect(docInspectorCode).toContain('currentDocId?: string')
+      expect(advancedCardCode).toContain('currentDocId?: string')
       expect(docSettingsCode).toContain("const targetDocId = resolveCurrentDocId?.() || plugin?.currentDocId || plugin?.getActiveDocumentId?.()")
       expect(docSettingsCode).toContain("plugin.compileCurrentDocument(targetDocId, { reason: 'explicit' })")
     })
@@ -126,7 +129,9 @@ describe('固定特定标题大小热应用与封面独立性', () => {
     })
 
     it('SlidesPreviewTab 应在 onMounted 与 onSandboxIframeLoad 时触发 ping 探活', () => {
-      expect(previewTabCode).toContain('sandboxBridge.ping()')
+      const bindingsCode = fs.readFileSync(path.resolve(__dirname, '../src/ui/tab/usePreviewBridgeBindings.ts'), 'utf8')
+      expect(previewTabCode).toContain('bindPreviewBridgeLifecycle(')
+      expect(bindingsCode).toContain('sandboxBridge.ping()')
     })
   })
 

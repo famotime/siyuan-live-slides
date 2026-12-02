@@ -161,4 +161,49 @@ describe("LiveSlidesImporter - 即现演示文档解析与属性剥离", () => {
       "custom-slides-click": "+1",
     }))
   })
+
+  it("RF-051: 应支持有前导分割线 1:1 回填、stripCalloutNotes 剥离以及抽离的 live-slides-backfill 模块", async () => {
+    const backfillMod = await import("../src/compiler/live-slides-backfill")
+    expect(typeof backfillMod.backfillLiveSlidesAttributes).toBe("function")
+    expect(typeof backfillMod.fetchDocumentBlockTree).toBe("function")
+
+    const rawMd = `---
+{: custom-slides-layout="cover" }
+
+# 第一页
+
+> [!NOTE] 💡 演讲备注
+> 仅保留在属性中
+{: custom-slides-note="true"}
+
+---
+{: custom-slides-layout="fact" }
+
+99% 增长
+`
+    const parsed = parseLiveSlidesMarkdown(rawMd, { stripCalloutNotes: true })
+    expect(parsed.flattenedMarkdown).not.toContain("💡 演讲备注")
+    expect(parsed.slides[0].notes).toBe("仅保留在属性中")
+
+    const setAttrsMock = vi.fn().mockResolvedValue({})
+    await backfillMod.backfillLiveSlidesAttributes("doc-lead", parsed, {
+      setAttrsFn: setAttrsMock,
+      getChildBlocksFn: async (id: string) =>
+        id === "doc-lead"
+          ? [
+              { id: "tb-lead-1", type: "tb", markdown: "---" },
+              { id: "tb-lead-2", type: "tb", markdown: "---" },
+            ]
+          : [],
+    })
+
+    // 开头存在前导分割线时，第 1 页与第 2 页均写入对应分割线
+    expect(setAttrsMock).toHaveBeenCalledWith("tb-lead-1", expect.objectContaining({
+      "custom-slides-layout": "cover",
+      "custom-slides-notes": "仅保留在属性中",
+    }))
+    expect(setAttrsMock).toHaveBeenCalledWith("tb-lead-2", expect.objectContaining({
+      "custom-slides-layout": "fact",
+    }))
+  })
 })
