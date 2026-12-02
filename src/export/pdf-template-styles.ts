@@ -1,6 +1,7 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
 import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 import { buildPdfThemeVariablesCss, THEME_TOKENS } from "./theme-tokens"
+import { buildThemeParadigmStylesCss } from "./theme-paradigm-styles"
 
 export type TPdfPageRatio = "16:9" | "4:3" | "A4-landscape" | "A4-portrait"
 
@@ -246,43 +247,14 @@ export function generatePdfExportStyles(options?: {
 
     /* 3. 极简发布会主题 Apple Basic (Swiss Minimal) */
     ${buildPdfThemeVariablesCss("apple-basic")}
-    /* 瑞士国际主义主题 (swiss)：纸白 + 墨黑 + 瑞士红（P1-3） */
+    /* ===== 后 6 套风格主题变量与全面版式范式（swiss / aurora / luxury / oriental / chalkboard / blueprint） ===== */
     ${buildPdfThemeVariablesCss("swiss")}
-    .slides-theme-swiss .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-weight: 900;
-      letter-spacing: -0.03em;
-    }
-    /* 极光暗色玻璃主题 (aurora)：深蓝紫底 + 青色 accent（P1-3） */
     ${buildPdfThemeVariablesCss("aurora")}
-    .slides-theme-aurora .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-    /* 黑金奢华主题 (luxury)：近黑底 + 金色 accent + 衬线（P1-3） */
     ${buildPdfThemeVariablesCss("luxury")}
-    .slides-theme-luxury .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-family: ${THEME_TOKENS.luxury.fontFamily};
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-    /* 水墨宣纸主题 (oriental)：宣纸米色 + 墨色 + 朱砂（P1-3） */
     ${buildPdfThemeVariablesCss("oriental")}
-    .slides-theme-oriental .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-family: ${THEME_TOKENS.oriental.fontFamily};
-      font-weight: 700;
-      letter-spacing: 0.04em;
-    }
-    /* 黑板手写主题 (chalkboard)：板绿底 + 粉笔白 + 粉黄（P1-3） */
     ${buildPdfThemeVariablesCss("chalkboard")}
-    .slides-theme-chalkboard .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-weight: 700;
-    }
-    /* 蓝图工程主题 (blueprint)：蓝图深蓝 + 描线白 + 标注黄（P1-3） */
     ${buildPdfThemeVariablesCss("blueprint")}
-    .slides-theme-blueprint .pdf-block :is(h1, h2, h3, h4, h5, h6) {
-      font-weight: 700;
-      letter-spacing: 0.02em;
-    }
+    ${buildThemeParadigmStylesCss("pdf")}
     .slides-theme-apple-basic .pdf-block :is(h1, h2, h3, h4, h5, h6) {
       color: ${THEME_TOKENS["apple-basic"].light.text};
       font-weight: 800;

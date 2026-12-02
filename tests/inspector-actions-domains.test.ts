@@ -135,6 +135,35 @@ describe("attr-persistence (属性持久化领域模块)", () => {
     setAttrsSpy.mockRestore()
   })
 
+  it("saveDocAttrs 应单次原子保存主题与配套背景并触发一次重编译", async () => {
+    const setAttrsSpy = vi.spyOn(apiModule, "setBlockAttrs").mockResolvedValue({} as any)
+    const syncDomSpy = vi.spyOn(domSyncModule, "syncDomBlockAttrs").mockImplementation(() => {})
+
+    await persistence.saveDocAttrs({
+      "custom-slides-theme": "blueprint",
+      "custom-slides-background": "#0f2a43",
+    })
+
+    expect(ctx.activeBlockAttrs.value["custom-slides-theme"]).toBe("blueprint")
+    expect(ctx.activeBlockAttrs.value["custom-slides-background"]).toBe("#0f2a43")
+    expect(ctx.latestDoc.value.config.theme).toBe("blueprint")
+    expect(ctx.latestDoc.value.config.background).toBe("#0f2a43")
+    expect(syncDomSpy).toHaveBeenCalledWith("doc-001", {
+      "custom-slides-theme": "blueprint",
+      "custom-slides-background": "#0f2a43",
+    })
+    expect(setAttrsSpy).toHaveBeenCalledTimes(1)
+    expect(setAttrsSpy).toHaveBeenCalledWith("doc-001", {
+      "custom-slides-theme": "blueprint",
+      "custom-slides-background": "#0f2a43",
+    })
+    expect(ctx.plugin.compileCurrentDocument).toHaveBeenCalledTimes(1)
+    expect(ctx.plugin.compileCurrentDocument).toHaveBeenCalledWith("doc-001")
+
+    setAttrsSpy.mockRestore()
+    syncDomSpy.mockRestore()
+  })
+
   it("保存失败时应将状态置为同步失败且不触发编译", async () => {
     const setAttrsSpy = vi.spyOn(apiModule, "setBlockAttrs").mockRejectedValue(new Error("kernel down"))
     vi.spyOn(domSyncModule, "syncDomBlockAttrs").mockImplementation(() => {})

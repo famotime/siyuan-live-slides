@@ -424,8 +424,8 @@ export function buildPdfThemeVariablesCss(id: TExportThemeId): string {
   const letterSpacingLine = t.pdfLetterSpacing
     ? `\n      letter-spacing: ${t.pdfLetterSpacing};`
     : ""
-  const baseVars = `\n      --slide-bg: ${t.light.bg};\n      --slide-text: ${t.light.text};\n      --slide-accent: ${t.light.accent};`
-  const darkVars = `\n      --slide-bg: ${t.dark.bg};\n      --slide-text: ${t.dark.text};\n      --slide-accent: ${t.dark.accent};`
+  const baseVars = formatPaletteCssVars(t.light)
+  const darkVars = formatPaletteCssVars(t.dark)
 
   return `
     .pdf-slide-page.slides-theme-${id} {
@@ -449,4 +449,18 @@ export function buildAllSandboxThemeTokensCss(): string {
     ...EXPORT_THEME_IDS.map((id) => buildStandaloneThemeVariablesCss(id)),
     buildStandaloneViewportThemeOverridesCss(),
   ].join("\n")
+}
+
+/**
+ * 生成客户端运行时（沙箱 / 离线播放端）主题明暗色板映射表（供 pageBackgroundStyle / slide-rendering 使用）
+ */
+export function buildClientThemePalettesMap(): Record<TExportThemeId, { light: IExportThemeModePalette; dark: IExportThemeModePalette }> {
+  const out = {} as Record<TExportThemeId, { light: IExportThemeModePalette; dark: IExportThemeModePalette }>
+  for (const id of EXPORT_THEME_IDS) {
+    out[id] = {
+      light: THEME_TOKENS[id].light,
+      dark: THEME_TOKENS[id].dark,
+    }
+  }
+  return out
 }

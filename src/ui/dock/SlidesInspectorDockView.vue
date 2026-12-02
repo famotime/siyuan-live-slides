@@ -181,7 +181,7 @@
         :doc-card-style="docCardStyle"
         :is-batch-processing="isBatchProcessing"
         :current-doc-id="currentDocId"
-        @update:doc-theme="saveDocAttr(ATTR_DOC_THEME, $event)"
+        @update:doc-theme="onUpdateDocTheme($event)"
         @update:doc-background="saveDocAttr(ATTR_DOC_BACKGROUND, $event)"
         @update:doc-aspect-ratio="saveDocAttr(ATTR_DOC_ASPECT_RATIO, $event)"
         @update:doc-default-transition="saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION, $event)"
@@ -225,6 +225,7 @@ import { useDockInspectorState } from '@/ui/dock/useDockInspectorState'
 import { useSuperBlockInspector, type IDetectedSuperBlockInfo } from '@/ui/dock/useSuperBlockInspector'
 import { isFeatureEnabled } from '@/feature-flags/feature-flags'
 import { clearSlideDividers, runAiAutoSplit } from '@/plugin/ai-auto-split-action'
+import { getThemeDefaultBackground } from '@/ui/components/doc-inspector-options'
 import type {
   IActiveBlockInfo,
   ISlidesDocument,
@@ -408,6 +409,7 @@ const {
   applyCloverLayout,
   resetSuperBlockWidth,
   saveDocAttr,
+  saveDocAttrs,
   onToggleVideoAutoplay,
   onToggleVideoLoop,
   onToggleVideoMuted,
@@ -468,6 +470,14 @@ const {
   plugin,
 })
 
+
+// 场景 C 事件：切换主题时同步切换配套演示背景（之后仍允许手动调整为其他背景）
+function onUpdateDocTheme(theme: string) {
+  saveDocAttrs({
+    [ATTR_DOC_THEME]: theme,
+    [ATTR_DOC_BACKGROUND]: getThemeDefaultBackground(theme),
+  })
+}
 
 // 场景 A 事件
 async function onLayoutChange(val: string) {

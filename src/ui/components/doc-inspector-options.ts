@@ -53,7 +53,26 @@ export const themeOptions = [
   },
 ]
 
-/** 全局预设背景清单（mode 用于自动切换明暗文字） */
+/** 主题与推荐演示背景映射（选中主题时自动切换为对应预设背景） */
+export const THEME_DEFAULT_BACKGROUND_MAP: Record<string, string> = {
+  'apple-basic': '#ffffff',
+  tech: 'linear-gradient(135deg, #090d16 0%, #0f172a 100%)',
+  seriph: '#fcfbf7',
+  swiss: '#f2f1ec',
+  aurora: 'linear-gradient(135deg, #1e1b4b 0%, #0f3d4c 100%)',
+  luxury: '#0e0d0b',
+  oriental: '#f7f3e9',
+  chalkboard: '#2a3b33',
+  blueprint: '#0f2a43',
+}
+
+/** 获取指定主题对应的默认推荐背景值 */
+export function getThemeDefaultBackground(theme: string): string {
+  const key = String(theme || '').trim().toLowerCase()
+  return THEME_DEFAULT_BACKGROUND_MAP[key] ?? ''
+}
+
+/** 全局预设背景清单（mode 用于自动切换明暗文字，3列6行共18项） */
 export const presetBackgrounds = [
   {
     label: '默认',
@@ -65,7 +84,67 @@ export const presetBackgrounds = [
     label: '极简白',
     value: '#ffffff',
     mode: 'light',
-    desc: '纯净高对比白底 (#ffffff)，自动切换深色文字',
+    desc: '极简主题配套：纯净高对比白底 (#ffffff)，自动切换深色文字',
+  },
+  {
+    label: '极客深蓝',
+    value: 'linear-gradient(135deg, #090d16 0%, #0f172a 100%)',
+    mode: 'dark',
+    desc: '科技主题配套：深海极客暗蓝渐变，自动切换浅色文字',
+  },
+  {
+    label: '书卷象牙',
+    value: '#fcfbf7',
+    mode: 'light',
+    desc: '优雅主题配套：温润象牙纸白 (#fcfbf7)，自动切换深色文字',
+  },
+  {
+    label: '瑞士纸白',
+    value: '#f2f1ec',
+    mode: 'light',
+    desc: '瑞士主题配套：中性纸白网格底 (#f2f1ec)，自动切换深色文字',
+  },
+  {
+    label: '水墨宣纸',
+    value: '#f7f3e9',
+    mode: 'light',
+    desc: '水墨主题配套：宣纸米色底 (#f7f3e9)，自动切换深色文字',
+  },
+  {
+    label: '极光紫青',
+    value: 'linear-gradient(135deg, #1e1b4b 0%, #0f3d4c 100%)',
+    mode: 'dark',
+    desc: '极光主题配套：深邃靛紫至极光青渐变，自动切换浅色文字',
+  },
+  {
+    label: '黑金曜石',
+    value: '#0e0d0b',
+    mode: 'dark',
+    desc: '黑金主题配套：奢华曜石近黑底 (#0e0d0b)，自动切换浅色文字',
+  },
+  {
+    label: '黑板墨绿',
+    value: '#2a3b33',
+    mode: 'dark',
+    desc: '黑板主题配套：经典黑板墨绿底 (#2a3b33)，自动切换浅色文字',
+  },
+  {
+    label: '工程蓝图',
+    value: '#0f2a43',
+    mode: 'dark',
+    desc: '蓝图主题配套：制图深蓝底 (#0f2a43)，自动切换浅色文字',
+  },
+  {
+    label: '科技冷白',
+    value: '#f8fafc',
+    mode: 'light',
+    desc: '科技主题浅色版：清冽冷白底 (#f8fafc)，自动切换深色文字',
+  },
+  {
+    label: '极光暗夜',
+    value: '#0b1026',
+    mode: 'dark',
+    desc: '极光主题纯色版：深空蓝紫纯底 (#0b1026)，自动切换浅色文字',
   },
   {
     label: '暖羊皮',
@@ -96,12 +175,6 @@ export const presetBackgrounds = [
     value: '#0d2621',
     mode: 'dark',
     desc: '沉稳森林墨绿 (#0d2621)，自动切换浅色文字',
-  },
-  {
-    label: '极光紫青',
-    value: 'linear-gradient(135deg, #1e1b4b 0%, #0f3d4c 100%)',
-    mode: 'dark',
-    desc: '深邃靛紫至极光青渐变，自动切换浅色文字',
   },
   {
     label: '深空靛蓝',

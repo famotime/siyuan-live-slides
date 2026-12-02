@@ -22,6 +22,7 @@ export function useInspectorActions(ctx: IInspectorActionsContext) {
     savePageAttr,
     applyPageLayoutAndRatio,
     saveDocAttr,
+    saveDocAttrs,
   } = createAttrPersistence(ctx)
 
   const notes = createNotesActions(ctx, { triggerSaveNotice })
@@ -103,6 +104,7 @@ export function useInspectorActions(ctx: IInspectorActionsContext) {
     savePageAttr,
     applyPageLayoutAndRatio,
     saveDocAttr,
+    saveDocAttrs,
     onToggleVideoAutoplay: layout.onToggleVideoAutoplay,
     onToggleVideoLoop: layout.onToggleVideoLoop,
     onToggleVideoMuted: layout.onToggleVideoMuted,

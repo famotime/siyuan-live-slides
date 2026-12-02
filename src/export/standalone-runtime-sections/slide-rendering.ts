@@ -1,8 +1,12 @@
+import { buildClientThemePalettesMap } from "../theme-tokens"
+
 /**
  * 整页幻灯片装配渲染与版式容器分发
  */
 export function getSlideRenderingSection(): string {
-  return `      // ===== 页面转场（P1-1 幽灵节点方案）=====
+  const palettesJson = JSON.stringify(buildClientThemePalettesMap())
+  return `      const SLIDES_THEME_PALETTES = ${palettesJson};
+      // ===== 页面转场（P1-1 幽灵节点方案）=====
       // 词表与沙箱 .transition-* 一致：未知值或显式 none 时直切
       const SLIDES_TRANSITION_NAMES = ["slide-left", "slide-right", "slide-up", "fade", "zoom", "dip", "flash", "dissolve", "inkwash", "wipe"];
       // transform 类转场会与容器内联 zoom 缩放冲突，带 zoom 的页面降级为 fade
@@ -323,14 +327,11 @@ export function getSlideRenderingSection(): string {
           container.style.backgroundImage = "none";
           container.style.background = "";
         }
-        if (isLightBg === true) {
-          if (viewport) viewport.setAttribute("data-theme", "light");
-          const textColor = curTheme === "apple-basic" ? "#000000" : (curTheme === "seriph" ? "#231f1d" : "#0f172a");
-          container.style.color = textColor;
-          container.style.setProperty("--slide-text", textColor);
-        } else if (isLightBg === false) {
-          if (viewport) viewport.setAttribute("data-theme", "dark");
-          const textColor = curTheme === "apple-basic" ? "#ffffff" : (curTheme === "seriph" ? "#f5f2eb" : "#f1f5f9");
+        if (isLightBg === true || isLightBg === false) {
+          const modeKey = isLightBg === true ? "light" : "dark";
+          if (viewport) viewport.setAttribute("data-theme", modeKey);
+          const palette = (SLIDES_THEME_PALETTES[curTheme] || SLIDES_THEME_PALETTES.tech)[modeKey];
+          const textColor = palette ? palette.text : (isLightBg ? "#0f172a" : "#f1f5f9");
           container.style.color = textColor;
           container.style.setProperty("--slide-text", textColor);
         } else {

@@ -5,6 +5,7 @@ import {
   buildStandaloneThemeVariablesCss,
   buildStandaloneViewportThemeOverridesCss,
 } from "./theme-tokens"
+import { buildThemeParadigmStylesCss } from "./theme-paradigm-styles"
 
 /**
  * 生成离线单文件独立 HTML 演示包所需的全套内联样式
@@ -309,219 +310,14 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       color: var(--slide-text) !important;
     }
 
-    /* ===== 瑞士国际主义主题 (swiss)：纸白 + 墨黑 + 瑞士红，大字黑体平面化排版（P1-3 借鉴 01-swiss） ===== */
+    /* ===== 后 6 套风格主题变量与全面版式范式（swiss / aurora / luxury / oriental / chalkboard / blueprint） ===== */
     ${buildStandaloneThemeVariablesCss("swiss")}
-    .slides-theme-swiss,
-    .slides-theme-swiss .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    .slides-theme-swiss h1,
-    .slides-theme-swiss h2,
-    .slides-theme-swiss h3,
-    .slides-theme-swiss h4,
-    .slides-theme-swiss h5,
-    .slides-theme-swiss h6 {
-      letter-spacing: -0.03em;
-      font-weight: 800;
-    }
-    /* 瑞士封面：巨字纯色无渐变 + 红色方块装饰 */
-    .slides-theme-swiss .layout-cover h1 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text) !important;
-      font-size: 4.2rem !important;
-      font-weight: 900 !important;
-      letter-spacing: -0.04em !important;
-      line-height: 1.08 !important;
-    }
-    .slides-theme-swiss .layout-cover h1::before {
-      content: "";
-      display: block;
-      width: 42px;
-      height: 12px;
-      background: var(--slide-accent);
-      margin-bottom: 18px;
-    }
-    .slides-theme-swiss .layout-cover h2 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text-secondary) !important;
-      font-weight: 700 !important;
-    }
-
-    /* ===== 极光暗色玻璃主题 (aurora)：深蓝紫底 + 青色 accent + 高对比文字（P1-3 借鉴 03-aurora） ===== */
     ${buildStandaloneThemeVariablesCss("aurora")}
-    .slides-theme-aurora,
-    .slides-theme-aurora .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    /* 极光封面：青→靛渐变巨字与玻璃质感引用卡片 */
-    .slides-theme-aurora .layout-cover h1 {
-      font-size: 4rem !important;
-      font-weight: 800 !important;
-      letter-spacing: -0.02em !important;
-      line-height: 1.12 !important;
-      background: linear-gradient(120deg, var(--slide-accent), var(--slide-accent-secondary)) !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-    }
-    .slides-theme-aurora blockquote {
-      border: 1px solid var(--slide-card-border) !important;
-      border-left: 3px solid var(--slide-accent) !important;
-      background: var(--slide-card-bg) !important;
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-radius: 12px !important;
-    }
-
-    /* ===== 黑金奢华主题 (luxury)：近黑底 + 金色 accent + 衬线字体（P1-3 借鉴 05-luxury） ===== */
     ${buildStandaloneThemeVariablesCss("luxury")}
-    .slides-theme-luxury,
-    .slides-theme-luxury .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    .slides-theme-luxury h1,
-    .slides-theme-luxury h2,
-    .slides-theme-luxury h3,
-    .slides-theme-luxury h4,
-    .slides-theme-luxury h5,
-    .slides-theme-luxury h6 {
-      font-family: var(--slide-font) !important;
-      letter-spacing: 0.03em;
-      font-weight: 700;
-    }
-    /* 黑金封面：金色渐变巨字与金色饰线 */
-    .slides-theme-luxury .layout-cover h1 {
-      font-size: 4rem !important;
-      font-weight: 800 !important;
-      line-height: 1.15 !important;
-      background: linear-gradient(120deg, var(--slide-accent), var(--slide-accent-secondary)) !important;
-      -webkit-background-clip: text !important;
-      -webkit-text-fill-color: transparent !important;
-    }
-    .slides-theme-luxury .layout-cover h2 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text-secondary) !important;
-    }
-    .slides-theme-luxury .layout-cover h2::before {
-      content: "";
-      display: block;
-      width: 64px;
-      height: 1.5px;
-      background: linear-gradient(90deg, var(--slide-accent), transparent);
-      margin: 6px 0 14px;
-    }
-
-    /* ===== 水墨宣纸主题 (oriental)：宣纸米色 + 墨色 + 朱砂 accent，衬线排版（P1-3 借鉴 08-oriental） ===== */
     ${buildStandaloneThemeVariablesCss("oriental")}
-    .slides-theme-oriental,
-    .slides-theme-oriental .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    .slides-theme-oriental h1,
-    .slides-theme-oriental h2,
-    .slides-theme-oriental h3,
-    .slides-theme-oriental h4,
-    .slides-theme-oriental h5,
-    .slides-theme-oriental h6 {
-      font-family: var(--slide-font) !important;
-      letter-spacing: 0.04em;
-      font-weight: 700;
-    }
-    /* 水墨封面：墨色衬线巨字 + 朱砂印章方块 */
-    .slides-theme-oriental .layout-cover h1 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text) !important;
-      font-size: 4rem !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.06em !important;
-      line-height: 1.2 !important;
-    }
-    .slides-theme-oriental .layout-cover h1::after {
-      content: "";
-      display: block;
-      width: 30px;
-      height: 30px;
-      background: var(--slide-accent);
-      border-radius: 3px;
-      margin-top: 18px;
-      opacity: 0.92;
-    }
-    .slides-theme-oriental .layout-cover h2 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text-secondary) !important;
-    }
-
-    /* ===== 黑板手写主题 (chalkboard)：板绿底 + 粉笔白 + 粉黄 accent（P1-3 借鉴 23-chalkboard） ===== */
     ${buildStandaloneThemeVariablesCss("chalkboard")}
-    .slides-theme-chalkboard,
-    .slides-theme-chalkboard .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    .slides-theme-chalkboard h1,
-    .slides-theme-chalkboard h2,
-    .slides-theme-chalkboard h3,
-    .slides-theme-chalkboard h4,
-    .slides-theme-chalkboard h5,
-    .slides-theme-chalkboard h6 {
-      font-weight: 700;
-    }
-    /* 粉笔封面：粉笔白大字 + 粉黄虚线下划饰线 */
-    .slides-theme-chalkboard .layout-cover h1 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text) !important;
-      font-size: 4rem !important;
-      font-weight: 800 !important;
-      line-height: 1.15 !important;
-      text-decoration: underline;
-      text-decoration-style: dashed;
-      text-decoration-color: var(--slide-accent);
-      text-decoration-thickness: 3px;
-      text-underline-offset: 12px;
-    }
-    .slides-theme-chalkboard .layout-cover h2 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text-secondary) !important;
-    }
-
-    /* ===== 蓝图工程主题 (blueprint)：蓝图深蓝 + 描线白 + 标注黄（P1-3 借鉴 27-blueprint） ===== */
     ${buildStandaloneThemeVariablesCss("blueprint")}
-    .slides-theme-blueprint,
-    .slides-theme-blueprint .slide-content {
-      font-family: var(--slide-font) !important;
-    }
-    /* 蓝图封面：描线白工程字 + 标注黄角标线 */
-    .slides-theme-blueprint .layout-cover h1 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text) !important;
-      font-size: 3.9rem !important;
-      font-weight: 700 !important;
-      letter-spacing: 0.02em !important;
-      line-height: 1.15 !important;
-      border-left: 4px solid var(--slide-accent);
-      padding-left: 18px;
-    }
-    .slides-theme-blueprint .layout-cover h2 {
-      background: none !important;
-      -webkit-background-clip: initial !important;
-      -webkit-text-fill-color: initial !important;
-      color: var(--slide-text-secondary) !important;
-      font-weight: 500 !important;
-    }
+    ${buildThemeParadigmStylesCss("standalone")}
 
     /* 复杂背景防穿透文字保护 (Text Scrim & Backdrop Protection) */
     .slide-viewport[style*="background-image"] .slide-content :is(h1, h2, h3, h4, h5, h6, p, li) {

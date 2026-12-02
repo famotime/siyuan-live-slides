@@ -6,7 +6,11 @@ import type { ISlidesDocument, ISlidesVirtualPage } from "@/types/slides-protoco
 import {
   ATTR_DOC_ASPECT_RATIO,
   ATTR_DOC_BACKGROUND,
+  ATTR_DOC_BG_MOTION,
+  ATTR_DOC_CARD_STYLE,
   ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_MOTION_STAGGER,
+  ATTR_DOC_SPACING,
   ATTR_DOC_THEME,
   ATTR_ELEM_CLICK,
   ATTR_PAGE_LAYOUT,
@@ -50,6 +54,7 @@ export interface IAttrPersistence {
   savePageAttr: (key: string, value: string) => Promise<void>
   applyPageLayoutAndRatio: (layout: string, ratio: string) => Promise<void>
   saveDocAttr: (key: string, value: string) => Promise<void>
+  saveDocAttrs: (updates: Record<string, string>) => Promise<void>
 }
 
 function isContainerMainText(activeId: string, parentContainerId?: string): boolean {
@@ -279,21 +284,31 @@ export function createAttrPersistence(ctx: IInspectorActionsContext): IAttrPersi
     }
   }
 
-  async function saveDocAttr(key: string, value: string) {
+  /** 批量保存文档级演示属性（单次 API 写入与重编译，用于主题与配套背景联动等原子更新） */
+  async function saveDocAttrs(updates: Record<string, string>) {
     const docId = ctx.currentDocId.value || ctx.activeBlockId.value
     if (!docId) return
-    ctx.activeBlockAttrs.value[key] = value
-    globalDocumentCompiler.setBlockAttrOverride(docId, { [key]: value })
-    syncDomBlockAttrs(docId, { [key]: value })
+    const entries = Object.entries(updates)
+    if (entries.length === 0) return
+
+    for (const [key, value] of entries) {
+      ctx.activeBlockAttrs.value[key] = value
+    }
+    globalDocumentCompiler.setBlockAttrOverride(docId, updates)
+    syncDomBlockAttrs(docId, updates)
     if (ctx.latestDoc.value?.config) {
-      if (key === ATTR_DOC_THEME) ctx.latestDoc.value.config.theme = value
-      if (key === ATTR_DOC_ASPECT_RATIO) ctx.latestDoc.value.config.aspectRatio = value
-      if (key === ATTR_DOC_DEFAULT_TRANSITION) ctx.latestDoc.value.config.defaultTransition = value
-      if (key === ATTR_DOC_BACKGROUND) ctx.latestDoc.value.config.background = value
+      if (ATTR_DOC_THEME in updates) ctx.latestDoc.value.config.theme = updates[ATTR_DOC_THEME]
+      if (ATTR_DOC_ASPECT_RATIO in updates) ctx.latestDoc.value.config.aspectRatio = updates[ATTR_DOC_ASPECT_RATIO] as any
+      if (ATTR_DOC_DEFAULT_TRANSITION in updates) ctx.latestDoc.value.config.defaultTransition = updates[ATTR_DOC_DEFAULT_TRANSITION]
+      if (ATTR_DOC_BACKGROUND in updates) ctx.latestDoc.value.config.background = updates[ATTR_DOC_BACKGROUND]
+      if (ATTR_DOC_SPACING in updates) ctx.latestDoc.value.config.spacing = updates[ATTR_DOC_SPACING] as any
+      if (ATTR_DOC_MOTION_STAGGER in updates) ctx.latestDoc.value.config.stagger = updates[ATTR_DOC_MOTION_STAGGER]
+      if (ATTR_DOC_BG_MOTION in updates) ctx.latestDoc.value.config.bgMotion = updates[ATTR_DOC_BG_MOTION]
+      if (ATTR_DOC_CARD_STYLE in updates) ctx.latestDoc.value.config.cardStyle = updates[ATTR_DOC_CARD_STYLE]
     }
     triggerSaveNotice("更新中...")
     try {
-      await setBlockAttrs(docId, { [key]: value })
+      await setBlockAttrs(docId, updates)
       triggerSaveNotice("已更新")
       if (ctx.plugin) {
         await ctx.plugin.compileCurrentDocument(docId)
@@ -301,6 +316,10 @@ export function createAttrPersistence(ctx: IInspectorActionsContext): IAttrPersi
     } catch (e) {
       triggerSaveNotice("更新失败")
     }
+  }
+
+  async function saveDocAttr(key: string, value: string) {
+    await saveDocAttrs({ [key]: value })
   }
 
   return {
@@ -311,5 +330,6 @@ export function createAttrPersistence(ctx: IInspectorActionsContext): IAttrPersi
     savePageAttr,
     applyPageLayoutAndRatio,
     saveDocAttr,
+    saveDocAttrs,
   }
 }
