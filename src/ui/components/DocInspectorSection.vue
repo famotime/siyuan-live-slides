@@ -200,6 +200,148 @@
       />
     </div>
 
+    <!-- 全篇默认交错入场（P1-2 补全文档级 UI 入口，页面级未设置时继承） -->
+    <div v-if="isFeatureEnabled('motionStagger')" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="全篇页面默认交错入场步长（单页未配置时继承；单页可单独覆盖）"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>默认交错入场</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !docStagger }"
+          @click="$emit('update:docStagger', '')"
+        >
+          关闭
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docStagger === 'auto' || docStagger === '100' }"
+          @click="$emit('update:docStagger', 'auto')"
+        >
+          自动
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docStagger === '150' }"
+          @click="$emit('update:docStagger', '150')"
+        >
+          150ms
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docStagger === '200' }"
+          @click="$emit('update:docStagger', '200')"
+        >
+          200ms
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docStagger === '300' }"
+          @click="$emit('update:docStagger', '300')"
+        >
+          300ms
+        </button>
+      </div>
+    </div>
+
+    <!-- 全篇默认动态背景（P1-2 补全文档级 UI 入口，单页未配置时继承） -->
+    <div v-if="isFeatureEnabled('bgMotion')" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="全篇页面默认动态背景层（单页未配置时继承，单页可设为 none 关闭）"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>默认动态背景</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !docBgMotion }"
+          @click="$emit('update:docBgMotion', '')"
+        >
+          关闭
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docBgMotion === 'aurora' }"
+          @click="$emit('update:docBgMotion', 'aurora')"
+        >
+          极光
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docBgMotion === 'grain' }"
+          @click="$emit('update:docBgMotion', 'grain')"
+        >
+          颗粒
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docBgMotion === 'snow' }"
+          @click="$emit('update:docBgMotion', 'snow')"
+        >
+          飘雪
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docBgMotion === 'grid-flow' }"
+          @click="$emit('update:docBgMotion', 'grid-flow')"
+        >
+          地网
+        </button>
+      </div>
+    </div>
+
+    <!-- 全篇默认卡片风格（P1-2 补全文档级 UI 入口） -->
+    <div v-if="isFeatureEnabled('cardStyle')" class="spm-card-control">
+      <div class="spm-control-header">
+        <div class="spm-control-title-group">
+          <div
+            class="spm-control-title b3-tooltips b3-tooltips__se"
+            aria-label="全篇页面默认卡片风格（跟随主题时 aurora 默认开启玻璃拟态）"
+          >
+            <SlidesIcon name="sparkles" />
+            <span>默认卡片风格</span>
+          </div>
+        </div>
+      </div>
+      <div class="spm-segmented-group">
+        <button
+          class="spm-segmented-item"
+          :class="{ active: !docCardStyle }"
+          @click="$emit('update:docCardStyle', '')"
+        >
+          跟随主题
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docCardStyle === 'glass' }"
+          @click="$emit('update:docCardStyle', 'glass')"
+        >
+          玻璃拟态
+        </button>
+        <button
+          class="spm-segmented-item"
+          :class="{ active: docCardStyle === 'none' }"
+          @click="$emit('update:docCardStyle', 'none')"
+        >
+          关闭
+        </button>
+      </div>
+    </div>
+
     <!-- 演示全局核心动作组 -->
     <div class="spm-card-control">
       <div class="spm-control-header">
@@ -548,6 +690,9 @@ const props = defineProps<{
   docAspectRatio: string
   docDefaultTransition: string
   docSpacing?: string
+  docStagger?: string
+  docBgMotion?: string
+  docCardStyle?: string
   isBatchProcessing?: boolean
   currentDocId?: string
 }>()
@@ -558,6 +703,9 @@ const emit = defineEmits<{
   (e: 'update:docAspectRatio', val: string): void
   (e: 'update:docDefaultTransition', val: string): void
   (e: 'update:docSpacing', val: string): void
+  (e: 'update:docStagger', val: string): void
+  (e: 'update:docBgMotion', val: string): void
+  (e: 'update:docCardStyle', val: string): void
   (e: 'openBottomPreview'): void
   (e: 'openPresenter'): void
   (e: 'addOrIdentifyNotes'): void

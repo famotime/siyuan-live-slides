@@ -20,4 +20,13 @@ describe("DocInspectorSection Feature Flags 全局配置操作开关测试", () 
     expect(content).toMatch(/v-if="isFeatureEnabled\('speakerNotesBlocks'\)"[\s\S]*?<span>增加讲稿块<\/span>/)
     expect(content).toMatch(/v-if="isFeatureEnabled\('speakerNotesBlocks'\)"[\s\S]*?<span>清除讲稿块<\/span>/)
   })
+
+  it("文档级默认交错入场 / 动态背景 / 卡片风格应受对应开关门控并发射更新事件", () => {
+    expect(content).toMatch(/v-if="isFeatureEnabled\('motionStagger'\)"[\s\S]*?<span>默认交错入场<\/span>/)
+    expect(content).toMatch(/v-if="isFeatureEnabled\('bgMotion'\)"[\s\S]*?<span>默认动态背景<\/span>/)
+    expect(content).toMatch(/v-if="isFeatureEnabled\('cardStyle'\)"[\s\S]*?<span>默认卡片风格<\/span>/)
+    expect(content).toContain("@click=\"$emit('update:docStagger', 'auto')\"")
+    expect(content).toContain("@click=\"$emit('update:docBgMotion', 'aurora')\"")
+    expect(content).toContain("@click=\"$emit('update:docCardStyle', 'glass')\"")
+  })
 })

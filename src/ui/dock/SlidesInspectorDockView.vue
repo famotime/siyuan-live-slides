@@ -176,6 +176,9 @@
         :doc-aspect-ratio="docAspectRatio"
         :doc-default-transition="docDefaultTransition"
         :doc-spacing="docSpacing"
+        :doc-stagger="docStagger"
+        :doc-bg-motion="docBgMotion"
+        :doc-card-style="docCardStyle"
         :is-batch-processing="isBatchProcessing"
         :current-doc-id="currentDocId"
         @update:doc-theme="onDocThemeChange"
@@ -183,6 +186,9 @@
         @update:doc-aspect-ratio="onDocAspectRatioChange"
         @update:doc-default-transition="onDocTransitionChange"
         @update:doc-spacing="onDocSpacingChange"
+        @update:doc-stagger="onDocStaggerChange"
+        @update:doc-bg-motion="onDocBgMotionChange"
+        @update:doc-card-style="onDocCardStyleChange"
         @open-bottom-preview="onOpenBottomPreview"
         @open-presenter="onOpenPresenter"
         @add-or-identify-notes="onAddOrIdentifyNotesBlocks"
@@ -232,6 +238,9 @@ import {
   ATTR_DOC_DEFAULT_TRANSITION,
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
+  ATTR_DOC_MOTION_STAGGER,
+  ATTR_DOC_BG_MOTION,
+  ATTR_DOC_CARD_STYLE,
   ATTR_PAGE_LAYOUT,
   ATTR_PAGE_LAYOUT_RATIO,
   ATTR_PAGE_HEADER,
@@ -564,6 +573,9 @@ const docAspectRatio = computed(() => latestDoc.value?.config?.aspectRatio || ac
 const docDefaultTransition = computed(() => latestDoc.value?.config?.defaultTransition || activeBlockAttrs.value[ATTR_DOC_DEFAULT_TRANSITION] || 'slide-left')
 const docSpacing = computed(() => latestDoc.value?.config?.spacing || activeBlockAttrs.value[ATTR_DOC_SPACING] || 'normal')
 const docBackground = computed(() => latestDoc.value?.config?.background || activeBlockAttrs.value[ATTR_DOC_BACKGROUND] || '')
+const docStagger = computed(() => latestDoc.value?.config?.stagger || activeBlockAttrs.value[ATTR_DOC_MOTION_STAGGER] || '')
+const docBgMotion = computed(() => latestDoc.value?.config?.bgMotion || activeBlockAttrs.value[ATTR_DOC_BG_MOTION] || '')
+const docCardStyle = computed(() => latestDoc.value?.config?.cardStyle || activeBlockAttrs.value[ATTR_DOC_CARD_STYLE] || '')
 
 const imageRole = computed(() => {
   const role = activeBlockAttrs.value[ATTR_ELEM_ROLE] || activeBlockAttrs.value['slides-role']
@@ -792,6 +804,18 @@ function onDocTransitionChange(trans: string) {
 
 function onDocSpacingChange(spacing: string) {
   saveDocAttr(ATTR_DOC_SPACING, spacing)
+}
+
+function onDocStaggerChange(val: string) {
+  saveDocAttr(ATTR_DOC_MOTION_STAGGER, val)
+}
+
+function onDocBgMotionChange(val: string) {
+  saveDocAttr(ATTR_DOC_BG_MOTION, val)
+}
+
+function onDocCardStyleChange(val: string) {
+  saveDocAttr(ATTR_DOC_CARD_STYLE, val)
 }
 
 // 顶栏操作
