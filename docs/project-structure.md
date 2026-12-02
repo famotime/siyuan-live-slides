@@ -1,6 +1,6 @@
 # 项目架构与目录结构 (Project Structure)
 
-> 最近刷新：2026-11-30（Phase 7 重构 RF-041~RF-046：AST 谓词基建与循环依赖打断、AST 构建器深拆、版式悬停卡拆解、AI 表单共享下沉与双端主题收敛）
+> 最近刷新：2026-12-02（Phase 7 RF-041~RF-046 + 演示效果增强 P0/P1/P2 与 `slide-animations` 分节拆分：149 个测试套件 / 1478 项用例全绿）
 
 ## 1. 架构概览
 
@@ -20,13 +20,18 @@
 
 ```text
 d:\MyCodingProjects\siyuan-live-slides
-├── docs/                                   # 项目文档库（三类：现行文档 / 设计存档 / 规划期存档，索引见 docs/README.md）
+├── docs/                                   # 项目文档库（现行文档 / 技术规格 / 评估规划与参考归档）
 │   ├── project-structure.md                # 项目最新架构与模块映射（本文件）
 │   ├── 技术规格定义.md                      # custom-slides-* 块属性协议字典（与 types/slides-protocol.ts 对齐）
-│   ├── 思源笔记即现插件详细方案、实施进展与下一步研发计划.md   # 交付进展总览与研发排期
+│   ├── 思源笔记即现演示插件能力差距分析与演进规划.md   # 能力演进规划与阶段基线
 │   ├── refactor-plan.md                    # 重构计划与执行日志 (RF-001 ~ RF-046)
 │   ├── USER-GUIDE.zh-CN.md / USER-GUIDE.md # 中英文用户使用指南
-│   └── ...                                 # 其余设计存档与规划期存档（完整索引见 docs/README.md）
+│   └── reference/                          # P0/P1/P2 演示效果增强实施方案存档
+├── scripts/
+│   └── sync-sandbox-styles.mjs             # 沙箱 index.html 主题 tokens 同步脚本（pnpm run sync:sandbox）
+├── public/
+│   ├── slides-client/index.html            # 独立 Vue 3 预览渲染沙箱播放器
+│   └── scripts/remote-server.mjs           # 独立零依赖 LAN 手机遥控 HTTP+SSE 服务（M 键扫码配对）
 ├── src/                                    # 插件源码目录
 │   ├── index.ts                            # [RF-007, RF-019, RF-024, RF-037] 插件入口主类（聚焦生命周期、事件接线与领域委托，编译编排抽离至 compile-orchestrator，524 行）
 │   ├── main.ts                             # 前端挂载辅助入口（预览页签与 Dock 面板实例管理、编译消费者注册）
@@ -95,16 +100,20 @@ d:\MyCodingProjects\siyuan-live-slides
 │   │   ├── styles/                         # [RF-022] 导出样式公共与扩展模块
 │   │   │   ├── shared-layout-styles.ts     # Fact、Timeline/Steps、Quote、Intro 共享版式 CSS 生成器
 │   │   │   └── standalone-extra-styles.ts  # 灯箱、动态蒙版、微动效与控制按钮等单文件专用 CSS 生成器
-│   │   ├── standalone-runtime-sections/    # [RF-018] 播放器运行时功能分节（输出与拆分前字节级一致，快照基线保障）
+│   │   ├── standalone-runtime-sections/    # [RF-018] 播放器运行时功能分节（13 节，输出由快照基线保障）
 │   │   │   ├── core-state.ts               # IIFE 开启、播放数据与核心 DOM 引用、跳页角标样式注入
 │   │   │   ├── overview-dom.ts             # 缩略图总览层 DOM 骨架与常量
-│   │   │   ├── navigation-helpers.ts       # 缩放适配、遮罩比例解析与翻页导航助手
+│   │   │   ├── navigation-helpers.ts       # 缩放适配、v-click 步进调度、遮罩比例解析与翻页导航助手
 │   │   │   ├── block-rendering.ts          # 块级 Markdown 清洗与单块 HTML 渲染
+│   │   │   ├── slide-animations.ts         # 页内动效编排（stagger、draw 描线、countup/typewriter/odo/marquee、自动播视频同步）
 │   │   │   ├── slide-rendering.ts          # 整页幻灯片装配渲染与版式容器分发
+│   │   │   ├── annotation.ts               # 放映批注画布（激光笔/荧光画笔/换色/撤销）与 B/W 黑白屏遮罩
+│   │   │   ├── parallax.ts                 # 3D 鼠标视差（rAF+lerp、reduced-motion 与粗指针自动降级）
+│   │   │   ├── remote.ts                   # 手机遥控 SSE 客户端与 M 键配对浮层
 │   │   │   ├── lightbox.ts                 # 图片/视频灯箱放大与关闭
 │   │   │   ├── jump-badge.ts               # 「数字+回车」跳页角标状态机
 │   │   │   ├── overview-layer.ts           # 缩略图总览层构建、焦点导航与键盘交互
-│   │   │   └── keyboard-scroll-init.ts     # 滚轮/键盘事件处理与启动初始化
+│   │   │   └── keyboard-scroll-init.ts     # 滚轮/键盘事件处理、触摸滑动、visibilitychange 节能与启动初始化
 │   │   ├── pdf-exporter.ts                 # [RF-004, RF-011] 16:9 横版高分辨率打印与 PDF 导出器
 │   │   └── pdf-template-styles.ts          # [RF-011, RF-022, RF-046] 独立 PDF 打印样式表生成器（1282 行，复用 theme-tokens 与 shared-layout 样式）
 │   │
@@ -189,7 +198,7 @@ d:\MyCodingProjects\siyuan-live-slides
 │       ├── api.d.ts                        # 思源内核响应数据类型
 │       └── index.d.ts                      # 全局环境与插件对象类型
 │
-├── tests/                                  # 自动化测试套件 (Vitest, 147 个测试文件，1461 项用例全绿)
+├── tests/                                  # 自动化测试套件 (Vitest, 149 个测试文件，1478 项用例全绿)
 │   ├── mocks/
 │   │   └── siyuan.ts                       # 思源插件宿主环境轻量 Mock（支持纯 Node 离线测试）
 │   ├── __fixtures__/
@@ -225,7 +234,9 @@ d:\MyCodingProjects\siyuan-live-slides
 │   ├── block-type-predicates.test.ts                         # [RF-042] AST 块类型谓词单测与收口守护
 │   ├── page-layout-organizer.test.ts / heading-scope.test.ts # [RF-043] 页面版式组织与标题作用域栈单测
 │   ├── use-hover-preview-card.test.ts                        # [RF-044] 版式悬停示例卡定位与延迟单测
-│   ├── theme-tokens.test.ts                                  # [RF-046] 双端主题 token 完整性与派生一致单测
+│   ├── theme-tokens.test.ts                                  # [RF-046] 双端主题 token 完整性与沙箱内联同步一致性单测
+│   ├── reduced-motion-coverage.test.ts / standalone-v-click.test.ts # reduced-motion 全覆与离线 v-click 步进回归
+│   ├── remote-control.test.ts / parallax.test.ts / motion-path.test.ts / bg-motion.test.ts # 遥控/视差/路径/动态背景单测
 │   ├── peek-proxy-session.test.ts / peek-local-html.test.ts / immersion-peek.test.ts # peek 速览子系统
 │   ├── export.test.ts / pdf-template-styles.test.ts # 导出管线
 │   ├── compiler*.test.ts / list-*.test.ts / superblock-*.test.ts # 编译器管线

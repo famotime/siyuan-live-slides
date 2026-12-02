@@ -30,7 +30,7 @@ You can turn any standard note into a polished, professional slide deck in minut
 In the SiYuan editor, **click the document title** or click anywhere in the top-level empty space. The right dock automatically displays the **Global Presentation Configuration**:
 
 1. **Presentation Theme**:
-   - Choose from tailored visual paradigms: `default` (clean and modern blue palette), `seriph` (elegant academic serif typography), or `apple-basic` (minimalist, high-contrast monochrome aesthetic).
+   - Choose from **9 curated visual themes**: 3 general-purpose styles (`default` tech blue, `seriph` editorial serif, `apple-basic` crisp monochrome) plus 6 signature styles (`swiss`, `aurora`, `luxury`, `oriental`, `chalkboard`, `blueprint`), alongside document-level stagger reveal, animated ambient backgrounds (`bgMotion`), and frosted-glass cards (`cardStyle`).
 2. **Presentation Background**:
    - Pick from curated light, dark, or soft gradient swatches;
    - Or enter any custom hex color (e.g., `#1a1a2e`), CSS gradient, or local SiYuan asset path (e.g., `assets/...`).
@@ -39,8 +39,8 @@ In the SiYuan editor, **click the document title** or click anywhere in the top-
 4. **Spacing Style & Heading Normalization**:
    - **Spacing Style**: choose between Compact, Normal (recommended default), and Loose to govern global slide padding and line height;
    - **Normalize Heading Sizes** (under Advanced Settings): automatically balances SiYuan's default heading hierarchy for optimal projector legibility.
-5. **Default Transition**:
-   - Specify the global slide transition inherited by all pages (e.g. `fade`, `slide-left`, `slide-up`, `zoom`).
+5. **Default Transition & Per-Slide Override**:
+   - Choose from **10 transition effects** (`slide-left`, `slide-right`, `slide-up`, `fade`, `zoom`, `dip`, `flash`, `dissolve`, `inkwash`, `wipe`), consistently rendered across both the live sandbox and standalone HTML export.
 6. **Global Smart Actions**:
    - **Smart Split**: automatically analyzes document outline depth and paragraph lengths to insert `---` dividers and infer suitable slide layouts;
    - **Smart Animation**: applies incremental step-by-step (`v-click`) reveals across all body elements with one click;
@@ -62,15 +62,18 @@ Typing `---` followed by `Enter` inserts a horizontal divider into your note. In
      - **Clover Matrix (`clover`)**: 2×2 quadrant grid ideal for SWOT analysis, product matrices, or comparisons;
      - **Timeline (`timeline`)**: vertical milestone layout for roadmaps and chronological events;
      - **Image & Text (`image-left` / `image-right`)**: left-image or right-image layouts designed for visual explainers;
-     - **Fact Highlight (`fact`)**: oversized numerical metrics and summary text for milestone achievements;
+     - **Fact Highlight (`fact`)**: oversized numerical metrics and summary text, with optional `custom-slides-fact-bar` growth meters;
      - **Quote (`quote`)**: prominent centered quote with author attribution;
      - **Presenter Intro (`intro`)**: rounded portrait/avatar on the left with personal bio and credentials on the right;
-     - **Center (`center`)**: centered content presentation.
+     - **Center (`center`)**: centered content presentation;
+     - **Statement (`statement`)**: full-slide inverted foreground/background bold declaration;
+     - **Chapter (`chapter`)**: oversized tabular-nums chapter number, hairline divider, and title (`custom-slides-chapter-no` or auto-numbered);
+     - **Versus (`versus`)**: head-to-head dual comparison grid with center badge (`custom-slides-versus-label`, default `"VS"`).
 2. **Multi-Column Ratios & Superblock Width Auto-Detection**:
    - Multi-column layouts offer ratio quick-chips (`1:1`, `1:2`, `2:1`);
    - If the current slide contains a SiYuan horizontal superblock, the dock **automatically detects the superblock column ratio** (e.g. `35:65`) and provides a one-click **"Apply Superblock Layout & Ratio"** action.
-3. **Page Background & Image**:
-   - Override the global presentation background for the current page;
+3. **Page Background, Image & Visual Atmosphere**:
+   - Override the global presentation background for the current page, add ambient animated layers (`aurora`, `grain`, `snow`, `grid-flow`) or image **Ken Burns** motion (`in` / `out`), configure page **stagger** reveals, **3D mouse parallax** (layered `translateZ` depth, automatically disabled on coarse/reduced-motion devices), and **frosted-glass cards** (`glass`);
    - Provide custom images or portrait avatars for Image-Text and Intro layouts.
 4. **Page Transition Override**:
    - Customize transition animations for specific slides (e.g., zoom in on a milestone page while keeping fade for the rest).
@@ -93,11 +96,11 @@ Typing `---` followed by `Enter` inserts a horizontal divider into your note. In
    - Toggle the switch to reveal the block progressively during presentation playback;
    - Fine-tune step scheduling: choose sequential reveal (`+1`), explicit step number, or set the element to hide at a given step;
    - If the element is inside a column or superblock, an inheritance indicator clarifies its parent state.
-2. **Entrance Motion (`v-motion`) & Live Preview Stage**:
-   - Smoothly animate elements as they appear;
-   - Pick from polished entrance presets: **Slide Up (`slide-up`)**, **Fade In (`fade-in`)**, **Slide Down (`slide-down`)**, **Slide Left (`slide-left`)**, **Slide Right (`slide-right`)**, **Zoom In (`zoom-in`)**, or **Bounce (`bounce`)**;
-   - Fine-tune animation duration and delay;
-   - **Live Preview Stage**: a persistent live stage at the top of the dock lets you preview animation physics instantly with the "Replay" button without switching tabs.
+2. **Entrance, Emphasis & Text Motion + Motion Path + Live Preview Stage**:
+   - **13 Entrance Presets**: `slide-up`, `fade-in`, `slide-down`, `slide-left`, `slide-right`, `zoom-in`, `bounce`, `blur-in`, `wipe-up/down/left/right`, and SVG stroke `draw` (auto-falls back to `fade-in` when no SVG shapes exist);
+   - **4 Emphasis & 3 Text Effects**: `pulse`, `float`, `shimmer`, `glow-border`, plus `typewriter`, `countup`, `odo` (odometer rolling), and single-line `marquee`;
+   - **Motion Path**: attach SVG path trajectories (`offset-path`) synced cleanly with entrance presets and `timeline` step progression;
+   - **Live Preview Stage**: preview physics instantly inside the dock with "Replay" (all motion honors `prefers-reduced-motion`).
 3. **Multi-Column Slot Allocation**:
    - In multi-column or clover layouts, assign any block to `default`, `left`, `right`, `header`, or specific numbered column slots using segmented chips.
 4. **Superblock Sync**:
@@ -160,7 +163,10 @@ When presenting with an external display or projector, press `Alt+M` or hit `P` 
 | `←` / `↑` / `PageUp` / **Wheel Up** | Previous slide or revert step |
 | **Digits + `Enter`** | Jump directly to slide number (jump badge appears in lower-left corner) |
 | `O` | Toggle thumbnail Overview Wall; click any slide to jump |
+| `L` / `D` / `C` / `Ctrl+Z` | Toggle laser pointer / highlighter pen / cycle ink color / undo last stroke |
+| `B` / `W` | Toggle black / white screen shield (press again, advance, or `Esc` to exit) |
+| `M` | Toggle LAN mobile remote pairing modal (pair with `node public/scripts/remote-server.mjs`) |
 | `F` | Toggle immersive fullscreen mode |
 | `P` | Open Presenter Mode console |
-| `Esc` | Exit fullscreen / close overview / dismiss Peek drawer |
+| `Esc` | Exit fullscreen / overview / screen shield / annotation / remote modal / Peek drawer |
 
