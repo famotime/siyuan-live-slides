@@ -16,7 +16,33 @@ describe('RF-048: doc-inspector-options 与 DocAdvancedSettingsCard 拆分契约
   it('全部 9 套主题均有对应推荐背景且在 presetBackgrounds 中可选到', async () => {
     const mod = await import('../src/ui/components/doc-inspector-options')
     const presetValues = new Set(mod.presetBackgrounds.map((bg) => bg.value))
-    expect(mod.presetBackgrounds).toHaveLength(18)
+    const presetLabels = new Set(mod.presetBackgrounds.map((bg) => bg.label))
+    expect(mod.presetBackgrounds).toHaveLength(12)
+
+    // 排布顺序与移除校验（3列4行：首行 默认/极简白/极简黑，第二排 水墨宣纸/晴空薄荷/晨曦微光，其余暗色排在后面）
+    expect(mod.presetBackgrounds.map((bg) => bg.label)).toEqual([
+      '默认',
+      '极简白',
+      '极简黑',
+      '水墨宣纸',
+      '晴空薄荷',
+      '晨曦微光',
+      '极客深蓝',
+      '极光紫青',
+      '黑板墨绿',
+      '工程蓝图',
+      '松墨深绿',
+      '深空靛蓝',
+    ])
+    for (const removed of ['暖羊皮', '书卷象牙', '瑞士纸白', '科技冷白', '黑金曜石', '曜石炭黑', '极光暗夜']) {
+      expect(presetLabels.has(removed)).toBe(false)
+    }
+
+    expect(mod.getThemeDefaultBackground('seriph')).toBe('#f7f3e9')
+    expect(mod.getThemeDefaultBackground('oriental')).toBe('#f7f3e9')
+    expect(mod.getThemeDefaultBackground('apple-basic')).toBe('#ffffff')
+    expect(mod.getThemeDefaultBackground('swiss')).toBe('#ffffff')
+    expect(mod.getThemeDefaultBackground('luxury')).toBe('#0e0d0b')
 
     for (const theme of mod.themeOptions) {
       const mapped = mod.getThemeDefaultBackground(theme.value)
