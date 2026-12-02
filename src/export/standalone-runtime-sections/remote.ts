@@ -51,6 +51,10 @@ export function getRemoteSection(): string {
         if (remoteStatusEl) remoteStatusEl.style.color = ok ? "#22c55e" : "#f59e0b";
       }
 
+      function isRemoteOverlayOpen() {
+        return Boolean(remoteOverlayEl && remoteOverlayEl.style.display !== "none");
+      }
+
       function remoteToggleOverlay(show) {
         const overlay = remoteBuildOverlay();
         overlay.style.display = show ? "flex" : "none";
@@ -58,8 +62,10 @@ export function getRemoteSection(): string {
           const addrInput = overlay.querySelector("#slides-remote-addr");
           if (!addrInput.value) {
             try {
-              addrInput.value = window.localStorage.getItem("slides-remote-addr") || "";
-            } catch (e) {}
+              addrInput.value = window.localStorage.getItem("slides-remote-addr") || "127.0.0.1:58970";
+            } catch (e) {
+              addrInput.value = "127.0.0.1:58970";
+            }
           }
           const codeInput = overlay.querySelector("#slides-remote-code");
           if (!codeInput.value && remoteCode) codeInput.value = remoteCode;

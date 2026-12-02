@@ -35,6 +35,11 @@ export function getKeyboardScrollInitSection(): string {
           }
           return;
         }
+        // 遥控配对浮层或总览打开时禁止滚轮触发翻页
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) {
+          e.preventDefault();
+          return;
+        }
         // 总览打开时滚轮交给总览列表原生滚动，不触发翻页
         if (overviewOpen) return;
         if (Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
@@ -146,6 +151,8 @@ export function getKeyboardScrollInitSection(): string {
         }
         // 总览打开时空白点击由总览层自身处理，不触发底层翻页
         if (overviewOpen) return;
+        // 遥控配对浮层打开时不触发底层空白点击翻页
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) return;
         // 批注指针模式（激光笔/画笔）下点击不触发翻页与跳转
         if (typeof isAnnotationPointerMode === "function" && isAnnotationPointerMode()) return;
         if (e.button !== 0) return;

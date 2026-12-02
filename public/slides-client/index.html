@@ -4488,6 +4488,33 @@
     .slides-remote-input:focus {
       border-color: var(--slide-accent, #3b82f6);
     }
+    .slides-remote-quick {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .slides-remote-btn--hero {
+      width: 100%;
+      height: 38px;
+      font-weight: 600;
+    }
+    .slides-remote-url-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .slides-remote-copy-btn {
+      flex-shrink: 0;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid rgba(147, 197, 253, 0.35);
+      background: rgba(59, 130, 246, 0.16);
+      color: #93c5fd;
+      font-size: 12px;
+      cursor: pointer;
+    }
     .slides-remote-actions {
       display: flex;
       gap: 8px;
@@ -4513,20 +4540,20 @@
       margin-bottom: 10px;
     }
     .slides-remote-qr .slides-remote-url {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
       word-break: break-all;
-      margin-bottom: 8px;
       color: #93c5fd;
     }
     .slides-remote-qr img {
-      width: 200px;
-      height: 200px;
+      width: 220px;
+      height: 220px;
       background: #ffffff;
       border-radius: 8px;
-      padding: 8px;
+      padding: 12px;
       box-sizing: border-box;
+      image-rendering: pixelated;
     }
     .slides-remote-hint {
       font-size: 11px;
@@ -5813,6 +5840,12 @@
             <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"></path>
           </svg>
         </button>
+        <button v-if="isRemoteEnabled" :class="{ 'is-active': remotePaired }" @click="remoteToggleOverlay()" title="手机遥控配对 (M)">
+          <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+            <line x1="12" y1="18" x2="12.01" y2="18"></line>
+          </svg>
+        </button>
         <button @click="openPresenter" title="打开双屏演讲者控制台 (P)">
           <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 3h20"></path>
@@ -5840,22 +5873,37 @@
         :class="'slides-screen-shield--' + screenShieldMode"
       ></div>
 
-      <!-- P2-1 沙箱手机遥控配对浮层（M 键呼出，与 standalone 遥控信令协议一致） -->
+      <!-- P2-1 沙箱手机遥控配对浮层（M 键呼出，打开期间禁止背景键盘/滚轮/点击翻页） -->
       <div
         v-if="isRemoteEnabled && showRemoteOverlay"
         class="slides-remote-overlay"
         @click.self="showRemoteOverlay = false"
+        @wheel.stop.prevent
       >
-        <div class="slides-remote-panel">
+        <div class="slides-remote-panel" @click.stop>
           <div class="slides-remote-title">手机遥控放映</div>
           <div
             class="slides-remote-status"
             :style="{ color: remoteStatusOk ? '#22c55e' : '#f59e0b' }"
           >{{ remoteStatusText }}</div>
+          <div v-if="isRemoteProxyEnabled" class="slides-remote-quick">
+            <button
+              v-if="!remoteEmbeddedRunning"
+              type="button"
+              class="slides-remote-btn slides-remote-btn--primary slides-remote-btn--hero"
+              @click="startEmbeddedRemote"
+            >⚡ 一键开启手机遥控（免命令行）</button>
+            <button
+              v-else
+              type="button"
+              class="slides-remote-btn slides-remote-btn--hero"
+              @click="stopEmbeddedRemote"
+            >停止内置遥控服务</button>
+          </div>
           <input
             v-model="remoteAddrInput"
             class="slides-remote-input"
-            placeholder="服务地址，如 192.168.1.100:58970"
+            placeholder="服务地址（本机默认 127.0.0.1:58970）"
           />
           <input
             v-model="remoteCodeInput"
@@ -5870,10 +5918,13 @@
             <button type="button" class="slides-remote-btn" @click="showRemoteOverlay = false">关闭 (M)</button>
           </div>
           <div v-if="remotePaired && remoteQrUrl" class="slides-remote-qr">
-            <div class="slides-remote-url">{{ remoteQrUrl }}</div>
+            <div class="slides-remote-url-row">
+              <div class="slides-remote-url">{{ remoteQrUrl }}</div>
+              <button type="button" class="slides-remote-copy-btn" @click="copyRemoteUrl">{{ remoteCopiedUrl ? "已复制 ✓" : "复制网址" }}</button>
+            </div>
             <img v-if="remoteQrSvgSrc && !remoteQrLoadFailed" :src="remoteQrSvgSrc" alt="配对二维码" @error="remoteQrLoadFailed = true" />
           </div>
-          <div class="slides-remote-hint">手机浏览器打开上方二维码/遥控地址即可翻页、跳页与黑白屏；仅放映指令、无写入操作</div>
+          <div class="slides-remote-hint">手机微信/相机扫码或复制网址到手机浏览器打开即可翻页、跳页与黑白屏；弹窗打开时已锁定背景翻页</div>
         </div>
       </div>
 
@@ -10671,6 +10722,17 @@
             }
             return
           }
+          // 手机遥控配对浮层打开期间禁止箭头、空格、PgUp/PgDn、数字、批注等一切底层翻页/控场键位
+          if (showRemoteOverlay.value) {
+            if (e.key === "Escape" || ((e.key === "m" || e.key === "M") && !isEditableKeyTarget(e))) {
+              e.preventDefault()
+              showRemoteOverlay.value = false
+            } else if (e.key === "Enter" && isEditableKeyTarget(e)) {
+              e.preventDefault()
+              remoteConnect(remoteAddrInput.value, remoteCodeInput.value)
+            }
+            return
+          }
           if (isKeyboardFrozen.value) {
             return
           }
@@ -10798,6 +10860,11 @@
             }
             return
           }
+          // 手机遥控配对浮层或总览打开时禁止滚轮触发翻页
+          if (showRemoteOverlay.value) {
+            e.preventDefault()
+            return
+          }
           // 总览打开时滚轮交给总览列表原生滚动，不触发翻页
           if (showOverview.value) return
           if (isKeyboardFrozen && isKeyboardFrozen.value) return
@@ -10851,8 +10918,9 @@
         function onDocumentClick(e) {
           if (e.button !== 0) return
 
-          // P1-4 批注指针模式（激光笔/画笔）下点击不触发翻页与跳转
+          // P1-4 批注指针模式（激光笔/画笔）及遥控配对浮层开启时，点击不触发翻页与跳转
           if (isAnnotationPointerMode()) return
+          if (showRemoteOverlay.value) return
 
           // 核心保护：若媒体灯箱处于打开放大状态，点击媒体外部自动关闭返回，绝不翻页！
           if (activeLightbox && activeLightbox.value) {
@@ -11370,6 +11438,12 @@
               toggleOverview()
               break
 
+            case "TOGGLE_REMOTE_OVERLAY":
+              if (isRemoteEnabled.value) {
+                remoteToggleOverlay()
+              }
+              break
+
             case "START_IMAGE_EXPORT":
               runImageCapture(data.payload?.captureOptions)
               break
@@ -11608,10 +11682,13 @@
 
         // ===== P2-1 沙箱手机遥控客户端（与 standalone remote.ts 信令兼容，M 键呼出配对浮层） =====
         const isRemoteEnabled = computed(() => config.value?.remoteEnabled !== false)
+        const isRemoteProxyEnabled = computed(() => Boolean(config.value?.remoteProxyEnabled && window.parent && window.parent !== window))
         const showRemoteOverlay = ref(false)
         const remoteAddrInput = ref("")
         const remoteCodeInput = ref("")
         const remotePaired = ref(false)
+        const remoteEmbeddedRunning = ref(false)
+        const remoteCopiedUrl = ref(false)
         const remoteStatusText = ref("未连接")
         const remoteStatusOk = ref(false)
         const remoteQrLoadFailed = ref(false)
@@ -11623,6 +11700,7 @@
         let remoteUsingProxy = false
         let remoteEventSource = null
         let remoteReconnectTimer = null
+        let remoteCopyTimer = null
         const remoteQrUrl = computed(() => {
           if (!remotePaired.value || !remoteCode) return ""
           return remoteResolvedQrUrl.value || (remoteBase ? `${remoteBase}/r/${remoteCode}` : "")
@@ -11657,7 +11735,27 @@
         }
 
         function handleHostRemoteEvent(ev) {
-          if (!ev || !remoteUsingProxy || !remotePaired.value) return
+          if (!ev) return
+          if (ev.type === "embedded_started" && ev.embeddedInfo) {
+            const info = ev.embeddedInfo
+            remoteEmbeddedRunning.value = true
+            remoteUsingProxy = true
+            remotePaired.value = true
+            remoteCode = String(info.code || "")
+            remoteBase = info.lanAddr ? `http://${info.lanAddr}` : "http://127.0.0.1:58970"
+            remoteAddrInput.value = String(info.lanAddr || "127.0.0.1:58970")
+            remoteCodeInput.value = remoteCode
+            remoteResolvedQrUrl.value = String(info.remoteUrl || "")
+            remoteQrDataUri.value = String(info.qrDataUri || "")
+            remoteQrLoadFailed.value = false
+            return
+          }
+          if (ev.type === "embedded_stopped") {
+            remoteEmbeddedRunning.value = false
+            remoteDisconnect(false)
+            return
+          }
+          if (!remoteUsingProxy || !remotePaired.value) return
           if (ev.type === "open") {
             remoteStatusText.value = `已连接 · 配对码 ${remoteCode}`
             remoteStatusOk.value = true
@@ -11673,6 +11771,51 @@
               remoteQrDataUri.value = String(ev.qrDataUri)
               remoteQrLoadFailed.value = false
             }
+          }
+        }
+
+        function startEmbeddedRemote() {
+          if (!isRemoteProxyEnabled.value) return
+          remoteStatusText.value = "正在启动本机遥控服务…"
+          remoteStatusOk.value = false
+          window.parent.postMessage({
+            source: "siyuan-slides-client",
+            action: "REMOTE_START_EMBEDDED",
+            payload: {},
+          }, "*")
+        }
+
+        function stopEmbeddedRemote() {
+          if (!isRemoteProxyEnabled.value) return
+          window.parent.postMessage({
+            source: "siyuan-slides-client",
+            action: "REMOTE_STOP_EMBEDDED",
+            payload: {},
+          }, "*")
+        }
+
+        function copyRemoteUrl() {
+          const text = remoteQrUrl.value
+          if (!text) return
+          const markCopied = () => {
+            remoteCopiedUrl.value = true
+            if (remoteCopyTimer) clearTimeout(remoteCopyTimer)
+            remoteCopyTimer = setTimeout(() => { remoteCopiedUrl.value = false }, 1800)
+          }
+          if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+            navigator.clipboard.writeText(text).then(markCopied).catch(() => {
+              try {
+                const ta = document.createElement("textarea")
+                ta.value = text
+                ta.style.position = "fixed"
+                ta.style.opacity = "0"
+                document.body.appendChild(ta)
+                ta.select()
+                document.execCommand("copy")
+                document.body.removeChild(ta)
+                markCopied()
+              } catch (e) {}
+            })
           }
         }
 
@@ -11865,8 +12008,10 @@
           if (next) {
             if (!remoteAddrInput.value) {
               try {
-                remoteAddrInput.value = window.localStorage.getItem("slides-remote-addr") || ""
-              } catch (e) {}
+                remoteAddrInput.value = window.localStorage.getItem("slides-remote-addr") || "127.0.0.1:58970"
+              } catch (e) {
+                remoteAddrInput.value = "127.0.0.1:58970"
+              }
             }
             if (!remoteCodeInput.value && remoteCode) {
               remoteCodeInput.value = remoteCode
@@ -12117,10 +12262,13 @@
           togglePen,
           cyclePenColor,
           isRemoteEnabled,
+          isRemoteProxyEnabled,
           showRemoteOverlay,
           remoteAddrInput,
           remoteCodeInput,
           remotePaired,
+          remoteEmbeddedRunning,
+          remoteCopiedUrl,
           remoteStatusText,
           remoteStatusOk,
           remoteQrUrl,
@@ -12128,6 +12276,9 @@
           remoteQrLoadFailed,
           remoteConnect,
           remoteDisconnect,
+          startEmbeddedRemote,
+          stopEmbeddedRemote,
+          copyRemoteUrl,
           timelineStepItems
         }
       }

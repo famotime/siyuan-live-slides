@@ -473,6 +473,20 @@ export function getOverviewLayerSection(): string {
           }
         }
         if (isLightboxOpen) return;
+        // 遥控配对浮层打开期间禁止底层方向键/空格/跳页与缩放等所有翻页按键
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) {
+          if (e.key === "Escape" || e.key === "Esc") {
+            e.preventDefault();
+            if (typeof remoteToggleOverlay === "function") remoteToggleOverlay(false);
+          } else if (e.key === "Enter" && isEditableKeyTarget(e.target)) {
+            const btn = document.getElementById("slides-remote-connect");
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+            }
+          }
+          return;
+        }
         // 总览打开期间全部按键由总览层接管
         if (overviewOpen) {
           handleOverviewKeyDown(e);

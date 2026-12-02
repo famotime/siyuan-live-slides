@@ -308,6 +308,7 @@ export default class SiYuanLiveSlidesPlugin extends SyPlugin implements ISlidesP
       document.removeEventListener("visibilitychange", this.onVisibilityChangeBound)
     }
     globalSandboxBridge.detach()
+    globalSandboxBridge.stopEmbeddedRemoteServer?.()
   }
 
   /**

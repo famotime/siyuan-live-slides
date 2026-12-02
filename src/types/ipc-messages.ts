@@ -16,6 +16,7 @@ export type THostToSlidesAction =
   | "FREEZE_KEYBOARD_NAV"
   | "FULLSCREEN_CHANGED"
   | "TOGGLE_OVERVIEW"
+  | "TOGGLE_REMOTE_OVERLAY"
   | "START_IMAGE_EXPORT"
   | "CANCEL_IMAGE_EXPORT"
   | "SHOW_HIDDEN_PLACEHOLDER"
@@ -55,11 +56,17 @@ export interface IHostToSlidesMessage {
     }
     // 手机遥控宿主代理回传事件
     remoteEvent?: {
-      type: "open" | "error" | "cmd" | "qr"
+      type: "open" | "error" | "cmd" | "qr" | "embedded_started" | "embedded_stopped"
       cmd?: string
       qrDataUri?: string
       remoteUrl?: string
       message?: string
+      embeddedInfo?: {
+        lanAddr: string
+        code: string
+        remoteUrl: string
+        qrDataUri: string
+      }
     }
   }
 }
@@ -84,6 +91,8 @@ export type TSlidesToHostAction =
   | "REMOTE_CONNECT"
   | "REMOTE_DISCONNECT"
   | "REMOTE_STATE"
+  | "REMOTE_START_EMBEDDED"
+  | "REMOTE_STOP_EMBEDDED"
 
 export interface ISlidesToHostMessage {
   source: "siyuan-slides-client"

@@ -307,4 +307,59 @@ describe("standalone 遥控分节", () => {
     expect(decodeURIComponent(qrEvent.qrDataUri)).toContain("<svg")
     expect(qrEvent.remoteUrl).toContain(`/r/${TEST_CODE}`)
   })
+
+  it("二维码编码器的 Reed-Solomon 纠错生成多项式必须符合 ISO 18004 标准向量（不可逆序）", () => {
+    const serverSrc = fs.readFileSync(SERVER_SCRIPT, "utf-8")
+    const qrPart = serverSrc.slice(serverSrc.indexOf("const QR_TOTAL_CODEWORDS"), serverSrc.indexOf("// ── 遥控器页面"))
+    const fn = new Function(`${qrPart}; return { rsRemainder, qrToSvg, qrEncode }`)
+    const { rsRemainder, qrToSvg, qrEncode } = fn()
+    const isoHelloWorldData = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17]
+    expect(rsRemainder(isoHelloWorldData, 10)).toEqual([196, 35, 39, 119, 235, 215, 231, 226, 93, 23])
+    const svg = qrToSvg(qrEncode("http://192.168.3.97:58970/r/083516"), 4)
+    expect(svg).toContain('<rect width="148" height="148" fill="#ffffff"/>')
+    expect(svg).toContain('<path d="M')
+  })
+
+  it("宿主 EmbeddedRemoteServer 支持免命令行一键开服、真实 LAN 选优与内联 QR 生成", async () => {
+    const { EmbeddedRemoteServer, scoreEmbeddedLanIp } = await import("../src/engine/embedded-remote-server")
+    expect(scoreEmbeddedLanIp("WLAN", "192.168.3.97")).toBeLessThan(scoreEmbeddedLanIp("Clash", "198.18.0.1"))
+
+    const embedded = new EmbeddedRemoteServer()
+    try {
+      const info = await embedded.start(0)
+      expect(info.port).toBeGreaterThan(0)
+      expect(info.code).toMatch(/^[0-9]{6}$/)
+      expect(info.remoteUrl).toContain(`/r/${info.code}`)
+      expect(info.qrDataUri).toMatch(/^data:image\/svg\+xml;charset=utf-8,/)
+      expect(decodeURIComponent(info.qrDataUri)).toContain("<path d=\"M")
+    } finally {
+      embedded.stop()
+    }
+  })
+
+  it("沙箱与 standalone 在遥控配对浮层打开时均锁定键盘翻页与滚轮翻页，沙箱提供一键开服与复制按钮", () => {
+    const sandboxHtml = fs.readFileSync(path.resolve(__dirname, "../public/slides-client/index.html"), "utf-8")
+    expect(sandboxHtml).toMatch(/function onKeyDown\(e\) \{[\s\S]*?if \(showRemoteOverlay\.value\)/)
+    expect(sandboxHtml).toMatch(/function onWheel\(e\) \{[\s\S]*?if \(showRemoteOverlay\.value\)/)
+    expect(sandboxHtml).toMatch(/function onDocumentClick\(e\) \{[\s\S]*?if \(showRemoteOverlay\.value\) return/)
+    expect(sandboxHtml).toContain("startEmbeddedRemote")
+    expect(sandboxHtml).toContain("copyRemoteUrl")
+
+    const standaloneScript = getStandaloneClientRuntimeScript()
+    expect(standaloneScript).toContain("function isRemoteOverlayOpen()")
+    expect(standaloneScript).toMatch(/if \(typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen\(\)\)/)
+  })
+
+  it("预览窗口顶部工具栏与沙箱悬浮条提供独立手机遥控按钮，经 TOGGLE_REMOTE_OVERLAY 联动", () => {
+    const previewTabSrc = fs.readFileSync(path.resolve(__dirname, "../src/ui/tab/SlidesPreviewTab.vue"), "utf-8")
+    const bridgeSrc = fs.readFileSync(path.resolve(__dirname, "../src/engine/web-sandbox-bridge.ts"), "utf-8")
+    const sandboxHtml = fs.readFileSync(path.resolve(__dirname, "../public/slides-client/index.html"), "utf-8")
+
+    expect(previewTabSrc).toContain("v-if=\"isFeatureEnabled('remote')\"")
+    expect(previewTabSrc).toContain("@click=\"onToggleRemote\"")
+    expect(previewTabSrc).toContain("<SlidesIcon name=\"smartphone\" />")
+    expect(bridgeSrc).toContain("toggleRemoteOverlay()")
+    expect(bridgeSrc).toContain("\"TOGGLE_REMOTE_OVERLAY\"")
+    expect(sandboxHtml).toMatch(/case "TOGGLE_REMOTE_OVERLAY":[\s\S]*?remoteToggleOverlay\(\)/)
+  })
 })

@@ -2493,6 +2493,10 @@
         if (remoteStatusEl) remoteStatusEl.style.color = ok ? "#22c55e" : "#f59e0b";
       }
 
+      function isRemoteOverlayOpen() {
+        return Boolean(remoteOverlayEl && remoteOverlayEl.style.display !== "none");
+      }
+
       function remoteToggleOverlay(show) {
         const overlay = remoteBuildOverlay();
         overlay.style.display = show ? "flex" : "none";
@@ -2500,8 +2504,10 @@
           const addrInput = overlay.querySelector("#slides-remote-addr");
           if (!addrInput.value) {
             try {
-              addrInput.value = window.localStorage.getItem("slides-remote-addr") || "";
-            } catch (e) {}
+              addrInput.value = window.localStorage.getItem("slides-remote-addr") || "127.0.0.1:58970";
+            } catch (e) {
+              addrInput.value = "127.0.0.1:58970";
+            }
           }
           const codeInput = overlay.querySelector("#slides-remote-code");
           if (!codeInput.value && remoteCode) codeInput.value = remoteCode;
@@ -3358,6 +3364,20 @@
           }
         }
         if (isLightboxOpen) return;
+        // 遥控配对浮层打开期间禁止底层方向键/空格/跳页与缩放等所有翻页按键
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) {
+          if (e.key === "Escape" || e.key === "Esc") {
+            e.preventDefault();
+            if (typeof remoteToggleOverlay === "function") remoteToggleOverlay(false);
+          } else if (e.key === "Enter" && isEditableKeyTarget(e.target)) {
+            const btn = document.getElementById("slides-remote-connect");
+            if (btn) {
+              e.preventDefault();
+              btn.click();
+            }
+          }
+          return;
+        }
         // 总览打开期间全部按键由总览层接管
         if (overviewOpen) {
           handleOverviewKeyDown(e);
@@ -3433,6 +3453,11 @@
           if (typeof handleLightboxWheel === "function") {
             handleLightboxWheel(e);
           }
+          return;
+        }
+        // 遥控配对浮层或总览打开时禁止滚轮触发翻页
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) {
+          e.preventDefault();
           return;
         }
         // 总览打开时滚轮交给总览列表原生滚动，不触发翻页
@@ -3546,6 +3571,8 @@
         }
         // 总览打开时空白点击由总览层自身处理，不触发底层翻页
         if (overviewOpen) return;
+        // 遥控配对浮层打开时不触发底层空白点击翻页
+        if (typeof isRemoteOverlayOpen === "function" && isRemoteOverlayOpen()) return;
         // 批注指针模式（激光笔/画笔）下点击不触发翻页与跳转
         if (typeof isAnnotationPointerMode === "function" && isAnnotationPointerMode()) return;
         if (e.button !== 0) return;

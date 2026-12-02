@@ -56,6 +56,16 @@
           <SlidesIcon name="presenter" />
         </button>
 
+        <!-- 手机遥控配对（remote 开关关闭时隐藏入口） -->
+        <button
+          v-if="isFeatureEnabled('remote')"
+          class="spm-icon-btn b3-tooltips b3-tooltips__s"
+          aria-label="手机遥控配对 (M)"
+          @click="onToggleRemote"
+        >
+          <SlidesIcon name="smartphone" />
+        </button>
+
         <!-- 导出离线单文件 HTML（exportHtml 开关关闭时隐藏入口） -->
         <button
           v-if="isFeatureEnabled('exportHtml')"
@@ -277,6 +287,12 @@ function onTabKeydown(e: KeyboardEvent) {
     onToggleOverview()
     return
   }
+  if ((e.key === 'm' || e.key === 'M') && isFeatureEnabled('remote')) {
+    if (isDrawerOpen.value || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || isEditableTarget(e.target)) return
+    e.preventDefault()
+    onToggleRemote()
+    return
+  }
   if (pageJumpInput.handleKeydown(e)) {
     e.preventDefault()
   }
@@ -285,6 +301,12 @@ function onTabKeydown(e: KeyboardEvent) {
 // 缩略图总览入口：转发 TOGGLE_OVERVIEW 至沙箱
 function onToggleOverview() {
   sandboxBridge.toggleOverview()
+  sandboxIframeRef.value?.focus()
+}
+
+// 手机遥控配对入口：转发 TOGGLE_REMOTE_OVERLAY 至沙箱
+function onToggleRemote() {
+  sandboxBridge.toggleRemoteOverlay()
   sandboxIframeRef.value?.focus()
 }
 

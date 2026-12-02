@@ -8,6 +8,7 @@ import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { detectSiYuanThemeMode } from "../utils/color-utils"
 import { globalSettingsState } from "../settings"
 import { hasNodeRemoteHttp, RemoteProxyClient } from "./remote-proxy"
+import { EmbeddedRemoteServer } from "./embedded-remote-server"
 
 export type TSlideChangedHandler = (
   currentPage: number,
@@ -50,6 +51,7 @@ export class WebSandboxBridge {
   private captureCompleteHandlers: TCaptureCompleteHandler[] = []
   private captureErrorHandlers: TCaptureErrorHandler[] = []
   private remoteProxy: RemoteProxyClient | null = null
+  private embeddedServer: EmbeddedRemoteServer | null = null
 
   constructor() {
     this.handleWindowMessage = this.handleWindowMessage.bind(this)
@@ -62,6 +64,46 @@ export class WebSandboxBridge {
       })
     }
     return this.remoteProxy
+  }
+
+  public async startAndConnectEmbeddedRemote(): Promise<void> {
+    if (!this.embeddedServer) {
+      this.embeddedServer = new EmbeddedRemoteServer()
+    }
+    try {
+      const info = await this.embeddedServer.start(58970)
+      this.postMessage("REMOTE_EVENT", {
+        remoteEvent: {
+          type: "embedded_started",
+          embeddedInfo: {
+            lanAddr: info.lanAddr,
+            code: info.code,
+            remoteUrl: info.remoteUrl,
+            qrDataUri: info.qrDataUri,
+          },
+        },
+      })
+      this.getOrCreateRemoteProxy().connect({
+        baseUrl: info.loopbackBaseUrl,
+        code: info.code,
+        qrUrl: info.remoteUrl,
+      })
+    } catch (err: any) {
+      this.postMessage("REMOTE_EVENT", {
+        remoteEvent: {
+          type: "error",
+          message: err?.message || "启动内置遥控服务失败",
+        },
+      })
+    }
+  }
+
+  public stopEmbeddedRemoteServer(): void {
+    this.remoteProxy?.disconnect(false)
+    this.embeddedServer?.stop()
+    this.postMessage("REMOTE_EVENT", {
+      remoteEvent: { type: "embedded_stopped" },
+    })
   }
 
   /**
@@ -241,6 +283,13 @@ export class WebSandboxBridge {
    */
   public toggleOverview(): void {
     this.postMessage("TOGGLE_OVERVIEW", {})
+  }
+
+  /**
+   * 切换手机遥控配对浮层显隐（M 键 / 预览顶栏按钮入口）
+   */
+  public toggleRemoteOverlay(): void {
+    this.postMessage("TOGGLE_REMOTE_OVERLAY", {})
   }
 
   /**
@@ -485,6 +534,14 @@ export class WebSandboxBridge {
             data.payload.remoteState.totalPages,
           )
         }
+        break
+
+      case "REMOTE_START_EMBEDDED":
+        void this.startAndConnectEmbeddedRemote()
+        break
+
+      case "REMOTE_STOP_EMBEDDED":
+        this.stopEmbeddedRemoteServer()
         break
     }
   }

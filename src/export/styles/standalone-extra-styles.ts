@@ -1054,12 +1054,13 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       color: #93c5fd;
     }
     .slides-remote-qr img {
-      width: 200px;
-      height: 200px;
+      width: 220px;
+      height: 220px;
       background: #ffffff;
       border-radius: 8px;
-      padding: 8px;
+      padding: 12px;
       box-sizing: border-box;
+      image-rendering: pixelated;
     }
     .slides-remote-hint {
       font-size: 11px;

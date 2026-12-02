@@ -103,7 +103,8 @@ function rsGenerator(deg) {
     }
     poly = next
   }
-  return poly
+  // poly[0] 为常数项 x^0，poly[deg] 为首一最高次项 x^deg；rsRemainder 按降幂 [1, ..., x^0] 读取
+  return poly.reverse()
 }
 
 function rsRemainder(data, deg) {
@@ -312,8 +313,9 @@ function qrPenalty(modules) {
 
 function qrEncode(text) {
   const dataBytes = Array.from(Buffer.from(text, "utf-8"))
-  for (const ecl of ["L", "M"]) {
-    for (let version = 1; version <= 10; version++) {
+  // 优先同一最小版本下选择 M 级纠错（15% 容错），屏幕反光与摩尔纹下扫码更稳；溢出时回退 L 级
+  for (let version = 1; version <= 10; version++) {
+    for (const ecl of ["M", "L"]) {
       const totalData = QR_TOTAL_CODEWORDS[version] - QR_EC_PER_BLOCK[ecl][version] * QR_NUM_BLOCKS[ecl][version]
       // bit 流开销：4 模式位 + 字符数位 + 至多 4 终止位（按字节取整后仍有 1 字节余量即满足）
       const overheadBits = 4 + (version >= 10 ? 16 : 8)
@@ -333,35 +335,49 @@ function qrEncode(text) {
       return best
     }
   }
-  return null // 超出 v10-M 容量（URI 过长）
+  return null // 超出 v10-L 容量（URI 过长）
 }
 
 function qrToSvg(modules, scale) {
   const size = modules.length
   const quiet = 4
   const dim = (size + quiet * 2) * scale
-  const rects = []
+  const pathParts = []
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       if (modules[y][x]) {
-        rects.push(`<rect x="${(x + quiet) * scale}" y="${(y + quiet) * scale}" width="${scale}" height="${scale}"/>`)
+        pathParts.push(`M${(x + quiet) * scale},${(y + quiet) * scale}h${scale}v${scale}h-${scale}z`)
       }
     }
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${dim}" height="${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#ffffff"/><g fill="#000000">${rects.join("")}</g></svg>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${dim} ${dim}" width="${dim}" height="${dim}" shape-rendering="crispEdges"><rect width="${dim}" height="${dim}" fill="#ffffff"/><path d="${pathParts.join("")}" fill="#000000"/></svg>`
 }
 
 function qrToTerminalAscii(modules) {
   const size = modules.length
+  const quiet = 2
+  const fullW = size + quiet * 2
+  const fullH = size + quiet * 2
+  const isDark = (x, y) => {
+    const mx = x - quiet
+    const my = y - quiet
+    return mx >= 0 && mx < size && my >= 0 && my < size && modules[my][mx]
+  }
+  const useAnsi = Boolean(process.stdout && process.stdout.isTTY)
   const lines = []
-  for (let y = 0; y < size; y += 2) {
+  for (let y = 0; y < fullH; y += 2) {
     let line = ""
-    for (let x = 0; x < size; x++) {
-      const top = modules[y][x]
-      const bottom = y + 1 < size ? modules[y + 1][x] : false
-      line += top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " "
+    for (let x = 0; x < fullW; x++) {
+      const top = isDark(x, y)
+      const bottom = y + 1 < fullH ? isDark(x, y + 1) : false
+      if (useAnsi) {
+        // 亮白底(\x1B[107m) + 纯黑前景色(\x1B[30m)：手机相机扫黑字白底二维码识别率远高于反色黑白
+        line += top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " "
+      } else {
+        line += top && bottom ? "█" : top ? "▀" : bottom ? "▄" : " "
+      }
     }
-    lines.push(line)
+    lines.push(useAnsi ? `\x1B[107;30m${line}\x1B[0m` : line)
   }
   return lines.join("\n")
 }
