@@ -132,10 +132,21 @@ describe("批注样式与导出/打印静态化", () => {
     expect(extraStyles).toMatch(/@media print \{[\s\S]*?\.slides-annot-canvas,[\s\S]*?display: none !important;/)
   })
 
-  it("沙箱具备同款批注 CSS 与打印排除", () => {
+  it("沙箱具备同款批注 CSS、B/W 黑白屏与打印排除", () => {
     expect(sandboxHtml).toContain(".slides-annot-canvas {")
     expect(sandboxHtml).toContain("body.slides-idle,")
-    expect(sandboxHtml).toMatch(/@media print \{[\s\S]*?\.slides-annot-canvas,[\s\S]*?display: none !important;/)
+    expect(sandboxHtml).toMatch(/\.slides-screen-shield \{[\s\S]*?z-index: 850;/)
+    expect(sandboxHtml).toContain(".slides-screen-shield--black {")
+    expect(sandboxHtml).toContain(".slides-screen-shield--white {")
+    expect(sandboxHtml).toMatch(/@media print \{[\s\S]*?\.slides-annot-canvas,[\s\S]*?\.slides-screen-shield,[\s\S]*?display: none !important;/)
+  })
+
+  it("沙箱端 B/W 黑白屏控场：B 键黑屏 / W 键白屏 / Esc 或翻页自动退出 / 截图过滤", () => {
+    expect(sandboxHtml).toContain('setScreenShield(screenShieldMode.value === "black" ? "" : "black")')
+    expect(sandboxHtml).toContain('setScreenShield(screenShieldMode.value === "white" ? "" : "white")')
+    expect(sandboxHtml).toContain("function clearScreenShield()")
+    expect(sandboxHtml).toContain('if (e.key === "Escape" && screenShieldMode.value)')
+    expect(sandboxHtml).toContain('node.classList.contains("slides-screen-shield")')
   })
 })
 

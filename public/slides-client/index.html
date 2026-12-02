@@ -4351,9 +4351,23 @@
     body.slides-idle * {
       cursor: none !important;
     }
-    /* 批注会话内存态不进打印与导出：打印时强制隐藏画布层 */
+    /* B/W 黑白屏遮罩（P0-2 对齐 standalone）：位于批注画布之上、总览之下；翻页/步进自动退出 */
+    .slides-screen-shield {
+      position: fixed;
+      inset: 0;
+      z-index: 850;
+      pointer-events: none;
+    }
+    .slides-screen-shield--black {
+      background: #000000;
+    }
+    .slides-screen-shield--white {
+      background: #ffffff;
+    }
+    /* 批注会话内存态与黑白屏遮罩不进打印与导出：打印时强制隐藏 */
     @media print {
       .slides-annot-canvas,
+      .slides-screen-shield,
       .slides-annot-color-badge {
         display: none !important;
       }
@@ -5654,6 +5668,13 @@
 
       <!-- 「数字+回车」跳页输入角标 -->
       <div class="jump-page-indicator" v-show="jumpDisplay" :class="{ 'is-invalid': jumpInvalid }">{{ jumpDisplay }}</div>
+
+      <!-- P0-2 B/W 黑白屏遮罩（与 standalone 一致，z-index: 850 位于批注与总览之间） -->
+      <div
+        v-if="screenShieldMode"
+        class="slides-screen-shield"
+        :class="'slides-screen-shield--' + screenShieldMode"
+      ></div>
 
       <!-- 缩略图总览层：o 呼出 / Esc 或再按 o 关闭；方向键移动高亮，数字+回车直达，点选卡片跳页 -->
       <transition name="fade">
@@ -10047,6 +10068,7 @@
 
         function openOverview() {
           if (!slides.value || slides.value.length === 0) return
+          clearScreenShield()
           overviewFocus.value = Math.min(Math.max(1, currentPageIndex.value), slides.value.length)
           showOverview.value = true
           nextTick(() => {
@@ -10156,6 +10178,15 @@
         let laserCanvasEl = null
         let penCanvasEl = null
         let idleHideTimer = 0
+
+        // P0-2 沙箱 B/W 黑白屏遮罩状态（对齐 standalone）
+        const screenShieldMode = ref("")
+        function setScreenShield(mode) {
+          screenShieldMode.value = mode === "black" || mode === "white" ? mode : ""
+        }
+        function clearScreenShield() {
+          if (screenShieldMode.value) setScreenShield("")
+        }
 
         // annotation 开关经宿主注入 config.annotationEnabled（构建期 annotation flag 的运行时镜像）；未注入时默认开启
         const isAnnotationEnabled = computed(() => config.value?.annotationEnabled !== false)
@@ -10481,6 +10512,21 @@
             if (e.key === "o" || e.key === "O") {
               e.preventDefault()
               toggleOverview()
+              return
+            }
+            if (e.key === "b" || e.key === "B") {
+              e.preventDefault()
+              setScreenShield(screenShieldMode.value === "black" ? "" : "black")
+              return
+            }
+            if (e.key === "w" || e.key === "W") {
+              e.preventDefault()
+              setScreenShield(screenShieldMode.value === "white" ? "" : "white")
+              return
+            }
+            if (e.key === "Escape" && screenShieldMode.value) {
+              e.preventDefault()
+              clearScreenShield()
               return
             }
           }
@@ -10826,11 +10872,12 @@
               if (node && node.tagName === "VIDEO") {
                 return false
               }
-              // P1-4 批注会话内存态不进导出：截图时排除批注画布与颜色角标
-              if (node && node.classList && node.classList.contains && node.classList.contains("slides-annot-canvas")) {
-                return false
-              }
-              if (node && node.classList && node.classList.contains && node.classList.contains("slides-annot-color-badge")) {
+              // P1-4 批注会话内存态与黑白屏遮罩不进导出：截图时排除批注画布、遮罩与颜色角标
+              if (node && node.classList && node.classList.contains && (
+                node.classList.contains("slides-annot-canvas") ||
+                node.classList.contains("slides-annot-color-badge") ||
+                node.classList.contains("slides-screen-shield")
+              )) {
                 return false
               }
               return true
@@ -11343,6 +11390,7 @@
         }
 
         watch(currentPageIndex, () => {
+          clearScreenShield()
           clearAllActiveAnimations()
           // P1-4：翻页后重放当前页批注（strokes 按页保留）
           syncAnnotationPage()
@@ -11350,6 +11398,7 @@
           resetParallaxAngles()
         })
         watch([currentPageIndex, currentStep], () => {
+          clearScreenShield()
           triggerSlideAnimations()
         })
 
@@ -11551,6 +11600,7 @@
           laserActive,
           penActive,
           penColorValue,
+          screenShieldMode,
           isAnnotationEnabled,
           toggleLaser,
           togglePen,
