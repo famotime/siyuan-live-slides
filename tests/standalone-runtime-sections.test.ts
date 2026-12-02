@@ -6,6 +6,7 @@ import { getCoreStateSection } from "../src/export/standalone-runtime-sections/c
 import { getOverviewDomSection } from "../src/export/standalone-runtime-sections/overview-dom"
 import { getNavigationHelpersSection } from "../src/export/standalone-runtime-sections/navigation-helpers"
 import { getBlockRenderingSection } from "../src/export/standalone-runtime-sections/block-rendering"
+import { getSlideAnimationsSection } from "../src/export/standalone-runtime-sections/slide-animations"
 import { getSlideRenderingSection } from "../src/export/standalone-runtime-sections/slide-rendering"
 import { getAnnotationSection } from "../src/export/standalone-runtime-sections/annotation"
 import { getParallaxSection } from "../src/export/standalone-runtime-sections/parallax"
@@ -37,6 +38,7 @@ function getSectionList(): string[] {
     getOverviewDomSection(),
     getNavigationHelpersSection(),
     getBlockRenderingSection(),
+    getSlideAnimationsSection(),
     getSlideRenderingSection(),
     ...(FEATURE_FLAGS.annotation ? [getAnnotationSection()] : []),
     ...(FEATURE_FLAGS.parallax ? [getParallaxSection()] : []),
@@ -75,7 +77,7 @@ describe("standalone client runtime 分节拼装 (RF-018)", () => {
 
   it("各功能分节均应为非空字符串", () => {
     const sections = getSectionList()
-    expect(sections.length).toBe(12)
+    expect(sections.length).toBe(13)
     for (const section of sections) {
       expect(typeof section).toBe("string")
       expect(section.length).toBeGreaterThan(0)

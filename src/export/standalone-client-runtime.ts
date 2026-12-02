@@ -12,6 +12,7 @@ import { getCoreStateSection } from "./standalone-runtime-sections/core-state"
 import { getOverviewDomSection } from "./standalone-runtime-sections/overview-dom"
 import { getNavigationHelpersSection } from "./standalone-runtime-sections/navigation-helpers"
 import { getBlockRenderingSection } from "./standalone-runtime-sections/block-rendering"
+import { getSlideAnimationsSection } from "./standalone-runtime-sections/slide-animations"
 import { getSlideRenderingSection } from "./standalone-runtime-sections/slide-rendering"
 import { getAnnotationSection } from "./standalone-runtime-sections/annotation"
 import { getParallaxSection } from "./standalone-runtime-sections/parallax"
@@ -34,6 +35,7 @@ export function getStandaloneClientRuntimeSectionList(options?: IStandaloneRunti
     getOverviewDomSection(),
     getNavigationHelpersSection(),
     getBlockRenderingSection(),
+    getSlideAnimationsSection(),
     getSlideRenderingSection(),
     ...(isFeatureEnabled("annotation") ? [getAnnotationSection()] : []),
     ...(isFeatureEnabled("parallax") ? [getParallaxSection()] : []),

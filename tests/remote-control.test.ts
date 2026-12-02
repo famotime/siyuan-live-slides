@@ -216,7 +216,7 @@ describe("standalone 遥控分节", () => {
     const { DEFAULT_GLOBAL_SETTINGS } = await import("../src/settings")
 
     expect(DEFAULT_GLOBAL_SETTINGS.enableRemoteInHtmlExport).toBe(true)
-    expect(getStandaloneClientRuntimeSectionList({ enableRemote: false }).length).toBe(11)
+    expect(getStandaloneClientRuntimeSectionList({ enableRemote: false }).length).toBe(12)
     expect(getStandaloneClientRuntimeScript({ enableRemote: false })).not.toContain("slides-remote-overlay")
 
     const sampleDoc: any = {
