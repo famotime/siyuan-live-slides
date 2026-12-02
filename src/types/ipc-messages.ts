@@ -20,6 +20,7 @@ export type THostToSlidesAction =
   | "CANCEL_IMAGE_EXPORT"
   | "SHOW_HIDDEN_PLACEHOLDER"
   | "HOST_PING"
+  | "REMOTE_EVENT"
 
 export interface IHostToSlidesMessage {
   source: "siyuan-slides-host"
@@ -52,6 +53,14 @@ export interface IHostToSlidesMessage {
       scale?: number
       format?: "png" | "jpeg"
     }
+    // 手机遥控宿主代理回传事件
+    remoteEvent?: {
+      type: "open" | "error" | "cmd" | "qr"
+      cmd?: string
+      qrDataUri?: string
+      remoteUrl?: string
+      message?: string
+    }
   }
 }
 
@@ -72,6 +81,9 @@ export type TSlidesToHostAction =
   | "CAPTURE_PAGE_DONE"
   | "CAPTURE_COMPLETE"
   | "CAPTURE_ERROR"
+  | "REMOTE_CONNECT"
+  | "REMOTE_DISCONNECT"
+  | "REMOTE_STATE"
 
 export interface ISlidesToHostMessage {
   source: "siyuan-slides-client"
@@ -112,5 +124,14 @@ export interface ISlidesToHostMessage {
       mode?: "current" | "all"
     }
     captureError?: string
+    remoteConnect?: {
+      baseUrl: string
+      code: string
+      qrUrl?: string
+    }
+    remoteState?: {
+      pageIndex: number
+      totalPages: number
+    }
   }
 }

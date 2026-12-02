@@ -73,6 +73,8 @@ export interface ISlidesPluginConfig {
   annotationEnabled?: boolean
   /** 运行时由宿主注入的手机遥控器开关（remote 构建期开关取值，不持久化到块属性） */
   remoteEnabled?: boolean
+  /** 运行时由宿主注入：宿主具备 Node HTTP 代理能力，可由宿主桥接手机遥控流以规避 HTTPS 混合内容拦截 */
+  remoteProxyEnabled?: boolean
   /** 运行时标志：原文档非空但所有页面均被隐藏（不持久化到块属性） */
   allSlidesHidden?: boolean
   spacing?: "compact" | "normal" | "loose"

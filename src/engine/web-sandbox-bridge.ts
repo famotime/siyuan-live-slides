@@ -7,6 +7,7 @@ import type { ISlidesPluginConfig, ISlidesVirtualPage } from "../types/slides-pr
 import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { detectSiYuanThemeMode } from "../utils/color-utils"
 import { globalSettingsState } from "../settings"
+import { hasNodeRemoteHttp, RemoteProxyClient } from "./remote-proxy"
 
 export type TSlideChangedHandler = (
   currentPage: number,
@@ -48,9 +49,19 @@ export class WebSandboxBridge {
   private capturePageDoneHandlers: TCapturePageDoneHandler[] = []
   private captureCompleteHandlers: TCaptureCompleteHandler[] = []
   private captureErrorHandlers: TCaptureErrorHandler[] = []
+  private remoteProxy: RemoteProxyClient | null = null
 
   constructor() {
     this.handleWindowMessage = this.handleWindowMessage.bind(this)
+  }
+
+  private getOrCreateRemoteProxy(): RemoteProxyClient {
+    if (!this.remoteProxy) {
+      this.remoteProxy = new RemoteProxyClient((ev) => {
+        this.postMessage("REMOTE_EVENT", { remoteEvent: ev })
+      })
+    }
+    return this.remoteProxy
   }
 
   /**
@@ -76,6 +87,7 @@ export class WebSandboxBridge {
     if (typeof window !== "undefined") {
       window.removeEventListener("message", this.handleWindowMessage)
     }
+    this.remoteProxy?.disconnect(false)
     this.iframe = null
     this.isReady = false
   }
@@ -158,6 +170,7 @@ export class WebSandboxBridge {
           hostThemeMode: config.hostThemeMode || detectSiYuanThemeMode(),
           annotationEnabled: isFeatureEnabled("annotation"),
           remoteEnabled: isFeatureEnabled("remote"),
+          remoteProxyEnabled: hasNodeRemoteHttp(),
           pauseBgMotionOnEdit: config.pauseBgMotionOnEdit ?? globalSettingsState.pauseBgMotionOnEdit,
         }
       : undefined
@@ -452,6 +465,25 @@ export class WebSandboxBridge {
       case "CAPTURE_ERROR":
         for (const handler of this.captureErrorHandlers) {
           handler(data.payload.captureError || "未知沙箱截图异常")
+        }
+        break
+
+      case "REMOTE_CONNECT":
+        if (data.payload.remoteConnect) {
+          this.getOrCreateRemoteProxy().connect(data.payload.remoteConnect)
+        }
+        break
+
+      case "REMOTE_DISCONNECT":
+        this.remoteProxy?.disconnect(false)
+        break
+
+      case "REMOTE_STATE":
+        if (data.payload.remoteState) {
+          this.remoteProxy?.sendState(
+            data.payload.remoteState.pageIndex,
+            data.payload.remoteState.totalPages,
+          )
         }
         break
     }

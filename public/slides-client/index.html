@@ -5871,7 +5871,7 @@
           </div>
           <div v-if="remotePaired && remoteQrUrl" class="slides-remote-qr">
             <div class="slides-remote-url">{{ remoteQrUrl }}</div>
-            <img :src="remoteQrSvgSrc" alt="配对二维码" @error="remoteQrLoadFailed = true" v-show="!remoteQrLoadFailed" />
+            <img v-if="remoteQrSvgSrc && !remoteQrLoadFailed" :src="remoteQrSvgSrc" alt="配对二维码" @error="remoteQrLoadFailed = true" />
           </div>
           <div class="slides-remote-hint">手机浏览器打开上方二维码/遥控地址即可翻页、跳页与黑白屏；仅放映指令、无写入操作</div>
         </div>
@@ -11378,6 +11378,12 @@
               isCaptureCancelled = true
               isCapturingImages.value = false
               break
+
+            case "REMOTE_EVENT":
+              if (data.payload?.remoteEvent) {
+                handleHostRemoteEvent(data.payload.remoteEvent)
+              }
+              break
           }
         }
 
@@ -11609,12 +11615,66 @@
         const remoteStatusText = ref("未连接")
         const remoteStatusOk = ref(false)
         const remoteQrLoadFailed = ref(false)
+        const remoteQrDataUri = ref("")
+        const remoteResolvedQrUrl = ref("")
         let remoteBase = ""
+        let remoteStreamBase = ""
         let remoteCode = ""
+        let remoteUsingProxy = false
         let remoteEventSource = null
         let remoteReconnectTimer = null
-        const remoteQrUrl = computed(() => (remotePaired.value && remoteBase && remoteCode ? `${remoteBase}/r/${remoteCode}` : ""))
-        const remoteQrSvgSrc = computed(() => (remoteQrUrl.value ? `${remoteBase}/qr.svg?text=${encodeURIComponent(remoteQrUrl.value)}` : ""))
+        const remoteQrUrl = computed(() => {
+          if (!remotePaired.value || !remoteCode) return ""
+          return remoteResolvedQrUrl.value || (remoteBase ? `${remoteBase}/r/${remoteCode}` : "")
+        })
+        const remoteQrSvgSrc = computed(() => {
+          if (remoteQrDataUri.value) return remoteQrDataUri.value
+          if (!remoteQrUrl.value || !remoteStreamBase) return ""
+          if (window.location?.protocol === "https:") return ""
+          return `${remoteStreamBase}/qr.svg?text=${encodeURIComponent(remoteQrUrl.value)}`
+        })
+
+        function extractRemoteStreamBase(enteredBase) {
+          if (window.location?.protocol !== "https:") return enteredBase
+          try {
+            const u = new URL(enteredBase)
+            const h = u.hostname
+            if (h === "127.0.0.1" || h === "localhost") return enteredBase
+            const portPart = u.port ? `:${u.port}` : ":58970"
+            return `http://127.0.0.1${portPart}`
+          } catch (e) {
+            return enteredBase
+          }
+        }
+
+        function shouldAutoUpgradeQrHost(base) {
+          try {
+            const h = new URL(base).hostname
+            return h === "127.0.0.1" || h === "localhost" || /^198\.(18|19)\./.test(h)
+          } catch (e) {
+            return false
+          }
+        }
+
+        function handleHostRemoteEvent(ev) {
+          if (!ev || !remoteUsingProxy || !remotePaired.value) return
+          if (ev.type === "open") {
+            remoteStatusText.value = `已连接 · 配对码 ${remoteCode}`
+            remoteStatusOk.value = true
+            onRemotePageChanged()
+          } else if (ev.type === "error") {
+            remoteStatusText.value = ev.message || "连接中断，自动重连中…"
+            remoteStatusOk.value = false
+          } else if (ev.type === "cmd" && ev.cmd) {
+            remoteDispatchCommand(String(ev.cmd))
+          } else if (ev.type === "qr") {
+            if (ev.remoteUrl) remoteResolvedQrUrl.value = String(ev.remoteUrl)
+            if (ev.qrDataUri) {
+              remoteQrDataUri.value = String(ev.qrDataUri)
+              remoteQrLoadFailed.value = false
+            }
+          }
+        }
 
         function remoteDispatchCommand(cmd) {
           if (cmd === "next") {
@@ -11632,9 +11692,20 @@
         }
 
         function onRemotePageChanged() {
-          if (!remotePaired.value || !remoteBase || !remoteCode) return
+          if (!remotePaired.value || !remoteCode) return
+          if (remoteUsingProxy && window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({
+                source: "siyuan-slides-client",
+                action: "REMOTE_STATE",
+                payload: { remoteState: { pageIndex: currentPageIndex.value, totalPages: totalPages.value } },
+              }, "*")
+            } catch (e) {}
+            return
+          }
+          if (!remoteStreamBase) return
           try {
-            fetch(`${remoteBase}/api/s/${remoteCode}/state`, {
+            fetch(`${remoteStreamBase}/api/s/${remoteCode}/state`, {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ pageIndex: currentPageIndex.value, totalPages: totalPages.value }),
@@ -11643,6 +11714,16 @@
         }
 
         function remoteDisconnect(keepOverlayState = false) {
+          if (remoteUsingProxy && window.parent && window.parent !== window) {
+            try {
+              window.parent.postMessage({
+                source: "siyuan-slides-client",
+                action: "REMOTE_DISCONNECT",
+                payload: {},
+              }, "*")
+            } catch (e) {}
+          }
+          remoteUsingProxy = false
           if (remoteEventSource) {
             remoteEventSource.close()
             remoteEventSource = null
@@ -11653,6 +11734,8 @@
           }
           remotePaired.value = false
           if (!keepOverlayState) {
+            remoteResolvedQrUrl.value = ""
+            remoteQrDataUri.value = ""
             remoteStatusText.value = "未连接"
             remoteStatusOk.value = false
           }
@@ -11670,10 +11753,38 @@
           }, 3000)
         }
 
-        function remoteOpenStream() {
-          if (!remotePaired.value || !remoteBase || !remoteCode) return
+        async function fetchRemoteQrDirect() {
+          if (!remotePaired.value || !remoteStreamBase || !remoteCode) return
+          let qrTarget = `${remoteBase}/r/${remoteCode}`
           try {
-            remoteEventSource = new EventSource(`${remoteBase}/api/s/${remoteCode}/events`)
+            if (shouldAutoUpgradeQrHost(remoteBase)) {
+              const infoRes = await fetch(`${remoteStreamBase}/api/s/${remoteCode}/info`)
+              if (infoRes.ok) {
+                const info = await infoRes.json()
+                if (info && info.remoteUrl) {
+                  qrTarget = String(info.remoteUrl)
+                }
+              }
+            }
+          } catch (e) {}
+          if (!remotePaired.value) return
+          remoteResolvedQrUrl.value = qrTarget
+          try {
+            const qrRes = await fetch(`${remoteStreamBase}/qr.svg?text=${encodeURIComponent(qrTarget)}`)
+            if (qrRes.ok) {
+              const svgText = await qrRes.text()
+              if (svgText.includes("<svg")) {
+                remoteQrDataUri.value = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`
+                remoteQrLoadFailed.value = false
+              }
+            }
+          } catch (e) {}
+        }
+
+        function remoteOpenStream() {
+          if (!remotePaired.value || !remoteStreamBase || !remoteCode) return
+          try {
+            remoteEventSource = new EventSource(`${remoteStreamBase}/api/s/${remoteCode}/events`)
           } catch (e) {
             remoteScheduleReconnect()
             return
@@ -11687,7 +11798,6 @@
           remoteEventSource.onopen = () => {
             remoteStatusText.value = `已连接 · 配对码 ${remoteCode}`
             remoteStatusOk.value = true
-            remoteQrLoadFailed.value = false
           }
           remoteEventSource.onerror = () => {
             remoteStatusText.value = "连接中断，自动重连中…"
@@ -11698,21 +11808,54 @@
 
         function remoteConnect(addr, code) {
           const cleanCode = String(code || "").trim()
-          const cleanAddr = String(addr || "").trim()
-          if (!cleanAddr || !/^[0-9]{6}$/.test(cleanCode)) {
+          const rawAddr = String(addr || "").trim()
+          if (!rawAddr || !/^[0-9]{6}$/.test(cleanCode)) {
             remoteStatusText.value = "请输入服务地址与 6 位配对码"
             remoteStatusOk.value = false
             return
           }
-          remoteBase = "http://" + cleanAddr.replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+          // 容错：去除误粘贴的 http(s):// 与 /r/配对码 路径
+          const strippedAddr = rawAddr
+            .replace(/^https?:\/\//i, "")
+            .replace(/\/r\/[0-9]{6}\/?$/i, "")
+            .replace(/\/+$/, "")
+          remoteBase = `http://${strippedAddr}`
+          remoteStreamBase = extractRemoteStreamBase(remoteBase)
           remoteCode = cleanCode
           remoteQrLoadFailed.value = false
+          remoteQrDataUri.value = ""
+          remoteResolvedQrUrl.value = `${remoteBase}/r/${cleanCode}`
           remoteDisconnect(true)
           remotePaired.value = true
+          remoteStatusText.value = "连接中…"
+          remoteStatusOk.value = false
           try {
-            window.localStorage.setItem("slides-remote-addr", remoteBase.replace(/^http:\/\//, ""))
+            window.localStorage.setItem("slides-remote-addr", strippedAddr)
           } catch (e) {}
+
+          // 思源桌面端宿主具备 Node HTTP 代理时，由宿主直连遥控服务彻底规避 https:// Mixed Content 拦截
+          if (config.value?.remoteProxyEnabled && window.parent && window.parent !== window) {
+            remoteUsingProxy = true
+            try {
+              window.parent.postMessage({
+                source: "siyuan-slides-client",
+                action: "REMOTE_CONNECT",
+                payload: {
+                  remoteConnect: {
+                    baseUrl: remoteBase,
+                    code: remoteCode,
+                    qrUrl: `${remoteBase}/r/${remoteCode}`,
+                  },
+                },
+              }, "*")
+              return
+            } catch (e) {
+              remoteUsingProxy = false
+            }
+          }
+
           remoteOpenStream()
+          void fetchRemoteQrDirect()
           onRemotePageChanged()
         }
 

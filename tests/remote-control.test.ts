@@ -234,9 +234,77 @@ describe("standalone 遥控分节", () => {
     const sandboxHtml = fs.readFileSync(path.resolve(__dirname, "../public/slides-client/index.html"), "utf-8")
     const bridgeSrc = fs.readFileSync(path.resolve(__dirname, "../src/engine/web-sandbox-bridge.ts"), "utf-8")
     expect(bridgeSrc).toContain('remoteEnabled: isFeatureEnabled("remote")')
+    expect(bridgeSrc).toContain("remoteProxyEnabled: hasNodeRemoteHttp()")
     expect(sandboxHtml).toContain("isRemoteEnabled")
     expect(sandboxHtml).toContain("remoteConnect")
+    expect(sandboxHtml).toContain("REMOTE_EVENT")
+    expect(sandboxHtml).toContain("REMOTE_CONNECT")
     expect(sandboxHtml).toContain("onRemotePageChanged")
     expect(sandboxHtml).toContain('e.key === "m" || e.key === "M"')
+  })
+
+  it("服务端 /api/s/{code}/info 与虚拟网卡 IP 降权：192.168.x.x 优先于 198.18.0.1/Clash", async () => {
+    const serverSrc = fs.readFileSync(SERVER_SCRIPT, "utf-8")
+    const infoRes = await httpRequest("GET", `/api/s/${TEST_CODE}/info`)
+    expect(infoRes.status).toBe(200)
+    const info = JSON.parse(infoRes.body)
+    expect(info.port).toBe(serverPort)
+    expect(Array.isArray(info.lanIps)).toBe(true)
+    expect(info.remoteUrl).toContain(`/r/${TEST_CODE}`)
+
+    const badInfo = await httpRequest("GET", "/api/s/000000/info")
+    expect(badInfo.status).toBe(404)
+
+    // 验证 scoreLanAddress 对 198.18.x.x（TUN 代理网段）与虚拟网卡名的降权排序逻辑
+    expect(serverSrc).toContain("VIRTUAL_IFACE_RE")
+    expect(serverSrc).toMatch(/\^198\\\.\(18\|19\)\\\./)
+    const fnMatch = serverSrc.match(/const VIRTUAL_IFACE_RE[\s\S]*?function scoreLanAddress\([\s\S]*?\n\}/)
+    expect(fnMatch).not.toBeNull()
+    const scoreFn = new Function(`${fnMatch![0]}; return scoreLanAddress`)() as (n: string, ip: string) => number
+    expect(scoreFn("WLAN", "192.168.3.97")).toBeLessThan(scoreFn("Meta", "198.18.0.1"))
+    expect(scoreFn("Ethernet", "10.0.0.8")).toBeLessThan(scoreFn("vEthernet (WSL)", "172.24.80.1"))
+  })
+
+  it("宿主 RemoteProxyClient 能直连真实服务完成 SSE 指令透传、内联 SVG 二维码与状态上报", async () => {
+    const { RemoteProxyClient } = await import("../src/engine/remote-proxy")
+    const events: any[] = []
+    let resolveOpen: () => void
+    let resolveQr: () => void
+    let resolveCmd: () => void
+    const opened = new Promise<void>(r => { resolveOpen = r })
+    const gotQr = new Promise<void>(r => { resolveQr = r })
+    const gotCmd = new Promise<void>(r => { resolveCmd = r })
+
+    const client = new RemoteProxyClient((ev) => {
+      events.push(ev)
+      if (ev.type === "open") resolveOpen()
+      if (ev.type === "qr") resolveQr()
+      if (ev.type === "cmd" && ev.cmd === "next") resolveCmd()
+    })
+
+    client.connect({
+      baseUrl: `http://127.0.0.1:${serverPort}`,
+      code: TEST_CODE,
+      qrUrl: `http://127.0.0.1:${serverPort}/r/${TEST_CODE}`,
+    })
+
+    await opened
+    await gotQr
+
+    await httpRequest("POST", `/api/s/${TEST_CODE}/cmd`, JSON.stringify({ cmd: "next" }))
+    await gotCmd
+
+    client.sendState(3, 12)
+    await new Promise(r => setTimeout(r, 80))
+    const stateRes = await httpRequest("GET", `/api/s/${TEST_CODE}/state`)
+    expect(JSON.parse(stateRes.body).pageIndex).toBe(3)
+    expect(JSON.parse(stateRes.body).totalPages).toBe(12)
+
+    client.disconnect(false)
+
+    const qrEvent = events.find(e => e.type === "qr")
+    expect(qrEvent.qrDataUri).toMatch(/^data:image\/svg\+xml;charset=utf-8,/)
+    expect(decodeURIComponent(qrEvent.qrDataUri)).toContain("<svg")
+    expect(qrEvent.remoteUrl).toContain(`/r/${TEST_CODE}`)
   })
 })

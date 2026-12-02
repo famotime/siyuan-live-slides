@@ -609,6 +609,25 @@ const server = http.createServer(async (req, res) => {
     return
   }
 
+  // 房间信息（已校验 6 位配对码）：供本机连接端查询真实局域网地址以生成手机二维码
+  const infoMatch = pathName.match(/^\/api\/s\/([0-9]{6})\/info$/)
+  if (req.method === "GET" && infoMatch) {
+    if (!getSession(infoMatch[1])) {
+      sendJson(res, 404, { error: "配对码无效" })
+      return
+    }
+    const lan = getLanAddresses()
+    const port = actualBoundPort || args.port
+    const primaryIp = lan[0]
+    sendJson(res, 200, {
+      port,
+      primaryIp,
+      lanIps: lan,
+      remoteUrl: `http://${primaryIp}:${port}/r/${pairingCode}`,
+    })
+    return
+  }
+
   // 健康探针（供放映页连通性检测）
   if (req.method === "GET" && pathName === "/healthz") {
     sendJson(res, 200, { ok: true })
@@ -617,6 +636,8 @@ const server = http.createServer(async (req, res) => {
 
   sendJson(res, 404, { error: "not found" })
 })
+
+let actualBoundPort = 0
 
 // 端口自动顺延：默认 58970 起，被占用时向上重试最多 50 次
 function listenAt(port, attemptsLeft) {
@@ -634,6 +655,7 @@ function listenAt(port, attemptsLeft) {
   server.listen(port, args.host, () => {
     server.removeAllListeners("error")
     const actualPort = server.address().port
+    actualBoundPort = actualPort
     printBanner(actualPort)
     if (process.env.REMOTE_SERVER_JSON) {
       console.log(`__REMOTE_SERVER__${JSON.stringify({ port: actualPort, code: pairingCode })}`)
@@ -641,12 +663,43 @@ function listenAt(port, attemptsLeft) {
   })
 }
 
+const VIRTUAL_IFACE_RE = /vethernet|vmware|virtualbox|vbox|wsl|hyper-v|docker|podman|tun|tap|clash|mihomo|sing-box|utun|tailscale|zerotier|wireguard|bridge|npcap|vpn/i
+
+function scoreLanAddress(ifaceName, ip) {
+  let score = 0
+  if (VIRTUAL_IFACE_RE.test(String(ifaceName || ""))) score += 1000
+  // 198.18.0.0/15（Clash/Mihomo TUN 常用基准测试段）、169.254/16（APIPA）、100.64/10（CGNAT/Tailscale）降权
+  if (/^198\.(18|19)\./.test(ip) || /^169\.254\./.test(ip) || /^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\./.test(ip)) {
+    score += 1000
+  } else if (/^192\.168\./.test(ip)) {
+    score += 0
+  } else if (/^10\./.test(ip)) {
+    score += 10
+  } else if (/^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(ip)) {
+    score += /^172\.17\./.test(ip) ? 500 : 20
+  } else {
+    score += 30
+  }
+  return score
+}
+
 function getLanAddresses() {
-  const result = []
+  const candidates = []
   const ifaces = os.networkInterfaces()
   for (const name of Object.keys(ifaces)) {
     for (const info of ifaces[name] || []) {
-      if (info.family === "IPv4" && !info.internal) result.push(info.address)
+      if (info.family === "IPv4" && !info.internal) {
+        candidates.push({ ip: info.address, score: scoreLanAddress(name, info.address) })
+      }
+    }
+  }
+  candidates.sort((a, b) => a.score - b.score)
+  const seen = new Set()
+  const result = []
+  for (const c of candidates) {
+    if (!seen.has(c.ip)) {
+      seen.add(c.ip)
+      result.push(c.ip)
     }
   }
   return result.length > 0 ? result : ["127.0.0.1"]
@@ -663,7 +716,8 @@ function printBanner(port) {
   console.log(`  遥控地址 : ${remoteUrl}`)
   for (const ip of lan.slice(1)) console.log(`  （备选） : http://${ip}:${port}/r/${pairingCode}`)
   console.log("")
-  console.log("  手机与电脑需在同一局域网；放映页按 \x1B[32mM\x1B[0m 键输入上方地址与配对码即可配对。")
+  console.log("  手机与电脑需在同一局域网（优先选择 Wi-Fi 网段如 192.168.x.x）；")
+  console.log(`  放映页按 \x1B[32mM\x1B[0m 键输入上方 IP:端口 与配对码即可配对；若手机无法访问请检查系统防火墙是否放行端口 ${port}。`)
   console.log("  安全边界：仅翻页/跳页/黑白屏指令，无写操作；仅建议在可信局域网使用。")
   console.log("")
   const modules = qrEncode(remoteUrl)
