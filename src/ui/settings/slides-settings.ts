@@ -6,6 +6,7 @@
 
 import { Setting } from "siyuan"
 import { testAiConnection } from "@/ai/ai-service"
+import { isFeatureEnabled } from "@/feature-flags/feature-flags"
 import {
   DEFAULT_AI_CONFIG,
   DEFAULT_GLOBAL_SETTINGS,
@@ -466,6 +467,24 @@ export function createSlidesSettings(plugin: ISlidesSettingsHost) {
     "有序列表数字序号标记",
     "开启后在有序列表项前展示数字序号标记",
   )
+
+  if (isFeatureEnabled("remote")) {
+    const remoteHtmlToggle = document.createElement("input")
+    remoteHtmlToggle.className = "b3-switch fn__flex-center"
+    remoteHtmlToggle.type = "checkbox"
+    remoteHtmlToggle.checked = Boolean(globalSettings.enableRemoteInHtmlExport)
+    remoteHtmlToggle.addEventListener("change", async () => {
+      const val = remoteHtmlToggle.checked
+      setRuntimeSettings({ enableRemoteInHtmlExport: val })
+      await plugin.saveGlobalSettings({ enableRemoteInHtmlExport: val })
+    })
+    const remoteHtmlWrap = createSwitchWrap(remoteHtmlToggle)
+    setting.addItem({
+      title: "离线 HTML 导出嵌入遥控客户端",
+      description: "开启后单文件离线 HTML 导出包支持 M 键扫码配对手机遥控器；高安全离线归档时可关闭",
+      actionElement: remoteHtmlWrap,
+    })
+  }
 
   // 安装 Host Normalizer，确保 setting.open 时彻底清除思源副作用并稳定对齐
   installSettingHostNormalizer(

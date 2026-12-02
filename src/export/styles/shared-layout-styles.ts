@@ -279,6 +279,28 @@ export function getSharedLayoutStyles(): string {
       padding-left: 0;
       list-style: none;
     }
+    /* Motion Path × Timeline 联动（P2-2）：当时间线节点内容携带路径动画时，序号徽标与连线按 --step-index 顺延入轨 */
+    @keyframes slidesTimelineNodeTravel {
+      0% {
+        opacity: 0;
+        transform: translateX(-18px) scale(0.72);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+    .timeline-step-item--has-motion-path .timeline-node-badge {
+      animation: slidesTimelineNodeTravel 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc((var(--step-index, 1) - 1) * 120ms) both;
+    }
+    .timeline-step-item--has-motion-path .slides-motion-path {
+      --motion-delay: calc((var(--step-index, 1) - 1) * 120ms);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .timeline-step-item--has-motion-path .timeline-node-badge {
+        animation: none !important;
+      }
+    }
 
     /* Quote 引言版式：居中大字、衬线字体、水印双引号与右对齐出处 */
     .layout-quote,

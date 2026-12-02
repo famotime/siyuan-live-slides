@@ -26,6 +26,7 @@ export interface ISlidesGlobalSettings {
   showUnorderedListMarkers: boolean
   showOrderedListMarkers: boolean
   pauseBgMotionOnEdit: boolean
+  enableRemoteInHtmlExport: boolean
   aiConfig: IAiServiceConfig
 }
 
@@ -38,6 +39,7 @@ export const DEFAULT_GLOBAL_SETTINGS: ISlidesGlobalSettings = {
   showUnorderedListMarkers: true,
   showOrderedListMarkers: true,
   pauseBgMotionOnEdit: false,
+  enableRemoteInHtmlExport: true,
   aiConfig: { ...DEFAULT_AI_CONFIG },
 }
 
@@ -149,6 +151,10 @@ export function normalizeGlobalSettings(val: unknown): ISlidesGlobalSettings {
       s.pauseBgMotionOnEdit !== undefined
         ? Boolean(s.pauseBgMotionOnEdit)
         : DEFAULT_GLOBAL_SETTINGS.pauseBgMotionOnEdit,
+    enableRemoteInHtmlExport:
+      s.enableRemoteInHtmlExport !== undefined
+        ? Boolean(s.enableRemoteInHtmlExport)
+        : DEFAULT_GLOBAL_SETTINGS.enableRemoteInHtmlExport,
     aiConfig: normalizeAiConfig(s.aiConfig),
   }
 }
@@ -175,6 +181,9 @@ export function setRuntimeSettings(val: Partial<ISlidesGlobalSettings> | unknown
   }
   if (s.pauseBgMotionOnEdit !== undefined) {
     globalSettingsState.pauseBgMotionOnEdit = Boolean(s.pauseBgMotionOnEdit)
+  }
+  if (s.enableRemoteInHtmlExport !== undefined) {
+    globalSettingsState.enableRemoteInHtmlExport = Boolean(s.enableRemoteInHtmlExport)
   }
   if (s.aiConfig !== undefined) {
     globalSettingsState.aiConfig = normalizeAiConfig(s.aiConfig)

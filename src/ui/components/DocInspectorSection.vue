@@ -625,6 +625,32 @@
           </div>
         </div>
 
+        <!-- 离线 HTML 导出嵌入遥控客户端开关（P2-1） -->
+        <div v-if="isFeatureEnabled('remote')" class="spm-card-control">
+          <div class="spm-control-header">
+            <div class="spm-control-title-group">
+              <div
+                class="spm-control-title b3-tooltips b3-tooltips__se"
+                aria-label="开启后导出的单文件离线 HTML 内嵌 M 键手机遥控配对客户端；高安全离线归档场景可关闭"
+              >
+                <SlidesIcon name="smartphone" />
+                <span>HTML 导出嵌入遥控器</span>
+              </div>
+            </div>
+            <label
+              class="spm-switch b3-tooltips b3-tooltips__w"
+              :aria-label="globalSettings.enableRemoteInHtmlExport ? '关闭离线 HTML 内嵌遥控客户端' : '开启离线 HTML 内嵌遥控客户端'"
+            >
+              <input
+                type="checkbox"
+                :checked="globalSettings.enableRemoteInHtmlExport"
+                @change="onToggleRemoteHtmlExport(($event.target as HTMLInputElement).checked)"
+              />
+              <span class="spm-switch-slider"></span>
+            </label>
+          </div>
+        </div>
+
         <!-- AI 演讲提词服务配置 (AI Service Config) -->
         <div class="spm-card-control">
           <div class="spm-control-header">
@@ -751,7 +777,7 @@ const managedAiConfig = managedAiConfigState
 const isAdvancedExpanded = ref(false)
 
 // 全局配置领域逻辑收口（RF-038）：AI 字段写入、显示开关与 web serve 开关委托 useDocSettings
-const { updateAiField, toggleDisplaySetting, toggleWebServe, updateWebServeUrl } = useDocSettings(plugin, () => props?.currentDocId)
+const { updateAiField, toggleDisplaySetting, toggleWebServe, toggleRemoteHtmlExport, updateWebServeUrl } = useDocSettings(plugin, () => props?.currentDocId)
 
 function openSettingsDialog() {
   emit('openSetting')
@@ -787,6 +813,10 @@ function onToggleOrderedMarkers(enabled: boolean) {
 
 function onTogglePauseBgMotion(enabled: boolean) {
   return toggleDisplaySetting('pauseBgMotionOnEdit', enabled)
+}
+
+function onToggleRemoteHtmlExport(enabled: boolean) {
+  return toggleRemoteHtmlExport(enabled)
 }
 
 function onWebServeUrlInput(val: string) {

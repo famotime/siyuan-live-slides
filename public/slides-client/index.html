@@ -2768,6 +2768,28 @@
       padding-left: 0;
       list-style: none;
     }
+    /* Motion Path × Timeline 联动（P2-2）：时间线节点携带路径动画时序号徽标与连线按 --step-index 顺延入轨 */
+    @keyframes slidesTimelineNodeTravel {
+      0% {
+        opacity: 0;
+        transform: translateX(-18px) scale(0.72);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+      }
+    }
+    .timeline-step-item--has-motion-path .timeline-node-badge {
+      animation: slidesTimelineNodeTravel 0.45s cubic-bezier(0.16, 1, 0.3, 1) calc((var(--step-index, 1) - 1) * 120ms) both;
+    }
+    .timeline-step-item--has-motion-path .slides-motion-path {
+      --motion-delay: calc((var(--step-index, 1) - 1) * 120ms);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .timeline-step-item--has-motion-path .timeline-node-badge {
+        animation: none !important;
+      }
+    }
 
     /* Blocks */
     .slide-block {
@@ -4323,12 +4345,37 @@
       transform-style: preserve-3d;
       will-change: transform;
     }
+    /* P2-2 分层 3D 视差（translateZ 景深分级）：背景光晕下沉、卡片与首标题微浮起（规避绝对定位与位移动画块） */
+    .slide-content-wrapper.slides-parallax .fact-hero-glow,
+    .slide-content-wrapper.slides-parallax .slides-bg-overlay-layer,
+    .slide-content-wrapper.slides-parallax .timeline-connector-line {
+      transform: translateZ(-18px);
+    }
+    .slide-content-wrapper.slides-parallax .fact-stat-card,
+    .slide-content-wrapper.slides-parallax .timeline-node-badge,
+    .slide-content-wrapper.slides-parallax .slides-versus-vs-badge,
+    .slide-content-wrapper.slides-parallax .slides-intro-content {
+      transform: translateZ(18px);
+    }
+    .slide-content-wrapper.slides-parallax .slides-page-first-heading-block:not(.slide-block--absolute):not(.slides-motion-path):not([class*="slides-motion-"]):not([class*="slides-anim-"]) {
+      transform: translateZ(14px);
+    }
     /* reduced-motion：运行时 JS 已跳过挂类与监听（主降级通道）；此处仅复位性能提示，
        不做 transform:none 强制覆盖——避免误杀同页 zoom 内联缩放 */
     @media (prefers-reduced-motion: reduce) {
       .slide-content-wrapper.slides-parallax {
         will-change: auto !important;
         transform-style: flat !important;
+      }
+      .slide-content-wrapper.slides-parallax .fact-hero-glow,
+      .slide-content-wrapper.slides-parallax .slides-bg-overlay-layer,
+      .slide-content-wrapper.slides-parallax .timeline-connector-line,
+      .slide-content-wrapper.slides-parallax .fact-stat-card,
+      .slide-content-wrapper.slides-parallax .timeline-node-badge,
+      .slide-content-wrapper.slides-parallax .slides-versus-vs-badge,
+      .slide-content-wrapper.slides-parallax .slides-intro-content,
+      .slide-content-wrapper.slides-parallax .slides-page-first-heading-block {
+        transform: translateZ(0) !important;
       }
     }
     /* 图片导出（isCapturingImages）：视差静态化（运行时同时复位角度，双保险保证截图终态） */
@@ -4387,9 +4434,104 @@
     @media print {
       .slides-annot-canvas,
       .slides-screen-shield,
-      .slides-annot-color-badge {
+      .slides-annot-color-badge,
+      .slides-remote-overlay {
         display: none !important;
       }
+    }
+    /* 沙箱手机遥控配对浮层（P2-1 对齐 standalone remote.ts 协议） */
+    .slides-remote-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(9, 13, 22, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    .slides-remote-panel {
+      width: min(380px, calc(100vw - 32px));
+      padding: 20px 22px;
+      border-radius: 14px;
+      background: #141a29;
+      color: #f4f4f5;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      box-sizing: border-box;
+      font-family: inherit;
+    }
+    .slides-remote-title {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    .slides-remote-status {
+      font-size: 12px;
+      margin-bottom: 12px;
+      min-height: 18px;
+    }
+    .slides-remote-input {
+      width: 100%;
+      box-sizing: border-box;
+      height: 38px;
+      margin-bottom: 10px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+    .slides-remote-input:focus {
+      border-color: var(--slide-accent, #3b82f6);
+    }
+    .slides-remote-actions {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .slides-remote-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: inherit;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .slides-remote-btn--primary {
+      background: var(--slide-accent, #3b82f6);
+      border-color: var(--slide-accent, #3b82f6);
+      color: #ffffff;
+    }
+    .slides-remote-qr {
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .slides-remote-qr .slides-remote-url {
+      font-size: 13px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+      margin-bottom: 8px;
+      color: #93c5fd;
+    }
+    .slides-remote-qr img {
+      width: 200px;
+      height: 200px;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 8px;
+      box-sizing: border-box;
+    }
+    .slides-remote-hint {
+      font-size: 11px;
+      opacity: 0.65;
+      line-height: 1.5;
     }
 
     /* Bottom Control Bar (悬浮播放控制条) */
@@ -5422,6 +5564,8 @@
                     v-for="(block, bIdx) in timelineStepItems"
                     :key="block.id || bIdx"
                     class="timeline-step-item"
+                    :class="{ 'timeline-step-item--has-motion-path': Boolean(resolveSandboxMotionPath((block.motion && block.motion.path) || block.motionPath)) }"
+                    :style="{ '--step-index': bIdx + 1 }"
                   >
                     <div class="timeline-node-container">
                       <div class="timeline-node-badge">{{ bIdx + 1 }}</div>
@@ -5433,6 +5577,7 @@
                     <div
                       class="timeline-step-content slide-block"
                       :class="[getBlockClickClass(block), getBlockMotionClass(block), { highlighted: block.id === highlightedBlockId }]"
+                      :style="getBlockMotionStyle(block)"
                       :data-block-id="block.id"
                       @click="onBlockClick(block.id, $event)"
                     >
@@ -5694,6 +5839,43 @@
         class="slides-screen-shield"
         :class="'slides-screen-shield--' + screenShieldMode"
       ></div>
+
+      <!-- P2-1 沙箱手机遥控配对浮层（M 键呼出，与 standalone 遥控信令协议一致） -->
+      <div
+        v-if="isRemoteEnabled && showRemoteOverlay"
+        class="slides-remote-overlay"
+        @click.self="showRemoteOverlay = false"
+      >
+        <div class="slides-remote-panel">
+          <div class="slides-remote-title">手机遥控放映</div>
+          <div
+            class="slides-remote-status"
+            :style="{ color: remoteStatusOk ? '#22c55e' : '#f59e0b' }"
+          >{{ remoteStatusText }}</div>
+          <input
+            v-model="remoteAddrInput"
+            class="slides-remote-input"
+            placeholder="服务地址，如 192.168.1.100:58970"
+          />
+          <input
+            v-model="remoteCodeInput"
+            class="slides-remote-input"
+            placeholder="6 位配对码"
+            maxlength="6"
+            inputmode="numeric"
+          />
+          <div class="slides-remote-actions">
+            <button type="button" class="slides-remote-btn slides-remote-btn--primary" @click="remoteConnect(remoteAddrInput, remoteCodeInput)">连接</button>
+            <button type="button" class="slides-remote-btn" @click="remoteDisconnect(false)">断开</button>
+            <button type="button" class="slides-remote-btn" @click="showRemoteOverlay = false">关闭 (M)</button>
+          </div>
+          <div v-if="remotePaired && remoteQrUrl" class="slides-remote-qr">
+            <div class="slides-remote-url">{{ remoteQrUrl }}</div>
+            <img :src="remoteQrSvgSrc" alt="配对二维码" @error="remoteQrLoadFailed = true" v-show="!remoteQrLoadFailed" />
+          </div>
+          <div class="slides-remote-hint">手机浏览器打开上方二维码/遥控地址即可翻页、跳页与黑白屏；仅放映指令、无写入操作</div>
+        </div>
+      </div>
 
       <!-- 缩略图总览层：o 呼出 / Esc 或再按 o 关闭；方向键移动高亮，数字+回车直达，点选卡片跳页 -->
       <transition name="fade">
@@ -10548,6 +10730,16 @@
               clearScreenShield()
               return
             }
+            if ((e.key === "m" || e.key === "M") && isRemoteEnabled.value) {
+              e.preventDefault()
+              remoteToggleOverlay()
+              return
+            }
+          }
+          if (e.key === "Escape" && showRemoteOverlay.value) {
+            e.preventDefault()
+            showRemoteOverlay.value = false
+            return
           }
           if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") {
             e.preventDefault()
@@ -11408,6 +11600,137 @@
           })
         }
 
+        // ===== P2-1 沙箱手机遥控客户端（与 standalone remote.ts 信令兼容，M 键呼出配对浮层） =====
+        const isRemoteEnabled = computed(() => config.value?.remoteEnabled !== false)
+        const showRemoteOverlay = ref(false)
+        const remoteAddrInput = ref("")
+        const remoteCodeInput = ref("")
+        const remotePaired = ref(false)
+        const remoteStatusText = ref("未连接")
+        const remoteStatusOk = ref(false)
+        const remoteQrLoadFailed = ref(false)
+        let remoteBase = ""
+        let remoteCode = ""
+        let remoteEventSource = null
+        let remoteReconnectTimer = null
+        const remoteQrUrl = computed(() => (remotePaired.value && remoteBase && remoteCode ? `${remoteBase}/r/${remoteCode}` : ""))
+        const remoteQrSvgSrc = computed(() => (remoteQrUrl.value ? `${remoteBase}/qr.svg?text=${encodeURIComponent(remoteQrUrl.value)}` : ""))
+
+        function remoteDispatchCommand(cmd) {
+          if (cmd === "next") {
+            nextStepOrSlide()
+          } else if (cmd === "prev") {
+            prevStepOrSlide()
+          } else if (String(cmd).indexOf("jump:") === 0) {
+            const target = parseInt(String(cmd).slice(5), 10)
+            if (Number.isFinite(target) && target >= 1) {
+              slidesContext.nav.go(Math.min(Math.max(target, 1), Math.max(1, totalPages.value)))
+            }
+          } else if (cmd === "black" || cmd === "white" || cmd === "exit") {
+            setScreenShield(cmd === "exit" ? "" : cmd)
+          }
+        }
+
+        function onRemotePageChanged() {
+          if (!remotePaired.value || !remoteBase || !remoteCode) return
+          try {
+            fetch(`${remoteBase}/api/s/${remoteCode}/state`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ pageIndex: currentPageIndex.value, totalPages: totalPages.value }),
+            }).catch(() => {})
+          } catch (e) {}
+        }
+
+        function remoteDisconnect(keepOverlayState = false) {
+          if (remoteEventSource) {
+            remoteEventSource.close()
+            remoteEventSource = null
+          }
+          if (remoteReconnectTimer) {
+            clearTimeout(remoteReconnectTimer)
+            remoteReconnectTimer = null
+          }
+          remotePaired.value = false
+          if (!keepOverlayState) {
+            remoteStatusText.value = "未连接"
+            remoteStatusOk.value = false
+          }
+        }
+
+        function remoteScheduleReconnect() {
+          if (!remotePaired.value || remoteReconnectTimer) return
+          if (remoteEventSource) {
+            remoteEventSource.close()
+            remoteEventSource = null
+          }
+          remoteReconnectTimer = setTimeout(() => {
+            remoteReconnectTimer = null
+            remoteOpenStream()
+          }, 3000)
+        }
+
+        function remoteOpenStream() {
+          if (!remotePaired.value || !remoteBase || !remoteCode) return
+          try {
+            remoteEventSource = new EventSource(`${remoteBase}/api/s/${remoteCode}/events`)
+          } catch (e) {
+            remoteScheduleReconnect()
+            return
+          }
+          remoteEventSource.addEventListener("cmd", (ev) => {
+            try {
+              const payload = JSON.parse(ev.data || "{}")
+              if (payload && payload.cmd) remoteDispatchCommand(String(payload.cmd))
+            } catch (e) {}
+          })
+          remoteEventSource.onopen = () => {
+            remoteStatusText.value = `已连接 · 配对码 ${remoteCode}`
+            remoteStatusOk.value = true
+            remoteQrLoadFailed.value = false
+          }
+          remoteEventSource.onerror = () => {
+            remoteStatusText.value = "连接中断，自动重连中…"
+            remoteStatusOk.value = false
+            remoteScheduleReconnect()
+          }
+        }
+
+        function remoteConnect(addr, code) {
+          const cleanCode = String(code || "").trim()
+          const cleanAddr = String(addr || "").trim()
+          if (!cleanAddr || !/^[0-9]{6}$/.test(cleanCode)) {
+            remoteStatusText.value = "请输入服务地址与 6 位配对码"
+            remoteStatusOk.value = false
+            return
+          }
+          remoteBase = "http://" + cleanAddr.replace(/^https?:\/\//i, "").replace(/\/+$/, "")
+          remoteCode = cleanCode
+          remoteQrLoadFailed.value = false
+          remoteDisconnect(true)
+          remotePaired.value = true
+          try {
+            window.localStorage.setItem("slides-remote-addr", remoteBase.replace(/^http:\/\//, ""))
+          } catch (e) {}
+          remoteOpenStream()
+          onRemotePageChanged()
+        }
+
+        function remoteToggleOverlay(forceState) {
+          const next = typeof forceState === "boolean" ? forceState : !showRemoteOverlay.value
+          showRemoteOverlay.value = next
+          if (next) {
+            if (!remoteAddrInput.value) {
+              try {
+                remoteAddrInput.value = window.localStorage.getItem("slides-remote-addr") || ""
+              } catch (e) {}
+            }
+            if (!remoteCodeInput.value && remoteCode) {
+              remoteCodeInput.value = remoteCode
+            }
+          }
+        }
+
         watch(currentPageIndex, () => {
           clearScreenShield()
           clearAllActiveAnimations()
@@ -11415,6 +11738,7 @@
           syncAnnotationPage()
           // P2-1：翻页后视差角度归零复位（随 currentPageIndex 重绑目标强度）
           resetParallaxAngles()
+          onRemotePageChanged()
         })
         watch([currentPageIndex, currentStep], () => {
           clearScreenShield()
@@ -11522,6 +11846,7 @@
             window.removeEventListener("mousemove", onParallaxMouseMove)
           }
           stopParallaxRaf()
+          remoteDisconnect(true)
           if (resizeObserver) {
             resizeObserver.disconnect()
             resizeObserver = null
@@ -11648,6 +11973,18 @@
           toggleLaser,
           togglePen,
           cyclePenColor,
+          isRemoteEnabled,
+          showRemoteOverlay,
+          remoteAddrInput,
+          remoteCodeInput,
+          remotePaired,
+          remoteStatusText,
+          remoteStatusOk,
+          remoteQrUrl,
+          remoteQrSvgSrc,
+          remoteQrLoadFailed,
+          remoteConnect,
+          remoteDisconnect,
           timelineStepItems
         }
       }

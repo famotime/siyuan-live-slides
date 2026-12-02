@@ -157,6 +157,7 @@ export class WebSandboxBridge {
           ...config,
           hostThemeMode: config.hostThemeMode || detectSiYuanThemeMode(),
           annotationEnabled: isFeatureEnabled("annotation"),
+          remoteEnabled: isFeatureEnabled("remote"),
           pauseBgMotionOnEdit: config.pauseBgMotionOnEdit ?? globalSettingsState.pauseBgMotionOnEdit,
         }
       : undefined

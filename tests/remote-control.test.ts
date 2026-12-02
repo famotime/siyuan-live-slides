@@ -209,4 +209,34 @@ describe("standalone 遥控分节", () => {
     expect(extraStyles).toMatch(/\.slides-remote-qr img \{[\s\S]*?background: #ffffff;/)
     expect(extraStyles).toMatch(/@media print \{\s*\.slides-remote-overlay \{\s*display: none !important;/)
   })
+
+  it("HTML 导出支持 enableRemote=false 剥离遥控分节，全局设置默认开启并支持 Dock/Settings 配置", async () => {
+    const { getStandaloneClientRuntimeSectionList, getStandaloneClientRuntimeScript } = await import("../src/export/standalone-client-runtime")
+    const { buildStandaloneHtml } = await import("../src/export/single-html-exporter")
+    const { DEFAULT_GLOBAL_SETTINGS } = await import("../src/settings")
+
+    expect(DEFAULT_GLOBAL_SETTINGS.enableRemoteInHtmlExport).toBe(true)
+    expect(getStandaloneClientRuntimeSectionList({ enableRemote: false }).length).toBe(11)
+    expect(getStandaloneClientRuntimeScript({ enableRemote: false })).not.toContain("slides-remote-overlay")
+
+    const sampleDoc: any = {
+      docId: "remote-toggle-doc",
+      config: { theme: "apple-basic", aspectRatio: "16/9", defaultTransition: "none", colorSchema: "light" },
+      slides: [{ id: "s1", pageIndex: 1, frontmatter: { layout: "default" }, blocks: [] }],
+    }
+    const htmlWithRemote = buildStandaloneHtml(sampleDoc, { title: "with-remote", enableRemote: true })
+    const htmlWithoutRemote = buildStandaloneHtml(sampleDoc, { title: "without-remote", enableRemote: false })
+    expect(htmlWithRemote).toContain("remoteConnect")
+    expect(htmlWithoutRemote).not.toContain("remoteConnect")
+  })
+
+  it("沙箱客户端接入 M 键配对浮层、remoteEnabled 配置透传与 SSE 状态同步", () => {
+    const sandboxHtml = fs.readFileSync(path.resolve(__dirname, "../public/slides-client/index.html"), "utf-8")
+    const bridgeSrc = fs.readFileSync(path.resolve(__dirname, "../src/engine/web-sandbox-bridge.ts"), "utf-8")
+    expect(bridgeSrc).toContain('remoteEnabled: isFeatureEnabled("remote")')
+    expect(sandboxHtml).toContain("isRemoteEnabled")
+    expect(sandboxHtml).toContain("remoteConnect")
+    expect(sandboxHtml).toContain("onRemotePageChanged")
+    expect(sandboxHtml).toContain('e.key === "m" || e.key === "M"')
+  })
 })

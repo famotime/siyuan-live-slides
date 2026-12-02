@@ -154,9 +154,22 @@ describe("沙箱视差运行时与样式", () => {
     expect(sandboxHtml).toContain(".is-capturing .slide-content-wrapper.slides-parallax")
   })
 
-  it("沙箱具备同款 perspective 与 preserve-3d 内联 CSS", () => {
+  it("沙箱具备同款 perspective 与 preserve-3d 内联 CSS，并包含分层 translateZ 景深", () => {
     expect(sandboxHtml).toContain(".slide-viewport.slides-parallax-stage {\n      perspective: 1200px;\n    }")
     expect(sandboxHtml).toContain(".slide-content-wrapper.slides-parallax {\n      transform-style: preserve-3d;")
+    expect(sandboxHtml).toContain("transform: translateZ(-18px);")
+    expect(sandboxHtml).toContain("transform: translateZ(18px);")
+  })
+})
+
+describe("分层 3D 视差景深 (standalone & reduced-motion)", () => {
+  const extraStyles = getStandaloneExtraStyles()
+  it("standalone 具备前景/背景 translateZ 分层且 reduced-motion 复位归零", () => {
+    expect(extraStyles).toContain(".slides-parallax .fact-hero-glow")
+    expect(extraStyles).toContain("transform: translateZ(-18px);")
+    expect(extraStyles).toContain(".slides-parallax .fact-stat-card")
+    expect(extraStyles).toContain("transform: translateZ(18px);")
+    expect(extraStyles).toContain("transform: translateZ(0) !important;")
   })
 })
 

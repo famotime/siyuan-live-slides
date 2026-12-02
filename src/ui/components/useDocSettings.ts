@@ -68,6 +68,14 @@ export function useDocSettings(plugin: any, resolveCurrentDocId?: () => string |
     }
   }
 
+  /** 离线 HTML 导出内嵌手机遥控客户端开关：仅运行时 + 持久化（无重编） */
+  function toggleRemoteHtmlExport(enabled: boolean) {
+    setRuntimeSettings({ enableRemoteInHtmlExport: enabled })
+    if (plugin && typeof plugin.saveGlobalSettings === 'function') {
+      plugin.saveGlobalSettings({ enableRemoteInHtmlExport: enabled })
+    }
+  }
+
   /** web serve 地址：输入态仅写运行时（防抖语义），提交态追加持久化 */
   function updateWebServeUrl(val: string, persist: boolean) {
     setRuntimeSettings({ webServeUrl: val })
@@ -81,6 +89,7 @@ export function useDocSettings(plugin: any, resolveCurrentDocId?: () => string |
     reportLocalAiConfig,
     toggleDisplaySetting,
     toggleWebServe,
+    toggleRemoteHtmlExport,
     updateWebServeUrl,
   }
 }

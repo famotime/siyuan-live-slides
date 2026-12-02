@@ -22,7 +22,13 @@ import { getOverviewLayerSection } from "./standalone-runtime-sections/overview-
 import { getKeyboardScrollInitSection } from "./standalone-runtime-sections/keyboard-scroll-init"
 
 /** 运行时分节清单（annotation / parallax 分节受构建期开关条件拼装），供拼装与测试共用 */
-export function getStandaloneClientRuntimeSectionList(): string[] {
+export interface IStandaloneRuntimeOptions {
+  /** 是否拼装手机遥控客户端分节（仅当 remote 构建期开关开启时生效；默认 true） */
+  enableRemote?: boolean
+}
+
+export function getStandaloneClientRuntimeSectionList(options?: IStandaloneRuntimeOptions): string[] {
+  const includeRemote = isFeatureEnabled("remote") && options?.enableRemote !== false
   return [
     getCoreStateSection(),
     getOverviewDomSection(),
@@ -31,7 +37,7 @@ export function getStandaloneClientRuntimeSectionList(): string[] {
     getSlideRenderingSection(),
     ...(isFeatureEnabled("annotation") ? [getAnnotationSection()] : []),
     ...(isFeatureEnabled("parallax") ? [getParallaxSection()] : []),
-    ...(isFeatureEnabled("remote") ? [getRemoteSection()] : []),
+    ...(includeRemote ? [getRemoteSection()] : []),
     getLightboxSection(),
     getJumpBadgeSection(),
     getOverviewLayerSection(),
@@ -39,6 +45,6 @@ export function getStandaloneClientRuntimeSectionList(): string[] {
   ]
 }
 
-export function getStandaloneClientRuntimeScript(): string {
-  return getStandaloneClientRuntimeSectionList().join("")
+export function getStandaloneClientRuntimeScript(options?: IStandaloneRuntimeOptions): string {
+  return getStandaloneClientRuntimeSectionList(options).join("")
 }

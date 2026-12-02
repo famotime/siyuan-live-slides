@@ -934,7 +934,10 @@ export function getSlideRenderingSection(): string {
           stepItems.forEach((item, idx) => {
             const stepNum = idx + 1;
             const itemEl = document.createElement("div");
-            itemEl.className = "timeline-step-item";
+            const itemMotionPath = typeof isStandaloneMotionPathValid === "function"
+              ? isStandaloneMotionPathValid((item && item.motion && item.motion.path) || (item && item.motionPath))
+              : null;
+            itemEl.className = "timeline-step-item" + (itemMotionPath ? " timeline-step-item--has-motion-path" : "");
             itemEl.style.setProperty("--step-index", String(stepNum));
 
             const nodeContainer = document.createElement("div");

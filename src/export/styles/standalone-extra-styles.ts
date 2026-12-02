@@ -1082,12 +1082,37 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       transform-style: preserve-3d;
       will-change: transform;
     }
+    /* P2-2 分层 3D 视差（translateZ 景深分级）：背景光晕下沉、卡片与首标题微浮起（规避绝对定位与位移动画块） */
+    .slides-parallax .fact-hero-glow,
+    .slides-parallax .slides-bg-overlay-layer,
+    .slides-parallax .timeline-connector-line {
+      transform: translateZ(-18px);
+    }
+    .slides-parallax .fact-stat-card,
+    .slides-parallax .timeline-node-badge,
+    .slides-parallax .slides-versus-vs-badge,
+    .slides-parallax .slides-intro-content {
+      transform: translateZ(18px);
+    }
+    .slides-parallax .slides-page-first-heading-block:not(.slide-block--absolute):not(.slides-motion-path):not([class*="slides-motion-"]):not([class*="slides-anim-"]) {
+      transform: translateZ(14px);
+    }
     /* reduced-motion：运行时 JS 已跳过挂类与监听（主降级通道）；此处仅复位性能提示，
        不做 transform:none 强制覆盖——避免误杀同页 zoom 内联缩放（与 P1 转场兜底同口径） */
     @media (prefers-reduced-motion: reduce) {
       .slides-parallax {
         will-change: auto !important;
         transform-style: flat !important;
+      }
+      .slides-parallax .fact-hero-glow,
+      .slides-parallax .slides-bg-overlay-layer,
+      .slides-parallax .timeline-connector-line,
+      .slides-parallax .fact-stat-card,
+      .slides-parallax .timeline-node-badge,
+      .slides-parallax .slides-versus-vs-badge,
+      .slides-parallax .slides-intro-content,
+      .slides-parallax .slides-page-first-heading-block {
+        transform: translateZ(0) !important;
       }
     }
 

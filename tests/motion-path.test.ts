@@ -169,10 +169,23 @@ describe("UI 路径输入与接线", () => {
   })
 })
 
-describe("静态端降级口径", () => {
+describe("静态端降级口径与 Timeline 路径联动", () => {
   it("静态/PDF 端不写入 offset-path（回退常规位置，开放问题决议）", () => {
     const staticRendererSrc = fs.readFileSync(path.resolve(__dirname, "../src/export/slide-layout-renderer.ts"), "utf-8")
     expect(staticRendererSrc).not.toContain("offset-path")
     expect(staticRendererSrc).not.toContain("slides-motion-path")
+  })
+
+  it("Timeline 版式联动 Motion Path：节点徽标顺延入轨且沙箱绑定 getBlockMotionStyle", async () => {
+    const { getSharedLayoutStyles } = await import("../src/export/styles/shared-layout-styles")
+    const layoutCss = getSharedLayoutStyles()
+    const runtimeScript = getStandaloneClientRuntimeScript()
+    const sandboxHtml = fs.readFileSync(SANDBOX_PATH, "utf-8")
+
+    expect(layoutCss).toContain(".timeline-step-item--has-motion-path .timeline-node-badge")
+    expect(layoutCss).toContain("slidesTimelineNodeTravel")
+    expect(runtimeScript).toContain("timeline-step-item--has-motion-path")
+    expect(sandboxHtml).toContain("timeline-step-item--has-motion-path")
+    expect(sandboxHtml).toContain(':style="getBlockMotionStyle(block)"')
   })
 })

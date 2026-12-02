@@ -6,6 +6,7 @@ import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { getStandaloneClientRuntimeScript } from "./standalone-client-runtime"
 import { resolveEffectiveColorSchema } from "../utils/color-utils"
 import { extractCleanImageUrl } from "../utils/markdown-utils"
+import { getRuntimeSettings } from "../settings"
 
 export interface ICollectAssetsOptions {
   /** 自定义资源拉取函数（用于测试或宿主环境桥接） */
@@ -19,6 +20,8 @@ export interface IStandaloneHtmlOptions extends ICollectAssetsOptions {
   inlineVueBundle?: string
   inlineAssetBase64Map?: Record<string, string>
   customInlineStyles?: any
+  /** 是否在导出包内嵌入 M 键手机遥控客户端；未指定时回落全局设置 enableRemoteInHtmlExport */
+  enableRemote?: boolean
 }
 
 /**
@@ -365,6 +368,7 @@ export function buildStandaloneHtml(
     annotationEnabled: isFeatureEnabled("annotation"),
   })
 
+  const enableRemote = options?.enableRemote ?? getRuntimeSettings().enableRemoteInHtmlExport
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -402,7 +406,7 @@ ${generateStandaloneExportStyles(options?.customInlineStyles)}
   </div>
 
   <script>
-${getStandaloneClientRuntimeScript()}
+${getStandaloneClientRuntimeScript({ enableRemote })}
   </script>
 </body>
 </html>`
