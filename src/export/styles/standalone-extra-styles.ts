@@ -398,8 +398,20 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       animation: none !important;
     }
 
-    /* P2-4 循环/长时动画 reduced-motion 静态化降级：跑马灯静止呈现原文、odo 直出终态 */
+    /* P2-4 与既有强调/文本动画 reduced-motion 静态化降级：跑马灯静止、脉冲/浮动/扫光/打字光标/翻牌淡入关闭 */
     @media (prefers-reduced-motion: reduce) {
+      .slides-anim-pulse,
+      .slides-anim-float,
+      .slides-anim-shimmer,
+      .slides-anim-shimmer::after,
+      .slides-typewriter-cursor::after,
+      .slides-odo-char.slides-odo-fadein {
+        animation: none !important;
+      }
+      .slides-anim-pulse,
+      .slides-anim-float {
+        transform: none !important;
+      }
       .slides-marquee-track {
         animation: none !important;
         transform: none !important;
@@ -409,8 +421,16 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       }
     }
 
-    /* 页面级交错入场（stagger）：容器承载步长，运行时按序为入场块写入 --stagger-i */
+    /* 全部入场预设无障碍降级：reduced-motion 下直接呈现终态（含基础 7 项与扩展 5 项） */
     @media (prefers-reduced-motion: reduce) {
+      .slides-motion-fade-in,
+      .slides-motion-slide-up,
+      .slides-motion-slide-down,
+      .slides-motion-slide-left,
+      .slides-motion-slide-right,
+      .slides-motion-zoom-in,
+      .slides-motion-pop,
+      .slides-motion-bounce,
       .slides-motion-blur-in,
       .slides-motion-wipe-up,
       .slides-motion-wipe-down,
@@ -418,6 +438,7 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       .slides-motion-wipe-right {
         animation: none !important;
         opacity: 1 !important;
+        transform: none !important;
         filter: none !important;
         clip-path: none !important;
       }

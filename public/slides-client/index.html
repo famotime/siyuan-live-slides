@@ -3799,8 +3799,16 @@
       animation: none !important;
     }
 
-    /* 新增入场预设的无障碍降级：reduced-motion 下直接呈现终态 */
+    /* 全部入场预设的无障碍降级：reduced-motion 下直接呈现终态（含基础 7 项与扩展 5 项） */
     @media (prefers-reduced-motion: reduce) {
+      .slides-motion-fade-in,
+      .slides-motion-slide-up,
+      .slides-motion-slide-down,
+      .slides-motion-slide-left,
+      .slides-motion-slide-right,
+      .slides-motion-zoom-in,
+      .slides-motion-pop,
+      .slides-motion-bounce,
       .slides-motion-blur-in,
       .slides-motion-wipe-up,
       .slides-motion-wipe-down,
@@ -3808,6 +3816,7 @@
       .slides-motion-wipe-right {
         animation: none !important;
         opacity: 1 !important;
+        transform: none !important;
         filter: none !important;
         clip-path: none !important;
       }
@@ -3929,13 +3938,28 @@
       animation: none !important;
     }
 
-    /* P2-4 循环/长时动画 reduced-motion 静态化降级 */
+    /* 强调与文本动画 reduced-motion 静态化降级 */
     @media (prefers-reduced-motion: reduce) {
+      .slides-anim-pulse,
+      .slides-anim-float,
+      .slides-anim-shimmer,
+      .slides-anim-shimmer::after,
+      .slides-typewriter-cursor::after,
+      .slides-odo-char.slides-odo-fadein {
+        animation: none !important;
+      }
+      .slides-anim-pulse,
+      .slides-anim-float {
+        transform: none !important;
+      }
       .slides-marquee-track {
         animation: none !important;
         transform: none !important;
       }
       .slides-odo-strip {
+        transition: none !important;
+      }
+      .slide-block .code-line {
         transition: none !important;
       }
     }
@@ -4073,6 +4097,54 @@
     @keyframes transitionWipeOut {
       from { clip-path: inset(0 0 0 0); }
       to { clip-path: inset(0 0 0 100%); }
+    }
+
+    /* 沙箱 10 种页面转场的 reduced-motion 无障碍降级：静态直切，消除位移/缩放/模糊/闪烁 */
+    @media (prefers-reduced-motion: reduce) {
+      .transition-fade-enter-active,
+      .transition-fade-leave-active,
+      .transition-slide-left-enter-active,
+      .transition-slide-left-leave-active,
+      .transition-slide-up-enter-active,
+      .transition-slide-up-leave-active,
+      .transition-slide-right-enter-active,
+      .transition-slide-right-leave-active,
+      .transition-zoom-enter-active,
+      .transition-zoom-leave-active,
+      .transition-dip-enter-active,
+      .transition-dip-leave-active,
+      .transition-flash-enter-active,
+      .transition-flash-leave-active,
+      .transition-dissolve-enter-active,
+      .transition-dissolve-leave-active,
+      .transition-inkwash-enter-active,
+      .transition-inkwash-leave-active,
+      .transition-wipe-enter-active,
+      .transition-wipe-leave-active {
+        transition: none !important;
+        animation: none !important;
+      }
+      .transition-fade-enter-from,
+      .transition-fade-leave-to,
+      .transition-slide-left-enter-from,
+      .transition-slide-left-leave-to,
+      .transition-slide-up-enter-from,
+      .transition-slide-up-leave-to,
+      .transition-slide-right-enter-from,
+      .transition-slide-right-leave-to,
+      .transition-zoom-enter-from,
+      .transition-zoom-leave-to,
+      .transition-dip-enter-from,
+      .transition-dip-leave-to,
+      .transition-flash-leave-to,
+      .transition-dissolve-enter-from,
+      .transition-dissolve-leave-to,
+      .transition-inkwash-leave-to {
+        opacity: 1 !important;
+        transform: none !important;
+        filter: none !important;
+        clip-path: none !important;
+      }
     }
 
     /* ===== 动态背景预设（P1-2）：容器经 isolation 建立独立层叠上下文，动效层用负 z-index

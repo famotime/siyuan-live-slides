@@ -2322,3 +2322,18 @@ body[data-theme-mode="dark"] .spm-bg-swatch.active .spm-bg-swatch-label,
   to { opacity: 1; transform: translateY(0); }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .spm-motion-item:hover [class*="mini-anim-"],
+  .spm-motion-item.active [class*="mini-anim-"],
+  .spm-motion-item:hover .mini-anim-emphasis-shimmer::after,
+  .spm-motion-item.active .mini-anim-emphasis-shimmer::after,
+  .spm-motion-item:hover .mini-countup-num,
+  .spm-motion-item.active .mini-countup-num,
+  .spm-motion-item:hover .mini-odo-digits,
+  .spm-motion-item.active .mini-odo-digits,
+  .mini-text-typewriter-wrap .mini-typewriter-cursor,
+  .spm-tab-panel-fade {
+    animation: none !important;
+  }
+}
+

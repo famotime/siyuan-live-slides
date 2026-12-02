@@ -241,4 +241,10 @@ function selectTransition(name: string) {
   45%, 75% { clip-path: inset(0 0 0 0); opacity: 1; }
   100% { clip-path: inset(0 0 0 100%); opacity: 1; }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .spm-transition-item:hover .spm-anim-cube {
+    animation: none !important;
+  }
+}
 </style>
