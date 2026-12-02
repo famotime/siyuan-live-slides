@@ -172,6 +172,26 @@ export function getStandaloneExtraStyles(): string {
     *::-webkit-scrollbar-thumb:hover {
       background: rgba(255, 255, 255, 0.45);
     }
+    /* v-click Progressive Animation（P1-1 standalone 逐步呈现对齐沙箱） */
+    .v-click-hidden {
+      opacity: 0 !important;
+      pointer-events: none !important;
+      transform: translateY(8px);
+    }
+    .v-click-visible {
+      opacity: 1 !important;
+      transform: translateY(0);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .v-click-hidden {
+        transform: none !important;
+      }
+      .v-click-visible {
+        transition: none !important;
+        transform: none !important;
+      }
+    }
     /* Slidev Micro-motion Keyframes & Presets */
     /* 入场动画延迟统一公式：显式 --motion-delay 优先，叠加页面级交错步长（--stagger-i * --stagger-step，未启用时均为 0） */
     @keyframes slidesMotionFadeIn { from { opacity: 0; } to { opacity: 1; } }
@@ -389,7 +409,15 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       animation: none !important;
     }
 
-    /* 新增入场预设（blur-in / wipe 四向）在 v-click 隐藏态下禁用动画 */
+    /* 全部入场预设在 v-click 隐藏态下禁用动画（显出时从头播放） */
+    .v-click-hidden.slides-motion-fade-in,
+    .v-click-hidden.slides-motion-slide-up,
+    .v-click-hidden.slides-motion-slide-down,
+    .v-click-hidden.slides-motion-slide-left,
+    .v-click-hidden.slides-motion-slide-right,
+    .v-click-hidden.slides-motion-zoom-in,
+    .v-click-hidden.slides-motion-pop,
+    .v-click-hidden.slides-motion-bounce,
     .v-click-hidden.slides-motion-blur-in,
     .v-click-hidden.slides-motion-wipe-up,
     .v-click-hidden.slides-motion-wipe-down,

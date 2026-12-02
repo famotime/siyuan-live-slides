@@ -166,6 +166,128 @@ export function getSlideRenderingSection(): string {
         };
       }
 
+      function triggerStandaloneBlockReveal(el) {
+        if (!el) return;
+        if (el.classList.contains("slides-motion-draw")) {
+          const shapes = el.querySelectorAll("svg path, svg circle, svg line, svg polyline, svg rect, svg ellipse, svg polygon");
+          let prepared = 0;
+          shapes.forEach(shape => {
+            let len = 0;
+            try {
+              if (typeof shape.getTotalLength === "function") len = shape.getTotalLength();
+            } catch (e) { len = 0; }
+            if (!isFinite(len) || len <= 0) len = 1200;
+            shape.style.setProperty("--len", String(Math.ceil(len)));
+            prepared++;
+          });
+          if (prepared === 0) {
+            el.classList.remove("slides-motion-draw");
+            el.classList.add("slides-motion-fade-in");
+          }
+        }
+        if (el.hasAttribute("data-slides-anim")) {
+          runSlideAnimationsForList([el]);
+        }
+      }
+
+      function runSlideAnimationsForList(animNodes) {
+        animNodes.forEach(node => {
+          if (node.classList.contains("v-click-hidden")) return;
+          const animType = node.getAttribute("data-slides-anim");
+          if (animType === "marquee") {
+            // P2-4 跑马灯轨道装配：目标文本写入 data-marquee-text（::after 经 attr() 双份拼接无缝循环）
+            if (node.classList.contains("slides-anim-marquee")) {
+              const trackEl = node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
+              const trackText = (trackEl.textContent || "").trim();
+              if (trackText) {
+                trackEl.setAttribute("data-marquee-text", trackText);
+                trackEl.classList.add("slides-marquee-track");
+              }
+            }
+            return;
+          }
+          if (animType === "countup") {
+            const targetEl = node.querySelector(".slides-countup-target") || node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
+            if (!targetEl.getAttribute("data-anim-original")) {
+              targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
+            }
+            const toVal = parseFloat(node.getAttribute("data-countup-to") || "0");
+            const fromVal = parseFloat(node.getAttribute("data-countup-from") || "0");
+            const durationVal = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
+            const decimalsVal = parseInt(node.getAttribute("data-countup-decimals") || "0", 10);
+            const prefixVal = node.getAttribute("data-countup-prefix") || "";
+            const suffixVal = node.getAttribute("data-countup-suffix") || "";
+            const startTime = performance.now();
+            const easeOutExpo = t => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
+            function update(now) {
+              const elapsed = now - startTime;
+              const progress = Math.min(1, Math.max(0, elapsed / durationVal));
+              const current = fromVal + (toVal - fromVal) * easeOutExpo(progress);
+              targetEl.textContent = prefixVal + current.toFixed(decimalsVal) + suffixVal;
+              if (progress < 1) {
+                requestAnimationFrame(update);
+              }
+            }
+            targetEl.textContent = prefixVal + fromVal.toFixed(decimalsVal) + suffixVal;
+            requestAnimationFrame(update);
+          } else if (animType === "typewriter") {
+            const targetEl = node.querySelector("p, h1, h2, h3, h4, h5, h6, span, code") || node;
+            if (targetEl !== node) {
+              node.classList.remove("slides-typewriter-cursor");
+              targetEl.classList.add("slides-typewriter-cursor");
+            }
+            if (!targetEl.getAttribute("data-anim-original")) {
+              targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
+            }
+            const fullText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || "";
+            const durationVal = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
+            const stepMs = durationVal / Math.max(fullText.length, 1);
+            let idx = 0;
+            targetEl.textContent = "";
+            function step() {
+              idx++;
+              targetEl.textContent = fullText.slice(0, idx);
+              if (idx < fullText.length) {
+                setTimeout(step, stepMs);
+              }
+            }
+            setTimeout(step, stepMs);
+          } else if (animType === "odo") {
+            // P2-4 翻牌滚轮：目标文本逐字符竖向滚轮（数字位滚动、非数字位淡入）
+            const targetEl = node.querySelector(".slides-countup-target") || node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
+            if (!targetEl.getAttribute("data-anim-original")) {
+              targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
+            }
+            const odoText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || "";
+            const odoDuration = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
+            runStandaloneOdo(targetEl, odoText, odoDuration);
+          }
+        });
+      }
+
+      function runSlideAnimations(container) {
+        if (!container) return;
+        const drawNodes = container.querySelectorAll(".slides-motion-draw");
+        drawNodes.forEach(node => {
+          const shapes = node.querySelectorAll("svg path, svg circle, svg line, svg polyline, svg rect, svg ellipse, svg polygon");
+          let prepared = 0;
+          shapes.forEach(shape => {
+            let len = 0;
+            try {
+              if (typeof shape.getTotalLength === "function") len = shape.getTotalLength();
+            } catch (e) { len = 0; }
+            if (!isFinite(len) || len <= 0) len = 1200;
+            shape.style.setProperty("--len", String(Math.ceil(len)));
+            prepared++;
+          });
+          if (prepared === 0) {
+            node.classList.remove("slides-motion-draw");
+            node.classList.add("slides-motion-fade-in");
+          }
+        });
+        runSlideAnimationsForList(container.querySelectorAll("[data-slides-anim]"));
+      }
+
       function renderSlide(idx, direction) {
         if (slides.length === 0) return;
         // 转场节流：正在转场时仅缓存最后一次目标页，动画结束后直达，避免快速连翻叠加动画
@@ -414,6 +536,9 @@ export function getSlideRenderingSection(): string {
           container.classList.add("slides-card-glass");
         }
 
+        currentClickBlocks = [];
+        currentClicksPlan = computeSlideClicksPlanStandalone(slide.blocks || []);
+
         maskOverlayEl = null;
         maskDividerEl = null;
         const maskDir = slide.frontmatter?.mask;
@@ -437,6 +562,8 @@ export function getSlideRenderingSection(): string {
           currentMaskConfig = null;
           currentMaskStep = 0;
         }
+        currentMaxStep = Math.max(currentClicksPlan.maxStep, currentMaskConfig ? currentMaskConfig.totalSteps : 0);
+        currentClickStep = (direction === "backward") ? currentMaxStep : 0;
 
         function createMaskElements() {
           if (!currentMaskConfig) return null;
@@ -997,108 +1124,6 @@ export function getSlideRenderingSection(): string {
         if (typeof onStandalonePageRendered === "function") onStandalonePageRendered();
         // 翻页后置钩子（P2-5）：遥控状态上报（remote 分节受构建期开关控制，关闭时不拼装）
         if (typeof onRemotePageChanged === "function") onRemotePageChanged();
-
-        function runSlideAnimations(container) {
-          if (!container) return;
-          // P1-6 SVG 描线入场准备：为 draw 预设块内描边元素计算 getTotalLength 写入 --len，
-          // 供 stroke-dashoffset 动画读取；块内无描边元素时回退 fade-in
-          const drawNodes = container.querySelectorAll(".slides-motion-draw");
-          drawNodes.forEach(node => {
-            const shapes = node.querySelectorAll("svg path, svg circle, svg line, svg polyline, svg rect, svg ellipse, svg polygon");
-            let prepared = 0;
-            shapes.forEach(shape => {
-              let len = 0;
-              try {
-                if (typeof shape.getTotalLength === "function") {
-                  len = shape.getTotalLength();
-                }
-              } catch (e) {
-                len = 0;
-              }
-              // getTotalLength 失败/不可用（兼容性与隐藏场景）时的兜底长度
-              if (!isFinite(len) || len <= 0) len = 1200;
-              shape.style.setProperty("--len", String(Math.ceil(len)));
-              prepared++;
-            });
-            if (prepared === 0) {
-              node.classList.remove("slides-motion-draw");
-              node.classList.add("slides-motion-fade-in");
-            }
-          });
-          const animNodes = container.querySelectorAll("[data-slides-anim]");
-          animNodes.forEach(node => {
-            if (node.classList.contains("v-click-hidden")) return;
-            const animType = node.getAttribute("data-slides-anim");
-            if (animType === "marquee") {
-              // P2-4 跑马灯轨道装配：目标文本写入 data-marquee-text（::after 经 attr() 双份拼接无缝循环）
-              if (node.classList.contains("slides-anim-marquee")) {
-                const trackEl = node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
-                const trackText = (trackEl.textContent || "").trim();
-                if (trackText) {
-                  trackEl.setAttribute("data-marquee-text", trackText);
-                  trackEl.classList.add("slides-marquee-track");
-                }
-              }
-              return;
-            }
-            if (animType === "countup") {
-              const targetEl = node.querySelector(".slides-countup-target") || node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
-              if (!targetEl.getAttribute("data-anim-original")) {
-                targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
-              }
-              const toVal = parseFloat(node.getAttribute("data-countup-to") || "0");
-              const fromVal = parseFloat(node.getAttribute("data-countup-from") || "0");
-              const durationVal = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
-              const decimalsVal = parseInt(node.getAttribute("data-countup-decimals") || "0", 10);
-              const prefixVal = node.getAttribute("data-countup-prefix") || "";
-              const suffixVal = node.getAttribute("data-countup-suffix") || "";
-              const startTime = performance.now();
-              const easeOutExpo = t => (t === 1 ? 1 : 1 - Math.pow(2, -10 * t));
-              function update(now) {
-                const elapsed = now - startTime;
-                const progress = Math.min(1, Math.max(0, elapsed / durationVal));
-                const current = fromVal + (toVal - fromVal) * easeOutExpo(progress);
-                targetEl.textContent = prefixVal + current.toFixed(decimalsVal) + suffixVal;
-                if (progress < 1) {
-                  requestAnimationFrame(update);
-                }
-              }
-              targetEl.textContent = prefixVal + fromVal.toFixed(decimalsVal) + suffixVal;
-              requestAnimationFrame(update);
-            } else if (animType === "typewriter") {
-              const targetEl = node.querySelector("p, h1, h2, h3, h4, h5, h6, span, code") || node;
-              if (targetEl !== node) {
-                node.classList.remove("slides-typewriter-cursor");
-                targetEl.classList.add("slides-typewriter-cursor");
-              }
-              if (!targetEl.getAttribute("data-anim-original")) {
-                targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
-              }
-              const fullText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || "";
-              const durationVal = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
-              const stepMs = durationVal / Math.max(fullText.length, 1);
-              let idx = 0;
-              targetEl.textContent = "";
-              function step() {
-                idx++;
-                targetEl.textContent = fullText.slice(0, idx);
-                if (idx < fullText.length) {
-                  setTimeout(step, stepMs);
-                }
-              }
-              setTimeout(step, stepMs);
-            } else if (animType === "odo") {
-              // P2-4 翻牌滚轮：目标文本逐字符竖向滚轮（数字位滚动、非数字位淡入）
-              const targetEl = node.querySelector(".slides-countup-target") || node.querySelector("p, h1, h2, h3, h4, h5, h6, span, strong") || node;
-              if (!targetEl.getAttribute("data-anim-original")) {
-                targetEl.setAttribute("data-anim-original", targetEl.textContent || "");
-              }
-              const odoText = targetEl.getAttribute("data-anim-original") || targetEl.textContent || "";
-              const odoDuration = parseInt(node.getAttribute("data-anim-duration") || "1500", 10);
-              runStandaloneOdo(targetEl, odoText, odoDuration);
-            }
-          });
-        }
         runSlideAnimations(container);
       }
 

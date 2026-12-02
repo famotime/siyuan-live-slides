@@ -179,6 +179,15 @@ export function getBlockRenderingSection(): string {
       function renderBlock(block, extraClass) {
         const div = document.createElement("div");
         div.className = "slide-block" + (extraClass ? " " + extraClass : "");
+        if (!isRenderingOverviewThumb && currentClicksPlan && block) {
+          const bid = block.id || block.blockId;
+          const clickRule = currentClicksPlan.blockMap.get(block) || (bid ? currentClicksPlan.idMap.get(bid) : null);
+          if (clickRule && clickRule.type !== "always") {
+            const clickCls = getBlockClickStatusStandalone(block, currentClickStep, currentClicksPlan);
+            div.classList.add(clickCls);
+            currentClickBlocks.push({ el: div, block: block });
+          }
+        }
         const rawBlockStyle = (block && (block.attributes?.style || block.ial?.style)) || "";
         if (rawBlockStyle) {
           div.style.cssText = rawBlockStyle;

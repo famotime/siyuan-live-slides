@@ -305,7 +305,14 @@ export function getOverviewLayerSection(): string {
         const idx = Number(card.dataset.idx);
         const slide = slides[idx];
         const canvas = card.querySelector(".slides-overview-canvas");
-        if (slide && canvas) buildOverviewThumbInto(canvas, slide);
+        if (slide && canvas) {
+          isRenderingOverviewThumb = true;
+          try {
+            buildOverviewThumbInto(canvas, slide);
+          } finally {
+            isRenderingOverviewThumb = false;
+          }
+        }
         card.dataset.rendered = "1";
       }
 
