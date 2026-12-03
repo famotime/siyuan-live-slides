@@ -871,7 +871,7 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       100% { transform: translate3d(0, 0, 0); }
     }
 
-    /* snow 雪粒子双层粒径：粒子颜色取 currentColor（主题文字色）自动完成亮暗底适配（亮色底深粒子、暗色底亮粒子） */
+    /* snow 16 层互质平铺粒径 + 3 景深视差飘落 + 相位错开的微风摆动：颜色取 currentColor 自动适配亮暗底 */
     .slides-bg-motion-snow::after {
       content: "";
       position: absolute;
@@ -879,17 +879,36 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
       z-index: -1;
       pointer-events: none;
       background-image:
-        radial-gradient(3px 3px at 24px 36px, color-mix(in srgb, currentColor 62%, transparent) 49%, transparent 53%),
-        radial-gradient(2.2px 2.2px at 132px 118px, color-mix(in srgb, currentColor 50%, transparent) 49%, transparent 53%),
-        radial-gradient(1.6px 1.6px at 210px 52px, color-mix(in srgb, currentColor 40%, transparent) 49%, transparent 53%),
-        radial-gradient(2.6px 2.6px at 186px 214px, color-mix(in srgb, currentColor 54%, transparent) 49%, transparent 53%);
-      background-size: 260px 300px;
-      opacity: 0.7;
-      animation: slidesBgSnowFall 14s linear infinite;
+        radial-gradient(3.8px 3.8px at 121px 38px, color-mix(in srgb, currentColor 60%, transparent) 34%, transparent 72%),
+        radial-gradient(3.4px 3.4px at 21px 230px, color-mix(in srgb, currentColor 56%, transparent) 36%, transparent 70%),
+        radial-gradient(4px 4px at 428px 90px, color-mix(in srgb, currentColor 58%, transparent) 32%, transparent 74%),
+        radial-gradient(3.2px 3.2px at 327px 304px, color-mix(in srgb, currentColor 52%, transparent) 38%, transparent 68%),
+        radial-gradient(2.6px 2.6px at 116px 130px, color-mix(in srgb, currentColor 50%, transparent) 42%, transparent 64%),
+        radial-gradient(2.3px 2.3px at 29px 335px, color-mix(in srgb, currentColor 46%, transparent) 44%, transparent 62%),
+        radial-gradient(2.8px 2.8px at 401px 200px, color-mix(in srgb, currentColor 48%, transparent) 40%, transparent 66%),
+        radial-gradient(2.2px 2.2px at 315px 39px, color-mix(in srgb, currentColor 44%, transparent) 44%, transparent 62%),
+        radial-gradient(2.5px 2.5px at 197px 278px, color-mix(in srgb, currentColor 46%, transparent) 42%, transparent 64%),
+        radial-gradient(2.1px 2.1px at 35px 102px, color-mix(in srgb, currentColor 42%, transparent) 44%, transparent 62%),
+        radial-gradient(1.7px 1.7px at 290px 329px, color-mix(in srgb, currentColor 38%, transparent) 46%, transparent 62%),
+        radial-gradient(1.5px 1.5px at 240px 162px, color-mix(in srgb, currentColor 34%, transparent) 48%, transparent 60%),
+        radial-gradient(1.8px 1.8px at 160px 440px, color-mix(in srgb, currentColor 36%, transparent) 46%, transparent 62%),
+        radial-gradient(1.4px 1.4px at 52px 250px, color-mix(in srgb, currentColor 32%, transparent) 48%, transparent 60%),
+        radial-gradient(1.6px 1.6px at 494px 41px, color-mix(in srgb, currentColor 35%, transparent) 46%, transparent 62%),
+        radial-gradient(1.4px 1.4px at 389px 353px, color-mix(in srgb, currentColor 30%, transparent) 48%, transparent 60%);
+      background-size: 443px 349px, 509px 367px, 571px 383px, 631px 401px, 397px 359px, 461px 379px, 523px 409px, 587px 431px, 647px 449px, 421px 467px, 373px 439px, 433px 463px, 491px 499px, 557px 521px, 613px 547px, 677px 577px;
+      opacity: 0.72;
+      animation: slidesBgSnowFall 34s linear infinite;
     }
     @keyframes slidesBgSnowFall {
-      from { background-position: 0 0, 0 0, 0 0, 0 0; }
-      to { background-position: 0 300px, 0 300px, 0 300px, 0 300px; }
+      0% { background-position: 7px 0px, 14px 0px, -22px 0px, -15px 0px, 15px 0px, -1px 0px, -19px 0px, 15px 0px, -10px 0px, -5px 0px, 12px 0px, 3px 0px, -13px 0px, 4px 0px, -5px 0px, -5px 0px; }
+      12.5% { background-position: 23px 131px, -2px 138px, -23px 144px, -2px 150px, 18px 90px, -12px 95px, -8px 102px, 9px 108px, -17px 112px, 6px 117px, 10px 55px, -5px 58px, -11px 62px, 9px 65px, -10px 68px, 1px 72px; }
+      25% { background-position: 25px 262px, -17px 275px, -10px 287px, 13px 301px, 10px 180px, -16px 190px, 7px 205px, -3px 216px, -14px 225px, 13px 234px, 3px 110px, -10px 116px, -2px 125px, 8px 130px, -10px 137px, 7px 144px; }
+      37.5% { background-position: 13px 393px, -22px 413px, 8px 431px, 20px 451px, -3px 269px, -10px 284px, 18px 307px, -12px 323px, -3px 337px, 13px 350px, -6px 165px, -9px 174px, 7px 187px, 2px 195px, -4px 205px, 8px 216px; }
+      50% { background-position: -7px 524px, -14px 551px, 22px 575px, 15px 602px, -15px 359px, 1px 379px, 19px 409px, -15px 431px, 10px 449px, 5px 467px, -12px 220px, -3px 232px, 13px 250px, -5px 261px, 5px 274px, 5px 289px; }
+      62.5% { background-position: -23px 654px, 2px 688px, 23px 718px, 2px 752px, -18px 449px, 12px 474px, 8px 511px, -9px 539px, 17px 561px, -6px 584px, -10px 274px, 5px 289px, 11px 312px, -9px 326px, 10px 342px, -1px 361px; }
+      75% { background-position: -25px 785px, 17px 826px, 10px 862px, -13px 902px, -10px 539px, 16px 569px, -7px 614px, 3px 647px, 14px 674px, -13px 701px, -3px 329px, 10px 347px, 2px 374px, -8px 391px, 10px 410px, -7px 433px; }
+      87.5% { background-position: -13px 916px, 22px 963px, -8px 1005px, -20px 1053px, 3px 628px, 10px 663px, -18px 716px, 12px 754px, 3px 786px, -13px 817px, 6px 384px, 9px 405px, -7px 437px, -2px 456px, 4px 479px, -8px 505px; }
+      100% { background-position: 7px 1047px, 14px 1101px, -22px 1149px, -15px 1203px, 15px 718px, -1px 758px, -19px 818px, 15px 862px, -10px 898px, -5px 934px, 12px 439px, 3px 463px, -13px 499px, 4px 521px, -5px 547px, -5px 577px; }
     }
 
     /* grid-flow 透视地网滚动（借鉴 lanshu 03-aurora floor）——常驻循环动画，功耗敏感点同 aurora */

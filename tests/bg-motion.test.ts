@@ -157,6 +157,31 @@ describe("双端运行时挂类与样式", () => {
     expect(sandboxHtml).toMatch(/\.is-capturing \.slides-bg-motion-aurora::after,[\s\S]*?\.is-capturing \.slides-bg-kenburns-out::before \{/)
   })
 
+  it("snow 飘雪采用多组互质平铺尺寸与视差微摆关键帧，双端保持一致", () => {
+    const extractSnowBlock = (css: string) => {
+      const m = css.match(/\.slides-bg-motion-snow::after\s*\{[\s\S]*?@keyframes slidesBgSnowFall\s*\{[\s\S]*?\n\s*\}/)
+      return m ? m[0].replace(/\r\n/g, "\n").trim() : ""
+    }
+    const standaloneSnow = extractSnowBlock(extraStyles)
+    const sandboxSnow = extractSnowBlock(sandboxHtml)
+    expect(standaloneSnow).toBeTruthy()
+    expect(sandboxSnow).toBe(standaloneSnow)
+
+    const sizeMatch = standaloneSnow.match(/background-size:\s*([^;]+);/)
+    expect(sizeMatch).not.toBeNull()
+    const tileSizes = sizeMatch![1].split(",").map((s) => s.trim())
+    // 至少 12 层雪粒子且平铺尺寸各不相同（打破单一网格周期重复）
+    expect(tileSizes.length).toBeGreaterThanOrEqual(12)
+    expect(new Set(tileSizes).size).toBe(tileSizes.length)
+
+    // 关键帧终态应包含不同纵横位移实现视差下落与微风摆动
+    const endMatch = standaloneSnow.match(/100%\s*\{\s*background-position:\s*([^;]+);/)
+    expect(endMatch).not.toBeNull()
+    const endPositions = endMatch![1].split(",").map((s) => s.trim())
+    expect(endPositions.length).toBe(tileSizes.length)
+    expect(new Set(endPositions).size).toBe(tileSizes.length)
+  })
+
   it("沙箱背景层负 z-index 叠加不干扰蒙版层（伪元素层分配 ::before 供推拉 / ::after 供动效）", () => {
     expect(sandboxHtml).toContain(".slides-bg-kenburns-in::before")
     expect(sandboxHtml).toContain(".slides-bg-motion-snow::after")
