@@ -35,11 +35,12 @@ describe("VisualListRenderer (列表渲染器与复合块拆解)", () => {
   })
 
   it("renderMarkdownList 应支持嵌套列表项与缩进层级样式", () => {
-    const nestedMd = "- 父级 1\n  - 子级 1.1\n    - 孙级 1.1.1"
+    const nestedMd = "- 父级 1\n  - 子级 1.1\n    - 孙级 1.1.1\n      - 曾孙级 1.1.1.1"
     const html = renderMarkdownList(nestedMd)
     expect(html).toContain("slide-list-item--nested")
-    expect(html).toContain("margin-left:1.25em")
-    expect(html).toContain("margin-left:2.50em")
+    expect(html).toContain("margin-left:1.25em;list-style-type:circle !important;")
+    expect(html).toContain("margin-left:2.50em;list-style-type:square !important;")
+    expect(html).toContain("margin-left:3.75em;list-style-type:square !important;")
   })
 
   it("renderMarkdownList 应支持列表项下属多媒体资源 (GIF / 图片 / 视频)", () => {

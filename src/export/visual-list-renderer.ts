@@ -260,7 +260,7 @@ export function renderMarkdownList(
       : ""
     const level = baseLevel + (item.level || 0)
     const markerStyle = item.type === "unordered"
-      ? `list-style-type:${level % 2 === 1 ? "circle" : "square"} !important;`
+      ? `list-style-type:${level === 1 ? "circle" : "square"} !important;`
       : (item.type === "ordered" ? "list-style-type:decimal !important;" : "")
     const nestedStyle = level > 0
       ? ` style="--slides-list-level:${level};margin-left:${(level * 1.25).toFixed(2)}em;${markerStyle}"`

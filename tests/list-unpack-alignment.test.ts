@@ -694,4 +694,224 @@ describe("列表项解包与对齐一致性 (解决同列表块末项偏左问�
     expect(clientHtml).toContain("start=\"${orderedStart}\"")
     expect(clientHtml).toContain("value=\"${item.order}\"")
   })
+
+  it("场景 16：常规单栏 4 级嵌套无序列表（末级为单段落无属性）统一拆包并逐级递增缩进，第 3 级起固定为 square", async () => {
+    const { renderSlideBlocksToHtml } = await import("../src/export/markdown-renderer")
+
+    const doc = buildSlidesDocument("doc-deep-nested-ul", {}, [
+      { id: "h-title", type: "h", markdown: "## 标题", content: "标题" },
+      {
+        id: "l-1",
+        type: "l",
+        subType: "u",
+        children: [
+          {
+            id: "i-1",
+            type: "i",
+            children: [
+              { id: "p-1", type: "p", markdown: "111", content: "111" },
+              {
+                id: "l-2",
+                type: "l",
+                subType: "u",
+                children: [
+                  {
+                    id: "i-2",
+                    type: "i",
+                    children: [
+                      { id: "p-2", type: "p", markdown: "1234-L2", content: "1234-L2" },
+                      {
+                        id: "l-3",
+                        type: "l",
+                        subType: "u",
+                        children: [
+                          {
+                            id: "i-3",
+                            type: "i",
+                            children: [
+                              { id: "p-3", type: "p", markdown: "1234-L3", content: "1234-L3" },
+                              {
+                                id: "l-4",
+                                type: "l",
+                                subType: "u",
+                                children: [
+                                  {
+                                    id: "i-4",
+                                    type: "i",
+                                    children: [{ id: "p-4", type: "p", markdown: "1234-L4", content: "1234-L4" }],
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+    ])
+
+    const blocks = doc.slides[0].blocks
+    const b1 = blocks.find((b) => b.id === "p-1")
+    const b2 = blocks.find((b) => b.id === "p-2")
+    const b3 = blocks.find((b) => b.id === "p-3")
+    const b4 = blocks.find((b) => b.id === "p-4")
+
+    expect(b1?.isListItem).toBe(true)
+    expect(b1?.listLevel).toBe(0)
+    expect(b2?.isListItem).toBe(true)
+    expect(b2?.listLevel).toBe(1)
+    expect(b3?.isListItem).toBe(true)
+    expect(b3?.listLevel).toBe(2)
+    expect(b4?.isListItem).toBe(true)
+    expect(b4?.listLevel).toBe(3)
+
+    const slideHtml = renderSlideBlocksToHtml(doc.slides[0])
+    expect(slideHtml).toContain("--slides-list-level:1;margin-left:1.25em;list-style-type:circle !important;")
+    expect(slideHtml).toContain("--slides-list-level:2;margin-left:2.50em;list-style-type:square !important;")
+    expect(slideHtml).toContain("--slides-list-level:3;margin-left:3.75em;list-style-type:square !important;")
+  })
+
+  it("场景 17：常规单栏 3 级嵌套有序列表与超级块内嵌套 3 级列表均持续递增 listLevel 且有序序号保持 decimal", async () => {
+    const doc = buildSlidesDocument("doc-deep-nested-ol", {}, [
+      {
+        id: "ol-1",
+        type: "l",
+        subType: "o",
+        children: [
+          {
+            id: "oi-1",
+            type: "i",
+            children: [
+              { id: "op-1", type: "p", markdown: "一级", content: "一级" },
+              {
+                id: "ol-2",
+                type: "l",
+                subType: "o",
+                children: [
+                  {
+                    id: "oi-2",
+                    type: "i",
+                    children: [
+                      { id: "op-2", type: "p", markdown: "二级", content: "二级" },
+                      {
+                        id: "ol-3",
+                        type: "l",
+                        subType: "o",
+                        children: [
+                          {
+                            id: "oi-3",
+                            type: "i",
+                            children: [{ id: "op-3", type: "p", markdown: "三级", content: "三级" }],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        id: "sb-cols-nested",
+        type: "NodeSuperBlock",
+        subType: "col",
+        children: [
+          {
+            id: "sb-l1",
+            type: "l",
+            subType: "u",
+            children: [
+              {
+                id: "sb-i1",
+                type: "i",
+                children: [
+                  { id: "sb-p1", type: "p", markdown: "栏内一级", content: "栏内一级" },
+                  {
+                    id: "sb-l2",
+                    type: "l",
+                    subType: "u",
+                    children: [
+                      {
+                        id: "sb-i2",
+                        type: "i",
+                        children: [
+                          { id: "sb-p2", type: "p", markdown: "栏内二级", content: "栏内二级" },
+                          {
+                            id: "sb-l3",
+                            type: "l",
+                            subType: "u",
+                            children: [
+                              {
+                                id: "sb-i3",
+                                type: "i",
+                                children: [{ id: "sb-p3", type: "p", markdown: "栏内三级", content: "栏内三级" }],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+          { id: "sb-r", type: "p", markdown: "右栏", content: "右栏" },
+        ],
+      },
+    ])
+
+    const blocks = doc.slides[0].blocks
+    expect(blocks.find((b) => b.id === "op-1")?.listLevel).toBe(0)
+    expect(blocks.find((b) => b.id === "op-2")?.listLevel).toBe(1)
+    expect(blocks.find((b) => b.id === "op-3")?.listLevel).toBe(2)
+
+    const sbBlock = blocks.find((b) => b.id === "sb-cols-nested")!
+    const sbLeftItems = sbBlock.children?.[0]?.children || []
+    expect(sbLeftItems.find((b) => b.id === "sb-p1")?.listLevel).toBe(0)
+    expect(sbLeftItems.find((b) => b.id === "sb-p2")?.listLevel).toBe(1)
+    expect(sbLeftItems.find((b) => b.id === "sb-p3")?.listLevel).toBe(2)
+
+    const html3 = convertBlockToHtml(blocks.find((b) => b.id === "op-3")!)
+    expect(html3).toContain("margin-left:2.50em;list-style-type:decimal !important;")
+  })
+
+  it("场景 18：四端渲染器第 3 级起固定为 square 且包含相邻拆包列表块间距收敛样式", async () => {
+    const fs = await import("fs")
+    const path = await import("path")
+    const { generateStandaloneExportStyles } = await import("../src/export/standalone-template-styles")
+    const { generatePdfExportStyles } = await import("../src/export/pdf-template-styles")
+    const { getBlockRenderingSection } = await import("../src/export/standalone-runtime-sections/block-rendering")
+
+    const clientHtml = fs.readFileSync(
+      path.join(__dirname, "../public/slides-client/index.html"),
+      "utf8",
+    )
+    const thumbScss = fs.readFileSync(
+      path.join(__dirname, "../src/ui/tab/SlidesPresenterThumbnail.scss"),
+      "utf8",
+    )
+    const runtimeCode = getBlockRenderingSection()
+
+    expect(clientHtml).toContain("level === 1 ? 'circle' : 'square'")
+    expect(runtimeCode).toContain("lvl === 1 ? 'circle' : 'square'")
+
+    for (const styleContent of [
+      clientHtml,
+      thumbScss,
+      generateStandaloneExportStyles(),
+      generatePdfExportStyles(),
+    ]) {
+      expect(styleContent).toContain(":has(> :is(ul, ol):only-child")
+      expect(styleContent).toContain("ul ul ul")
+    }
+  })
 })

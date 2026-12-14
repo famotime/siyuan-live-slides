@@ -2586,6 +2586,12 @@
       margin-top: 4px !important;
       margin-bottom: 4px !important;
     }
+    .layout-two-cols ul ul ul,
+    .layout-three-cols ul ul ul,
+    .three-cols-col ul ul ul {
+      list-style: square !important;
+      list-style-type: square !important;
+    }
 
     /* 分栏内默认块级元素（标题、段落、引用等）：按内容自然包裹，严禁均分列高产生巨大空隙 */
     .two-cols-left .slide-block,
@@ -3796,6 +3802,23 @@
       display: list-item !important;
       margin-bottom: var(--slides-list-gap, 6px);
     }
+    /* 相邻纯拆包列表块垂直间距收敛：消除连续列表项块间叠加的块间距与 ul 外边距 */
+    .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child):has(+ .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child)) {
+      margin-bottom: 0 !important;
+      padding-bottom: 0 !important;
+    }
+    .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child):has(+ .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child)) :is(ul, ol) {
+      margin-bottom: 0 !important;
+    }
+    .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child):has(+ .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child)) li:last-child {
+      margin-bottom: var(--slides-list-gap, 6px) !important;
+    }
+    .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) + .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) {
+      padding-top: 0 !important;
+    }
+    .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) + .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) :is(ul, ol) {
+      margin-top: 0 !important;
+    }
     .slide-task-item {
       list-style: none;
       margin-left: -20px;
@@ -4183,6 +4206,9 @@
     .slide-superblock-col > .slide-block.slide-superblock--col,
     .slide-superblock--row > .slide-block.slide-superblock--col {
       display: grid !important;
+    }
+    :is(.slide-superblock-col, .slide-superblock--row) > .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) + .slide-block:not(.slide-superblock):has(> :is(ul, ol):only-child, > div[style*="contents"]:only-child > :is(ul, ol):only-child) {
+      margin-top: calc(var(--slides-block-gap, 14px) * -0.75) !important;
     }
     .slide-superblock-col > .slide-block:has(img),
     .slide-superblock-col > .slide-block:has(video),
@@ -10677,7 +10703,7 @@
               : ""
             const level = baseLevel + (item.level || 0)
             const markerStyle = item.type === 'unordered'
-              ? `list-style-type:${level % 2 === 1 ? 'circle' : 'square'} !important;`
+              ? `list-style-type:${level === 1 ? 'circle' : 'square'} !important;`
               : (item.type === 'ordered' ? 'list-style-type:decimal !important;' : '')
             const nestedStyle = level > 0
               ? ` style="--slides-list-level:${level};margin-left:${(level * 1.25).toFixed(2)}em;${markerStyle}"`

@@ -926,6 +926,29 @@ export function generatePdfExportStyles(options?: {
       margin-top: 4px !important;
       margin-bottom: 4px !important;
     }
+    .layout-two-cols ul ul ul,
+    .layout-three-cols ul ul ul,
+    .three-cols-col ul ul ul,
+    .pdf-col ul ul ul {
+      list-style: square !important;
+      list-style-type: square !important;
+    }
+    /* 相邻纯拆包列表块垂直间距收敛 */
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) {
+      margin-bottom: 0 !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) :is(ul, ol) {
+      margin-bottom: 0 !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) li:last-child {
+      margin-bottom: var(--slides-list-gap, 6px) !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) + :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) :is(ul, ol) {
+      margin-top: 0 !important;
+    }
+    .pdf-col > :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) + :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) {
+      margin-top: calc(var(--slides-block-gap, 14px) * -1) !important;
+    }
     /* 列表项内嵌标题与说明排版 */
     .slide-list-item-title,
     .pdf-list li > h1,

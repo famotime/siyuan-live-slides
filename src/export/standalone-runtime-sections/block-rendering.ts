@@ -583,7 +583,7 @@ export function getBlockRenderingSection(): string {
             const hasHeading = lines.some(l => /^#{1,6}\\s+/.test(l));
             const lvl = baseLevel + (it.level || 0);
             const markerCss = it.type === 'unordered'
-              ? ('list-style-type:' + (lvl % 2 === 1 ? 'circle' : 'square') + ' !important;')
+              ? ('list-style-type:' + (lvl === 1 ? 'circle' : 'square') + ' !important;')
               : (it.type === 'ordered' ? 'list-style-type:decimal !important;' : '');
             const nStyle = lvl > 0 ? ' style="--slides-list-level:' + lvl + ';margin-left:' + (lvl * 1.25).toFixed(2) + 'em;' + markerCss + '"' : "";
             const nClass = lvl > 0 ? " slide-list-item--nested" : "";

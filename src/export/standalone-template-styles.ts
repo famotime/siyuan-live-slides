@@ -763,6 +763,13 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       margin-top: 4px !important;
       margin-bottom: 4px !important;
     }
+    .layout-two-cols ul ul ul,
+    .layout-three-cols ul ul ul,
+    .three-cols-col ul ul ul,
+    .pdf-col ul ul ul {
+      list-style: square !important;
+      list-style-type: square !important;
+    }
 
     /* 列表项内嵌标题与说明排版 */
     .slide-list-item-title,
@@ -951,6 +958,20 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       box-sizing: border-box !important;
       overflow: hidden !important;
       margin-bottom: 0 !important;
+    }
+
+    /* 相邻纯拆包列表块垂直间距收敛：消除连续列表项块间叠加的块间隔与 ul 外边距 */
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) {
+      margin-bottom: 0 !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) :is(ul, ol) {
+      margin-bottom: 0 !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child):has(+ :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child)) li:last-child {
+      margin-bottom: var(--slides-list-gap, 6px) !important;
+    }
+    :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) + :is(.slide-block, .pdf-block):not(.slide-superblock):has(> :is(ul, ol):only-child) :is(ul, ol) {
+      margin-top: 0 !important;
     }
 
     /* 列内列表项的标题与段落文字：固定高度，不压缩 */

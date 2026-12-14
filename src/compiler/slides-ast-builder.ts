@@ -723,6 +723,7 @@ export function buildSlidesDocument(
           hasUnpackChild ||
           elemAttrs.slot ||
           elemAttrs.clicks ||
+          Boolean(inheritedContext?.isParentListUnpacked) ||
           (isColContext && !inheritedContext?.isInsideSuperBlock)
         )
       ) {
@@ -753,6 +754,7 @@ export function buildSlidesDocument(
             defaultAlign: elemAttrs.align || inheritedContext?.defaultAlign,
             isParentListUnpacked: true,
             isListItem: true,
+            isListContinuation: false,
             listLevel: nextListLevel,
             listLevelOffset: inheritedContext?.listLevelOffset ?? 0,
             isParentMarkerStripped: false,
@@ -774,6 +776,7 @@ export function buildSlidesDocument(
         (!itemNode.markdown && Boolean(itemNode.children && itemNode.children.length > 0))
 
       if (
+        !isListContainerType(itemNode.type) &&
         isListItemNode(itemNode) &&
         itemNode.children &&
         itemNode.children.length > 0 &&
