@@ -60,9 +60,12 @@ class MockElement {
   }
 
   matches(sel: string): boolean {
+    if (sel.includes("[data-node-id]") && this.nodeId) return true
     if (sel.includes("NodeList") && (this.type === "NodeList" || this.classes.has("list"))) return true
     if (sel.includes("NodeListItem") && (this.type === "NodeListItem" || this.classes.has("li"))) return true
     if (sel.includes("protyle-wysiwyg") && this.classes.has("protyle-wysiwyg")) return true
+    if (sel.includes(".fn__none") && this.classes.has("fn__none")) return true
+    if (sel.includes(".layout__wnd--active") && this.classes.has("layout__wnd--active")) return true
     return false
   }
 
@@ -124,10 +127,12 @@ class MockElement {
 describe("SuperBlock Transform & Multi-block / List Items Merge", () => {
   let mockEditor: MockElement
   let originalDocument: any
+  let originalWindow: any
 
   beforeEach(() => {
     vi.restoreAllMocks()
     originalDocument = (globalThis as any).document
+    originalWindow = (globalThis as any).window
     mockEditor = new MockElement("doc-root", "NodeDocument", ["protyle-wysiwyg"])
 
     ;(globalThis as any).document = {
@@ -143,6 +148,7 @@ describe("SuperBlock Transform & Multi-block / List Items Merge", () => {
 
   afterEach(() => {
     ;(globalThis as any).document = originalDocument
+    ;(globalThis as any).window = originalWindow
   })
 
   describe("generateBlockId", () => {
@@ -386,6 +392,174 @@ describe("SuperBlock Transform & Multi-block / List Items Merge", () => {
       })
       expect(res.success).toBe(false)
       expect(res.error).toContain("请在编辑区选中多个块")
+    })
+  })
+
+  describe("Native Cross-Block Selection & Multi-Tab Editor Resolution (Bugfix)", () => {
+    it("should enable conversion and convert 3 list items selected via native cross-block Range even when activeBlockId is outside the list", async () => {
+      const outsideP = new MockElement("outside-p", "NodeParagraph", ["p"])
+      const listRoot = new MockElement("list-root", "NodeList", ["list"], { "data-subtype": "u" })
+      const li1 = new MockElement("li-1", "NodeListItem", ["li"])
+      const p1 = new MockElement("p-1", "NodeParagraph", ["p"])
+      const li2 = new MockElement("li-2", "NodeListItem", ["li"])
+      const p2 = new MockElement("p-2", "NodeParagraph", ["p"])
+      const li3 = new MockElement("li-3", "NodeListItem", ["li"])
+      const p3 = new MockElement("p-3", "NodeParagraph", ["p"])
+      const li4 = new MockElement("li-4", "NodeListItem", ["li"])
+      const p4 = new MockElement("p-4", "NodeParagraph", ["p"])
+      li1.appendChild(p1)
+      li2.appendChild(p2)
+      li3.appendChild(p3)
+      li4.appendChild(p4)
+      listRoot.appendChild(li1)
+      listRoot.appendChild(li2)
+      listRoot.appendChild(li3)
+      listRoot.appendChild(li4)
+      mockEditor.appendChild(outsideP)
+      mockEditor.appendChild(listRoot)
+
+      const removeAllRanges = vi.fn()
+      ;(globalThis as any).window = {
+        getSelection: vi.fn(() => ({
+          rangeCount: 1,
+          isCollapsed: false,
+          getRangeAt: () => ({
+            startContainer: { nodeType: 3, parentElement: p1 },
+            endContainer: { nodeType: 3, parentElement: p3 },
+            startOffset: 0,
+            endOffset: 4,
+          }),
+          removeAllRanges,
+        })),
+      }
+
+      // 即使 activeBlockId 因跨块拦截仍停留在列表外的 outside-p，也应识别出同一列表的 3 个列表项
+      expect(checkCanConvertToSuperBlock("outside-p", "NodeParagraph")).toBe(true)
+
+      const performTxSpy = vi.spyOn(api, "performTransactions").mockResolvedValue({ code: 0, data: null })
+      const res = await executeConvertToSuperBlock({
+        currentDocId: "doc-root",
+        activeBlockId: "outside-p",
+      })
+
+      expect(res.success).toBe(true)
+      expect(res.colCount).toBe(3)
+      const tx = performTxSpy.mock.calls[0][0][0]
+      // 仅拆出 li-1, li-2, li-3，保留原列表及 li-4
+      const moveOps = tx.doOperations.filter(op => op.action === "move")
+      expect(moveOps.map(op => op.id)).toEqual(["li-1", "li-2", "li-3"])
+      expect(tx.doOperations.some(op => op.action === "delete" && op.id === "list-root")).toBe(false)
+      expect(removeAllRanges).toHaveBeenCalledTimes(1)
+    })
+
+    it("should handle backward native cross-block Range selection across all 3 list items in document order", async () => {
+      const listRoot = new MockElement("list-root", "NodeList", ["list"], { "data-subtype": "o" })
+      const li1 = new MockElement("li-1", "NodeListItem", ["li"])
+      const p1 = new MockElement("p-1", "NodeParagraph", ["p"])
+      const li2 = new MockElement("li-2", "NodeListItem", ["li"])
+      const p2 = new MockElement("p-2", "NodeParagraph", ["p"])
+      const li3 = new MockElement("li-3", "NodeListItem", ["li"])
+      const p3 = new MockElement("p-3", "NodeParagraph", ["p"])
+      li1.appendChild(p1)
+      li2.appendChild(p2)
+      li3.appendChild(p3)
+      listRoot.appendChild(li1)
+      listRoot.appendChild(li2)
+      listRoot.appendChild(li3)
+      mockEditor.appendChild(listRoot)
+
+      ;(globalThis as any).window = {
+        getSelection: vi.fn(() => ({
+          rangeCount: 1,
+          isCollapsed: false,
+          getRangeAt: () => ({
+            startContainer: { nodeType: 3, parentElement: p3 },
+            endContainer: { nodeType: 3, parentElement: p1 },
+            startOffset: 2,
+            endOffset: 0,
+          }),
+          removeAllRanges: vi.fn(),
+        })),
+      }
+
+      expect(checkCanConvertToSuperBlock("outside-p", "NodeParagraph")).toBe(true)
+      const performTxSpy = vi.spyOn(api, "performTransactions").mockResolvedValue({ code: 0, data: null })
+      const res = await executeConvertToSuperBlock({
+        currentDocId: "doc-root",
+        activeBlockId: "outside-p",
+      })
+
+      expect(res.success).toBe(true)
+      expect(res.colCount).toBe(3)
+      const tx = performTxSpy.mock.calls[0][0][0]
+      const moveOps = tx.doOperations.filter(op => op.action === "move")
+      expect(moveOps.map(op => op.id)).toEqual(["li-1", "li-2", "li-3"])
+      expect(tx.doOperations.some(op => op.action === "delete" && op.id === "list-root")).toBe(true)
+    })
+
+    it("should keep button disabled for single-block text selection outside a list", () => {
+      const p1 = new MockElement("p-1", "NodeParagraph", ["p"])
+      mockEditor.appendChild(p1)
+
+      ;(globalThis as any).window = {
+        getSelection: vi.fn(() => ({
+          rangeCount: 1,
+          isCollapsed: false,
+          getRangeAt: () => ({
+            startContainer: { nodeType: 3, parentElement: p1 },
+            endContainer: { nodeType: 3, parentElement: p1 },
+            startOffset: 0,
+            endOffset: 3,
+          }),
+        })),
+      }
+
+      expect(checkCanConvertToSuperBlock("p-1", "NodeParagraph")).toBe(false)
+    })
+
+    it("should ignore hidden .fn__none tabs inside .layout__wnd--active and pick the visible editor with selection", async () => {
+      const wnd = new MockElement("wnd-1", "Wnd", ["layout__wnd--active"])
+      const hiddenTab = new MockElement("tab-hidden", "Tab", ["fn__none"])
+      const hiddenEditor = new MockElement("doc-hidden", "NodeDocument", ["protyle-wysiwyg"])
+      hiddenTab.appendChild(hiddenEditor)
+
+      const visibleTab = new MockElement("tab-visible", "Tab", ["layout__tab--active"])
+      const visibleEditor = new MockElement("doc-visible", "NodeDocument", ["protyle-wysiwyg"])
+      const listRoot = new MockElement("list-vis", "NodeList", ["list"], { "data-subtype": "u" })
+      const li1 = new MockElement("v-li-1", "NodeListItem", ["li", "protyle-wysiwyg--select"])
+      const li2 = new MockElement("v-li-2", "NodeListItem", ["li", "protyle-wysiwyg--select"])
+      const li3 = new MockElement("v-li-3", "NodeListItem", ["li", "protyle-wysiwyg--select"])
+      listRoot.appendChild(li1)
+      listRoot.appendChild(li2)
+      listRoot.appendChild(li3)
+      visibleEditor.appendChild(listRoot)
+      visibleTab.appendChild(visibleEditor)
+
+      wnd.appendChild(hiddenTab)
+      wnd.appendChild(visibleTab)
+
+      ;(globalThis as any).document = {
+        querySelector: vi.fn((sel: string) => {
+          if (sel.includes(".protyle-wysiwyg")) return hiddenEditor
+          return visibleEditor.querySelector(sel)
+        }),
+        querySelectorAll: vi.fn((sel: string) => {
+          if (sel === ".protyle-wysiwyg") return [hiddenEditor, visibleEditor]
+          return []
+        }),
+      }
+
+      expect(checkCanConvertToSuperBlock("v-li-1", "NodeListItem")).toBe(true)
+
+      const performTxSpy = vi.spyOn(api, "performTransactions").mockResolvedValue({ code: 0, data: null })
+      const res = await executeConvertToSuperBlock({
+        currentDocId: "doc-visible",
+        activeBlockId: "v-li-1",
+      })
+      expect(res.success).toBe(true)
+      expect(res.colCount).toBe(3)
+      const moveOps = performTxSpy.mock.calls[0][0][0].doOperations.filter(op => op.action === "move")
+      expect(moveOps.map(op => op.id)).toEqual(["v-li-1", "v-li-2", "v-li-3"])
     })
   })
 })

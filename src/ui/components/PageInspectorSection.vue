@@ -497,6 +497,7 @@
           :class="{ 'is-disabled': !canConvertToSuperBlock }"
           :disabled="!canConvertToSuperBlock"
           :aria-label="canConvertToSuperBlock ? '将当前选中的多个块或列表项合并为横向超级块' : '请在编辑区选中多个块，或选中一个列表/列表项'"
+          @mousedown.prevent
           @click="$emit('convertToSuperBlock')"
         >
           <SlidesIcon name="columns" />

@@ -20,33 +20,192 @@ export function generateBlockId(): string {
 }
 
 /**
- * 查找当前处于激活/可见状态的主编辑区
+ * 判断编辑器元素是否处于可见激活态（排除思源隐藏页签 .fn__none 与 inert 容器）
  */
-function findActiveEditor(): HTMLElement | null {
+function isVisibleEditor(el: HTMLElement | null | undefined): el is HTMLElement {
+  if (!el) return false
+  if (typeof el.closest === "function" && el.closest(".fn__none, [inert]")) {
+    return false
+  }
+  return true
+}
+
+/**
+ * 获取当前浏览器非折叠原生文本选区 Range
+ */
+function getActiveSelectionRange(): Range | null {
+  try {
+    const win = typeof window !== "undefined" ? window : (globalThis as any).window
+    const sel = typeof win?.getSelection === "function" ? win.getSelection() : null
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed || typeof sel.getRangeAt !== "function") {
+      return null
+    }
+    return sel.getRangeAt(0) || null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 兼容真实 DOM 与轻量测试 Mock 的祖先包含判断
+ */
+function isNodeInsideContainer(container: HTMLElement, node: Node | null | undefined): boolean {
+  if (!container || !node) return false
+  if (typeof container.contains === "function") {
+    try {
+      return container.contains(node)
+    } catch {
+      // 降级到父链遍历
+    }
+  }
+  let cur: any = node.nodeType === 1 ? node : node.parentElement
+  while (cur) {
+    if (cur === container) return true
+    cur = cur.parentElement
+  }
+  return false
+}
+
+/**
+ * 在指定编辑器内按块 ID 安全查找节点
+ */
+function findBlockById(editor: HTMLElement, blockId?: string): HTMLElement | null {
+  if (!blockId) return null
+  const escaped = globalThis.CSS?.escape ? globalThis.CSS.escape(blockId) : blockId.replace(/"/g, '\\"')
+  return editor.querySelector(`[data-node-id="${escaped}"]`) as HTMLElement | null
+}
+
+/**
+ * 查找当前处于激活/可见状态的主编辑区：
+ * 优先排除 .fn__none 隐藏页签，依次按「含整块多选 → 含原生跨块选区 → 含 activeBlockId → 激活窗口可见编辑区」定位
+ */
+function findActiveEditor(activeBlockId?: string): HTMLElement | null {
   if (typeof document === "undefined") return null
+
+  const allEditors = typeof document.querySelectorAll === "function"
+    ? (Array.from(document.querySelectorAll(".protyle-wysiwyg") || []) as HTMLElement[])
+    : []
+  const visibleEditors = allEditors.filter(isVisibleEditor)
+
+  if (visibleEditors.length > 0) {
+    const inActiveWnd = (ed: HTMLElement) =>
+      typeof ed.closest === "function" && Boolean(ed.closest(".layout__wnd--active"))
+    const hasMarkedSelection = (ed: HTMLElement) =>
+      ed.querySelectorAll(".protyle-wysiwyg--select[data-node-id]").length > 0
+
+    const activeWndMarked = visibleEditors.find(ed => inActiveWnd(ed) && hasMarkedSelection(ed))
+    if (activeWndMarked) return activeWndMarked
+
+    const anyMarked = visibleEditors.find(hasMarkedSelection)
+    if (anyMarked) return anyMarked
+
+    const range = getActiveSelectionRange()
+    if (range) {
+      const rangeEditor = visibleEditors.find(
+        ed => isNodeInsideContainer(ed, range.startContainer) && isNodeInsideContainer(ed, range.endContainer),
+      )
+      if (rangeEditor) return rangeEditor
+    }
+
+    if (activeBlockId) {
+      const blockEditor = visibleEditors.find(ed => Boolean(findBlockById(ed, activeBlockId)))
+      if (blockEditor) return blockEditor
+    }
+
+    const activeWndEditor = visibleEditors.find(inActiveWnd)
+    if (activeWndEditor) return activeWndEditor
+
+    return visibleEditors[0]
+  }
+
+  // 兼容仅 mock 了 querySelector 的测试环境
   return (
-    document.querySelector(".layout__wnd--active .protyle-wysiwyg") ||
+    document.querySelector(".layout__wnd--active .protyle:not(.fn__none) .protyle-wysiwyg") ||
     document.querySelector(".protyle:not(.fn__none) .protyle-wysiwyg") ||
+    document.querySelector(".layout__wnd--active .protyle-wysiwyg") ||
     document.querySelector(".protyle-wysiwyg")
   ) as HTMLElement | null
 }
 
 /**
+ * 解析当前编辑器内跨块原生文本选区 (Range) 所覆盖的同级块列表
+ * 例如在正文区拖选同一列表中的多个列表项时，思源使用原生 Selection 而非 .protyle-wysiwyg--select
+ */
+function getCrossBlockRangeElements(editor: HTMLElement): HTMLElement[] {
+  const range = getActiveSelectionRange()
+  if (!range) return []
+
+  const resolveBlockInEditor = (node: Node | null | undefined): HTMLElement | null => {
+    if (!node) return null
+    const el = (node.nodeType === 1 ? node : node.parentElement) as Element | null
+    const block = typeof el?.closest === "function" ? (el.closest("[data-node-id]") as HTMLElement | null) : null
+    if (!block || block === editor || !isNodeInsideContainer(editor, block)) {
+      return null
+    }
+    return block
+  }
+
+  const startBlock = resolveBlockInEditor(range.startContainer)
+  const endBlock = resolveBlockInEditor(range.endContainer)
+  if (!startBlock || !endBlock || startBlock === endBlock) return []
+
+  // 求两个块在 editor 内的最近公共祖先，取该祖先下覆盖起止块的连续子块切片
+  let lca: HTMLElement | null = isNodeInsideContainer(startBlock, endBlock)
+    ? startBlock
+    : startBlock.parentElement
+  while (lca && !isNodeInsideContainer(lca, endBlock)) {
+    if (lca === editor) break
+    lca = lca.parentElement
+  }
+  if (!lca || !isNodeInsideContainer(lca, endBlock)) return []
+
+  const children = Array.from(lca.children || []).filter(c => Boolean(c.getAttribute?.("data-node-id"))) as HTMLElement[]
+  if (children.length < 2) return []
+
+  let startChild = children.find(c => isNodeInsideContainer(c, startBlock))
+  if (!startChild && lca === startBlock) {
+    startChild = children[Math.min(range.startOffset || 0, children.length - 1)]
+  }
+  let endChild = children.find(c => isNodeInsideContainer(c, endBlock))
+  if (!endChild && lca === endBlock) {
+    endChild = children[Math.max(0, Math.min((range.endOffset || 1) - 1, children.length - 1))]
+  }
+  if (!startChild || !endChild) return []
+
+  const i1 = children.indexOf(startChild)
+  const i2 = children.indexOf(endChild)
+  if (i1 === -1 || i2 === -1 || i1 === i2) return []
+
+  return children.slice(Math.min(i1, i2), Math.max(i1, i2) + 1)
+}
+
+/**
+ * 统一收集编辑区多选块：优先取思源整块多选 (.protyle-wysiwyg--select)，其次回退原生跨块文本选区 (Range)
+ */
+function getSelectedBlockElements(editor: HTMLElement): HTMLElement[] {
+  const markedEls = Array.from(
+    editor.querySelectorAll(".protyle-wysiwyg--select[data-node-id]"),
+  ) as HTMLElement[]
+  if (markedEls.length > 0) {
+    return markedEls
+  }
+  return getCrossBlockRangeElements(editor)
+}
+
+/**
  * 校验当前选区状态是否支持「转为横向超级块」
  * 条件：
- * 1. 选中了 >= 2 个同级/独立块；
+ * 1. 选中了 >= 2 个同级/独立块（含整块多选与跨块文本划选）；
  * 2. 或者选中的是同一列表内的 >= 2 个列表项 (NodeListItem)；
  * 3. 或者当前单选/聚焦于一个包含 >= 2 个直接列表项的列表块 (NodeList)。
  */
 export function checkCanConvertToSuperBlock(activeBlockId?: string, activeBlockType?: string): boolean {
   if (typeof document === "undefined") return false
-  const editor = findActiveEditor()
+  const editor = findActiveEditor(activeBlockId)
   if (!editor) return false
 
-  // 1. 检查多选块
-  const selectedEls = Array.from(
-    editor.querySelectorAll(".protyle-wysiwyg--select[data-node-id]")
-  ) as HTMLElement[]
+  // 1. 检查多选块（整块多选或跨块文本划选）
+  const selectedEls = getSelectedBlockElements(editor)
 
   if (selectedEls.length >= 2) {
     return true
@@ -56,10 +215,11 @@ export function checkCanConvertToSuperBlock(activeBlockId?: string, activeBlockT
   const targetId = selectedEls[0]?.getAttribute("data-node-id") || activeBlockId
   const isTargetListType = isListContainerType(activeBlockType)
   if (targetId) {
-    const el = editor.querySelector(`[data-node-id="${targetId}"]`) as HTMLElement | null
+    const el = findBlockById(editor, targetId)
     if (el) {
-      const listEl = (isTargetListType || el.getAttribute("data-type") === "NodeList" || el.classList.contains("list"))
-        ? (el.getAttribute("data-type") === "NodeList" ? el : el.closest('[data-type="NodeList"], .list') as HTMLElement | null)
+      const elIsList = isListContainerType(el.getAttribute("data-type")) || el.classList.contains("list")
+      const listEl = (isTargetListType || elIsList)
+        ? (elIsList ? el : el.closest('[data-type="NodeList"], .list') as HTMLElement | null)
         : (el.closest('[data-type="NodeList"], .list') as HTMLElement | null)
       if (listEl) {
         const items = listEl.querySelectorAll(":scope > [data-type='NodeListItem'], :scope > .li")
@@ -87,14 +247,12 @@ export async function executeConvertToSuperBlock(options: {
   currentDocId: string
   activeBlockId?: string
 }): Promise<ISuperBlockTransformResult> {
-  const editor = findActiveEditor()
+  const editor = findActiveEditor(options.activeBlockId)
   if (!editor) {
     return { success: false, error: "未找到主编辑区" }
   }
 
-  const selectedEls = Array.from(
-    editor.querySelectorAll(".protyle-wysiwyg--select[data-node-id]")
-  ) as HTMLElement[]
+  const selectedEls = getSelectedBlockElements(editor)
 
   // 判断是否为「同一列表块的多个列表项」
   let isAllFromSameList = false
@@ -125,11 +283,11 @@ export async function executeConvertToSuperBlock(options: {
     }
   }
 
-  // 判断是否为「直接选中整个列表块」
+  // 判断是否为「直接选中整个列表块」（仅在未明确多选多个块时走整列表兜底）
   let isWholeList = false
-  if (!isAllFromSameList) {
+  if (!isAllFromSameList && selectedEls.length <= 1) {
     const targetEl = (selectedEls.length === 1 ? selectedEls[0] : null) ||
-      (options.activeBlockId ? editor.querySelector(`[data-node-id="${options.activeBlockId}"]`) : null) as HTMLElement | null
+      findBlockById(editor, options.activeBlockId)
     if (targetEl) {
       const listEl = (targetEl.getAttribute("data-type") === "NodeList" || targetEl.classList.contains("list"))
         ? targetEl
@@ -289,8 +447,12 @@ export async function executeConvertToSuperBlock(options: {
 
     await performTransactions([{ doOperations: doOps, undoOperations: undoOps }])
 
-    // 清理编辑区选中样式
+    // 清理编辑区选中样式与原生选区
     editor.querySelectorAll(".protyle-wysiwyg--select").forEach(el => el.classList.remove("protyle-wysiwyg--select"))
+    try {
+      const win = typeof window !== "undefined" ? window : (globalThis as any).window
+      win?.getSelection?.()?.removeAllRanges?.()
+    } catch {}
 
     return {
       success: true,
@@ -380,8 +542,12 @@ export async function executeConvertToSuperBlock(options: {
 
   await performTransactions([{ doOperations: doOps, undoOperations: undoOps }])
 
-  // 清理选中状态
+  // 清理选中状态与原生选区
   editor.querySelectorAll(".protyle-wysiwyg--select").forEach(el => el.classList.remove("protyle-wysiwyg--select"))
+  try {
+    const win = typeof window !== "undefined" ? window : (globalThis as any).window
+    win?.getSelection?.()?.removeAllRanges?.()
+  } catch {}
 
   return {
     success: true,
