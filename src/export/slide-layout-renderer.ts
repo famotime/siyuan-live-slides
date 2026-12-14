@@ -16,11 +16,14 @@ export interface IRenderSlideOptions extends IBlockRenderOptions {
  * 剥离分栏首项列表标记，并同步更新同列表项下的直属延续正文与子列表层级
  */
 function stripColFirstListPrefix(list: ISlidesBlockItem[]): ISlidesBlockItem[] {
-  const valid = list.filter(b => Boolean((b.rawMarkdown || b.content || "").trim()))
+  const valid = list.filter(b =>
+    Boolean((b.rawMarkdown || b.content || "").trim()) ||
+    Boolean(b.isSuperBlock && Array.isArray(b.children) && b.children.length > 0),
+  )
   if (valid.length === 0) return valid
   const first = valid[0]
   const md = (first.rawMarkdown || first.content || "").trim()
-  const isList = isListItemNode(first) || /^(?:[-*+]|\d+\.)\s+/.test(md)
+  const isList = !first.isSuperBlock && (isListItemNode(first) || /^(?:[-*+]|\d+\.)\s+/.test(md))
   if (isList) {
     const hadPrefix = /^(?:[-*+]|\d+\.)\s+/.test(md)
     first.rawMarkdown = cleanCardListItemMarkdown(first.rawMarkdown || first.content || "")

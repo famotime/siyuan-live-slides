@@ -1,5 +1,5 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
-import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
+import { getCardGlassStyles, getElementAlignmentStyles, getNestedSuperBlockStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 import { getStandaloneExtraStyles } from "./styles/standalone-extra-styles"
 import {
   buildStandaloneThemeVariablesCss,
@@ -1145,6 +1145,8 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       justify-content: flex-start !important;
       overflow: hidden !important;
     }
+
+    ${getNestedSuperBlockStyles()}
 
     ${getElementAlignmentStyles()}
 

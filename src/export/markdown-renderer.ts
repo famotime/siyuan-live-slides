@@ -470,6 +470,40 @@ export function convertBlockToHtml(
   const alignClass = normAlign ? ` slide-align--${normAlign}` : ""
   const alignAttr = normAlign ? ` data-slides-align="${normAlign}"` : ""
   const containerClass = `${baseContainerClass}${motionClass}${styledClass}${extraClass}${resolvedClassPart}${continuationClass}${alignClass}`
+
+  if (block.isSuperBlock && Array.isArray(block.children) && block.children.length > 0) {
+    const isRow = block.superBlockLayout === "row"
+    if (!isRow) {
+      const n = Math.max(1, block.children.length)
+      const rawRatio = (block.layoutRatio || "").trim()
+      let sbCols = `repeat(${n}, minmax(0, 1fr))`
+      if (rawRatio) {
+        if (rawRatio.includes(":")) {
+          const parts = rawRatio.split(":").map(p => parseFloat(p.trim())).filter(v => !isNaN(v) && v > 0)
+          if (parts.length >= 2) {
+            sbCols = parts.map(v => `minmax(0, ${v}fr)`).join(" ")
+          }
+        } else {
+          const tokens = rawRatio.split(/\s+/).filter(Boolean)
+          if (tokens.length >= 2) {
+            sbCols = tokens.join(" ")
+          }
+        }
+      }
+      styleParts.push(`--slide-sb-cols:${sbCols}`)
+    }
+    const sbMotionStyle = styleParts.length > 0 ? ` style="${escapeHtml(styleParts.join(";"))}"` : ""
+    const sbDirClass = isRow ? "slide-superblock--row" : "slide-superblock--col"
+    const childOptions: IBlockRenderOptions = { ...options, extraClassName: "" }
+    const innerHtml = block.children
+      .map((child) => {
+        const childHtml = convertBlockToHtml(child, childOptions)
+        return isRow ? childHtml : `<div class="slide-superblock-col">${childHtml}</div>`
+      })
+      .join("\n")
+    return `<div class="${containerClass} slide-superblock ${sbDirClass}"${alignAttr}${sbMotionStyle}>${innerHtml}</div>`
+  }
+
   const md = (block.rawMarkdown || block.content || "").trim()
 
   if (!md) {

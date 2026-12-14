@@ -5,6 +5,7 @@ import {
   extractImageUrl,
   isListItemNode,
 } from "../utils/markdown-utils"
+import { isListContainerType } from "./block-type-predicates"
 import {
   detectSuperBlockImageLayout,
   extractSuperBlockWidthRatios,
@@ -46,6 +47,11 @@ export function scanAndTagSuperBlocks(
 
   function walk(nodes: ISiYuanBlockNode[]) {
     for (const node of nodes) {
+      // 列表容器与列表项内部嵌套的超级块属于局部排版，绝不自动打标为整页 image-left / image-right
+      if (isListContainerType(node.type) || isListItemNode(node)) {
+        continue
+      }
+
       const detected = detectSuperBlockImageLayout(node)
       if (detected) {
         const { imageNode, layout, ratio } = detected
@@ -69,6 +75,12 @@ export function scanAndTagSuperBlocks(
             onTagChange(record)
           }
         }
+        continue
+      }
+
+      // 横向分栏超级块（如多栏列表超级块、双图并排超级块）的子树不参与整页图文自动打标；仅纵向 (row) 超级块可向下透传
+      if (isSuperBlock(node) && isHorizontalSuperBlock(node)) {
+        continue
       }
 
       if (node.children && node.children.length > 0) {

@@ -32,6 +32,9 @@ import {
   detectListSuperBlock,
   detectSuperBlockImageLayout,
   extractImageUrl,
+  extractSuperBlockWidthRatios,
+  getContentChildren,
+  isHorizontalSuperBlock,
   isListItemNode,
   isSuperBlock,
 } from "./superblock-scanner"
@@ -127,42 +130,59 @@ export function buildSlidesDocument(
     let foundRatio: string | undefined
     let foundImageBlockId: string | undefined
 
-    const scanNode = (node: ISiYuanBlockNode) => {
+    const scanNode = (node: ISiYuanBlockNode, insideHorizontalOrList = false) => {
       if (foundLayout) return
 
-      const sb = detectSuperBlockImageLayout(node)
-      if (sb) {
-        foundLayout = sb.layout
-        foundImage = sb.imageUrl
-        foundRatio = sb.ratio
-        foundImageBlockId = sb.imageNode?.id
+      if (isSuperBlock(node)) {
+        // 仅顶层（或纵向 row 超级块内部）的图文超级块可触发整页 image-left/image-right；
+        // 嵌套在列表项或横向分栏超级块内部的超级块属于局部排版，绝不劫持整页版式
+        if (!insideHorizontalOrList) {
+          const sb = detectSuperBlockImageLayout(node)
+          if (sb) {
+            foundLayout = sb.layout
+            foundImage = sb.imageUrl
+            foundRatio = sb.ratio
+            foundImageBlockId = sb.imageNode?.id
+            return
+          }
+        }
+        const childBlocked = insideHorizontalOrList || isHorizontalSuperBlock(node)
+        if (node.children && node.children.length > 0 && !childBlocked) {
+          for (const child of node.children) {
+            scanNode(child, false)
+            if (foundLayout) return
+          }
+        }
         return
       }
 
-      const rawMd = extractBlockMarkdown(node)
-      const combinedIal = node.ial ? { ...node.ial } : {}
-      const elemAttrs = parseElementAttrs(combinedIal)
-      if (elemAttrs.imageLayout === "image-left" || elemAttrs.imageLayout === "image-right") {
-        const imgUrl = extractImageUrl(rawMd, node.content)
-        if (imgUrl) {
-          foundLayout = elemAttrs.imageLayout
-          foundImage = imgUrl
-          foundRatio = node.ial?.[ATTR_PAGE_LAYOUT_RATIO]
-          foundImageBlockId = node.id
-          return
+      if (!insideHorizontalOrList) {
+        const rawMd = extractBlockMarkdown(node)
+        const combinedIal = node.ial ? { ...node.ial } : {}
+        const elemAttrs = parseElementAttrs(combinedIal)
+        if (elemAttrs.imageLayout === "image-left" || elemAttrs.imageLayout === "image-right") {
+          const imgUrl = extractImageUrl(rawMd, node.content)
+          if (imgUrl) {
+            foundLayout = elemAttrs.imageLayout
+            foundImage = imgUrl
+            foundRatio = node.ial?.[ATTR_PAGE_LAYOUT_RATIO]
+            foundImageBlockId = node.id
+            return
+          }
         }
       }
 
+      const nextBlocked = insideHorizontalOrList || isListContainerType(node.type) || isListItemNode(node)
       if (node.children && node.children.length > 0) {
         for (const child of node.children) {
-          scanNode(child)
+          scanNode(child, nextBlocked && isSuperBlock(child) ? true : insideHorizontalOrList)
           if (foundLayout) return
         }
       }
     }
 
     for (const n of pageNodes) {
-      scanNode(n)
+      scanNode(n, false)
       if (foundLayout) break
     }
 
@@ -272,6 +292,25 @@ export function buildSlidesDocument(
       continue
     }
 
+    // 剥离思源超级块直接子块用于编辑器分栏的 width: calc(...) 与 flex: none 内联样式，避免压缩幻灯片子栏宽度
+    const stripSuperBlockChildLayoutStyle = (styleStr?: string): string => {
+      if (!styleStr || !styleStr.trim()) return ""
+      return styleStr
+        .split(";")
+        .map(part => part.trim())
+        .filter(part => {
+          if (!part) return false
+          const colonIdx = part.indexOf(":")
+          if (colonIdx === -1) return true
+          const prop = part.slice(0, colonIdx).trim().toLowerCase()
+          const val = part.slice(colonIdx + 1).trim().toLowerCase()
+          if (prop === "flex" && val === "none") return false
+          if (prop === "width" && (val.includes("calc(") || /^\d+(?:\.\d+)?%$/.test(val))) return false
+          return true
+        })
+        .join("; ")
+    }
+
     // 普通内容块处理逻辑（支持递归处理超级块子内容）
     const processBlockNode = (
       itemNode: ISiYuanBlockNode,
@@ -287,11 +326,14 @@ export function buildSlidesDocument(
         listLevel?: number
         listLevelOffset?: number
         isParentMarkerStripped?: boolean
+        isInsideSuperBlock?: boolean
+        stripSuperBlockChildStyle?: boolean
         listContext?: {
           isOrdered?: boolean
           itemIndex?: number
         }
       },
+      targetBlocks: ISlidesBlockItem[] = currentPage.blocks,
     ) => {
       if (!currentPage.allBlockIds) {
         currentPage.allBlockIds = []
@@ -427,8 +469,16 @@ export function buildSlidesDocument(
         }
       }
 
+      const isNestedContainer = Boolean(
+        inheritedContext?.defaultSlot ||
+        inheritedContext?.isParentListUnpacked ||
+        inheritedContext?.isListItem ||
+        inheritedContext?.isInsideSuperBlock,
+      )
+
       // 检查超级块图文分栏 (layout: image-left / image-right)
-      const sbLayout = detectSuperBlockImageLayout(itemNode)
+      // 仅对顶层（非列表项/非分栏内嵌套）超级块生效，嵌套超级块就地保留局部布局
+      const sbLayout = !isNestedContainer ? detectSuperBlockImageLayout(itemNode) : null
       if (sbLayout) {
         if (!isImageLayoutPage) {
           currentPage.frontmatter.layout = sbLayout.layout
@@ -444,13 +494,13 @@ export function buildSlidesDocument(
           processBlockNode(childNode, {
             ...inheritedContext,
             parentContainerId: itemNode.id || inheritedContext?.parentContainerId,
-          })
+          }, targetBlocks)
         }
         return
       }
 
       // 独立标记了图左/图右的图片块处理
-      if (elemAttrs.imageLayout === "image-left" || elemAttrs.imageLayout === "image-right") {
+      if (!inheritedContext?.isInsideSuperBlock && (elemAttrs.imageLayout === "image-left" || elemAttrs.imageLayout === "image-right")) {
         const imgUrl = extractImageUrl(rawMd, itemNode.content)
         if (imgUrl) {
           // 预扫描已确认该块为本页配图来源：仅在侧边栏渲染，不进入正文内容流
@@ -470,7 +520,7 @@ export function buildSlidesDocument(
         }
       }
 
-      // 常规未匹配图文版式的超级块：展开其子内容 (兼容思源官方缩写 's'、'sb' 与 'NodeSuperBlock')
+      // 超级块处理 (兼容思源官方缩写 's'、'sb' 与 'NodeSuperBlock')
       if (
         isSuperBlock(itemNode) &&
         itemNode.children &&
@@ -480,7 +530,7 @@ export function buildSlidesDocument(
           isColsHeaderLayout(currentPage.frontmatter.layout) ||
           currentPage.frontmatter.layout === "clover"
         const detectedListCols =
-          isMultiColPage && !inheritedContext?.defaultSlot
+          !isNestedContainer && isMultiColPage && !inheritedContext?.defaultSlot
             ? detectListSuperBlock(itemNode)
             : null
 
@@ -491,19 +541,144 @@ export function buildSlidesDocument(
               ...inheritedContext,
               defaultSlot: `col-${colIdx + 1}`,
               parentContainerId: itemNode.id || inheritedContext?.parentContainerId,
-            })
+            }, targetBlocks)
           }
           return
         }
 
-        // P1-C2 修复：超级块展开与列表容器展开语义对齐——内部子标题属于容器局部标题，
-        // 传入 parentContainerId 阻止其压入全局大纲栈，杜绝后续无关块继承容器内标题的 slot/clicks/motion
-        for (const childNode of itemNode.children) {
-          processBlockNode(childNode, {
-            ...inheritedContext,
-            parentContainerId: itemNode.id || inheritedContext?.parentContainerId,
-          })
+        const isHorizontal = isHorizontalSuperBlock(itemNode)
+        const hasChildPageSlots = getContentChildren(itemNode).some((c) => {
+          const s = (c.ial?.[ATTR_ELEM_SLOT] || "").trim().toLowerCase()
+          return /^(?:col-\d+|left|right|center|header)$/i.test(s)
+        })
+        const hasOwnPageColLayout = isColsHeaderLayout(itemNode.ial?.[ATTR_PAGE_LAYOUT]) || itemNode.ial?.[ATTR_PAGE_LAYOUT] === "clover"
+        // 顶层纵向超级块、或明确处于整页多栏/四叶草顶层拆栏容器（含子块带 col-N/left/right 插槽）时继续按原逻辑展开子块；
+        // 其余场景（列表项/分栏内嵌套超级块，或常规页上的独立横向超级块）保留为结构化超级块容器
+        const shouldPreserveSuperBlock = isNestedContainer || (isHorizontal && !isMultiColPage && !hasChildPageSlots && !hasOwnPageColLayout)
+
+        if (!shouldPreserveSuperBlock) {
+          // P1-C2 修复：超级块展开与列表容器展开语义对齐——内部子标题属于容器局部标题，
+          // 传入 parentContainerId 阻止其压入全局大纲栈，杜绝后续无关块继承容器内标题的 slot/clicks/motion
+          for (const childNode of itemNode.children) {
+            processBlockNode(childNode, {
+              ...inheritedContext,
+              parentContainerId: itemNode.id || inheritedContext?.parentContainerId,
+            }, targetBlocks)
+          }
+          return
         }
+
+        const contentChildren = getContentChildren(itemNode)
+        if (contentChildren.length === 0) {
+          return
+        }
+
+        const sbLayoutDir: "col" | "row" = isHorizontal ? "col" : "row"
+        const sbRatio = sbLayoutDir === "col" ? (extractSuperBlockWidthRatios(itemNode) || undefined) : undefined
+        const sbChildren: ISlidesBlockItem[] = []
+
+        for (let cIdx = 0; cIdx < contentChildren.length; cIdx++) {
+          const childNode = contentChildren[cIdx]
+          const colItems: ISlidesBlockItem[] = []
+          processBlockNode(childNode, {
+            parentContainerId: itemNode.id || inheritedContext?.parentContainerId,
+            parentClicks: undefined,
+            defaultSlot: undefined,
+            defaultAlign: elemAttrs.align || inheritedContext?.defaultAlign,
+            isInsideSuperBlock: true,
+            stripSuperBlockChildStyle: sbLayoutDir === "col",
+          }, colItems)
+
+          if (sbLayoutDir === "col") {
+            if (colItems.length === 0) {
+              sbChildren.push({
+                id: childNode.id || `${itemNode.id}-col-${cIdx + 1}`,
+                type: childNode.type || "p",
+                content: "",
+                rawMarkdown: "",
+                attributes: {},
+                attrs: {},
+              })
+            } else if (colItems.length === 1) {
+              sbChildren.push(colItems[0])
+            } else {
+              const colRawMd = colItems.map(c => c.rawMarkdown || c.content || "").filter(Boolean).join("\n\n")
+              sbChildren.push({
+                id: childNode.id || `${itemNode.id}-col-${cIdx + 1}`,
+                type: "s",
+                subType: "row",
+                content: colRawMd,
+                rawMarkdown: colRawMd,
+                isSuperBlock: true,
+                superBlockLayout: "row",
+                children: colItems,
+                attributes: {},
+                attrs: {},
+                rawNode: childNode,
+              })
+            }
+          } else {
+            sbChildren.push(...colItems)
+          }
+        }
+
+        if (sbChildren.length === 0) {
+          return
+        }
+
+        const sbScope = resolveHeadingScope(headingStack, itemNode, elemAttrs, inheritedContext)
+        let sbSlot: string | undefined = sbScope.slot
+        if (!sbSlot && currentPage.blocks.some(b => b.slot === "slot-divider-right")) {
+          sbSlot = "right"
+        }
+        if (!sbSlot && inheritedContext?.defaultSlot) {
+          sbSlot = inheritedContext.defaultSlot
+        }
+        const sbAttrs: Record<string, string> = { ...sbScope.attrs }
+        if (inheritedContext?.stripSuperBlockChildStyle && sbAttrs.style) {
+          const cleanedStyle = stripSuperBlockChildLayoutStyle(sbAttrs.style)
+          if (cleanedStyle) sbAttrs.style = cleanedStyle
+          else delete sbAttrs.style
+        }
+        if (sbSlot) sbAttrs[ATTR_ELEM_SLOT] = sbSlot
+        if (sbScope.clicks && !sbAttrs[ATTR_ELEM_CLICK]) sbAttrs[ATTR_ELEM_CLICK] = sbScope.clicks
+        if (sbScope.motion && !sbAttrs[ATTR_ELEM_MOTION]) sbAttrs[ATTR_ELEM_MOTION] = JSON.stringify(sbScope.motion)
+        if (elemAttrs.anim && !sbAttrs[ATTR_ELEM_ANIM]) sbAttrs[ATTR_ELEM_ANIM] = elemAttrs.anim.type
+        const sbAlign = elemAttrs.align || inheritedContext?.defaultAlign
+        if (sbAlign && !sbAttrs[ATTR_ELEM_ALIGN]) sbAttrs[ATTR_ELEM_ALIGN] = sbAlign
+
+        const isSbListCont = Boolean(inheritedContext?.isListContinuation)
+        const sbListLevel = Math.max(0, (inheritedContext?.listLevel ?? 0) - (inheritedContext?.listLevelOffset ?? 0))
+        const sbListType: "unordered" | "ordered" | undefined = inheritedContext?.listContext
+          ? (inheritedContext.listContext.isOrdered ? "ordered" : "unordered")
+          : undefined
+        const sbRawMd = sbChildren.map(c => c.rawMarkdown || c.content || "").filter(Boolean).join("\n\n")
+
+        targetBlocks.push({
+          id: itemNode.id,
+          type: itemNode.type,
+          subType: sbLayoutDir,
+          content: sbRawMd,
+          rawMarkdown: sbRawMd,
+          isSuperBlock: true,
+          superBlockLayout: sbLayoutDir,
+          ...(sbRatio ? { layoutRatio: sbRatio } : {}),
+          children: sbChildren,
+          clicks: sbScope.clicks,
+          parentClicks: inheritedContext?.parentClicks,
+          parentContainerId: inheritedContext?.parentContainerId,
+          motion: sbScope.motion,
+          anim: elemAttrs.anim,
+          slot: sbSlot,
+          ...(sbAlign ? { align: sbAlign } : {}),
+          attributes: sbAttrs,
+          attrs: sbAttrs,
+          rawNode: itemNode,
+          ...(isSbListCont ? { isListContinuation: true } : {}),
+          ...(isSbListCont ? { listLevel: sbListLevel } : {}),
+          ...(isSbListCont && sbListType ? { listType: sbListType } : {}),
+          ...(isSbListCont && inheritedContext?.isParentMarkerStripped ? { isParentMarkerStripped: true } : {}),
+        })
         return
       }
 
@@ -548,7 +723,7 @@ export function buildSlidesDocument(
           hasUnpackChild ||
           elemAttrs.slot ||
           elemAttrs.clicks ||
-          isColContext
+          (isColContext && !inheritedContext?.isInsideSuperBlock)
         )
       ) {
         const isOrderedList = /^\s*\d+\.\s+/m.test(itemNode.markdown || "") || itemNode.subType === "o" || (itemNode as any).subtype === "o"
@@ -585,7 +760,7 @@ export function buildSlidesDocument(
               isOrdered: isOrderedList,
               itemIndex,
             },
-          })
+          }, targetBlocks)
         }
         return
       }
@@ -602,7 +777,7 @@ export function buildSlidesDocument(
         isListItemNode(itemNode) &&
         itemNode.children &&
         itemNode.children.length > 0 &&
-        (isColContext || isParentListUnpacked || Boolean(elemAttrs.clicks) || Boolean(itemNode.children.some(c => c.ial?.[ATTR_ELEM_CLICK]))) &&
+        (isColContext || isParentListUnpacked || Boolean(inheritedContext?.isInsideSuperBlock) || Boolean(elemAttrs.clicks) || Boolean(itemNode.children.some(c => c.ial?.[ATTR_ELEM_CLICK]))) &&
         shouldUnpackListItem
       ) {
         // 查找首个有内容的有效子块（代表主容器自身的主文本）
@@ -663,7 +838,8 @@ export function buildSlidesDocument(
             childNode.ial[ATTR_ELEM_SLOT] = targetSlot
           }
 
-          const hasContent = Boolean((childNode.markdown || childNode.content || "").trim())
+          const isSbWithChildren = isSuperBlock(childNode) && Boolean(childNode.children && childNode.children.length > 0)
+          const hasContent = Boolean((childNode.markdown || childNode.content || "").trim()) || isSbWithChildren
           const isThisFirstValid = isFirstValidChild && hasContent
 
           if (isThisFirstValid) {
@@ -740,7 +916,7 @@ export function buildSlidesDocument(
             // 不得继承 isListItem，否则渲染器兜底会为其补上圆点/序号
             isListItem: !hasContent || isThisFirstValid,
             isListContinuation: hasContent && !isThisFirstValid,
-          })
+          }, targetBlocks)
         }
         return
       }
@@ -779,7 +955,7 @@ export function buildSlidesDocument(
         /^<p>\s*::right::\s*<\/p>$/i.test(cleanRaw) ||
         cleanRaw.startsWith("::right::")
       if (isSlotDivider) {
-        currentPage.blocks.push({
+        targetBlocks.push({
           id: itemNode.id,
           type: itemNode.type,
           content: "::right::",
@@ -796,6 +972,11 @@ export function buildSlidesDocument(
       let effectiveClicks: string | undefined = resolvedScope.clicks
       let effectiveMotion: ISlidesMotionConfig | undefined = resolvedScope.motion
       let effectiveAttrs: Record<string, string> = resolvedScope.attrs
+      if (inheritedContext?.stripSuperBlockChildStyle && effectiveAttrs.style) {
+        const cleanedStyle = stripSuperBlockChildLayoutStyle(effectiveAttrs.style)
+        if (cleanedStyle) effectiveAttrs.style = cleanedStyle
+        else delete effectiveAttrs.style
+      }
 
       // 若当前页前面存在 ::right:: 分界标记且当前块未显式声明 slot，自动归属右栏
       if (!effectiveSlot && currentPage.blocks.some(b => b.slot === "slot-divider-right")) {
@@ -878,7 +1059,7 @@ export function buildSlidesDocument(
         ...(isListContinuation && inheritedContext?.isParentMarkerStripped ? { isParentMarkerStripped: true } : {}),
       }
 
-      currentPage.blocks.push(blockItem)
+      targetBlocks.push(blockItem)
     }
 
     processBlockNode(node)

@@ -35,8 +35,18 @@ export function computeSlideClicksPlan(blocks?: ISlidesBlock[]): ISlideClicksPla
     if (bid) idMap.set(bid, rule)
   }
 
-  // 按页面内块的顺序遍历 (排除纯插槽分界块)
-  const validBlocks = blocks.filter(b => b.slot !== "slot-divider-right")
+  // 按页面内块的顺序遍历（排除纯插槽分界块，递归展开保留的超级块子块）
+  const validBlocks: ISlidesBlock[] = []
+  const collectClickBlocks = (list: ISlidesBlock[]) => {
+    for (const item of list) {
+      if (!item || item.slot === "slot-divider-right") continue
+      validBlocks.push(item)
+      if (item.isSuperBlock && Array.isArray(item.children) && item.children.length > 0) {
+        collectClickBlocks(item.children)
+      }
+    }
+  }
+  collectClickBlocks(blocks)
 
   for (const b of validBlocks) {
     // 1. 若当前块归属于特定主容器 (如分栏列表项)，且容器开启了逐步呈现

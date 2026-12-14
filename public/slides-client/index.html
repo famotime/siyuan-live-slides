@@ -2297,7 +2297,7 @@
       flex: 1 1 0% !important;
       align-items: stretch !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
     }
 
     .layout-three-cols {
@@ -2313,7 +2313,7 @@
       flex: 1 1 0% !important;
       align-items: stretch !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
     }
 
     .layout-cols-grid {
@@ -2329,7 +2329,7 @@
       flex: 1 1 0% !important;
       align-items: stretch !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
     }
 
     .layout-sequential-flow {
@@ -2342,7 +2342,7 @@
       max-height: 100% !important;
       gap: 1.25rem !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
     }
     .layout-sequential-flow .layout-flow-row.layout-flow-fullwidth {
       width: 100% !important;
@@ -2407,7 +2407,7 @@
       justify-content: flex-start !important;
       padding: 2px 4px !important;
       box-sizing: border-box !important;
-      overflow: visible !important;
+      overflow: hidden !important;
       overflow-wrap: break-word !important;
       word-break: break-word !important;
       white-space: normal !important;
@@ -2418,12 +2418,14 @@
     .three-cols-col > .slide-block {
       flex: 1 1 0% !important;
       min-height: 0 !important;
+      min-width: 0 !important;
       max-height: 100% !important;
       display: flex !important;
       flex-direction: column !important;
       width: 100% !important;
       height: 100% !important;
       box-sizing: border-box !important;
+      overflow: hidden !important;
     }
 
     .two-cols-left > .slide-block:first-child,
@@ -3846,6 +3848,33 @@
       margin-bottom: 8px !important;
       text-align: center !important;
     }
+
+    /* 嵌套超级块内部子块还原自然排版，不受外层多栏首项居中或去圆点规则影响 */
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child :is(h1, h2, h3, h4, h5, h6, p, .slide-list-item-title),
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child p:first-of-type,
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child p:first-child,
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child :is(ul, ol) > li:first-child,
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child :is(ul, ol) > li:first-child * {
+      text-align: left !important;
+      width: auto !important;
+    }
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child ul > li:first-child {
+      list-style: disc !important;
+      list-style-type: disc !important;
+    }
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child ol > li:first-child {
+      list-style: decimal !important;
+      list-style-type: decimal !important;
+    }
+    .layout-cols-grid.has-superblock-cols .col .slide-superblock-col .slide-block:first-child :is(ul, ol) > li:first-child::marker {
+      content: normal !important;
+      display: inline !important;
+    }
+    :is(.slide-stage-container[data-normalize-headings="true"], [data-normalize-headings="true"]) .has-superblock-cols .col .slide-superblock-col .slide-block:first-child :is(h1, h2, h3, h4, h5, h6, .slide-list-item-title) {
+      font-size: inherit !important;
+      font-weight: 600 !important;
+      text-align: left !important;
+    }
     .slide-list-item-desc,
     .slide-list-item > p {
       margin-top: 4px !important;
@@ -4027,6 +4056,211 @@
       min-width: 0 !important;
       min-height: 0 !important;
       object-fit: contain !important;
+      display: block !important;
+      margin: 0 auto !important;
+      cursor: zoom-in;
+    }
+
+    /* ========================================================
+       嵌套超级块容器 (列表项内、分栏内及正文横向/纵向超级块)
+       ======================================================== */
+    .slide-block:has(> .slide-superblock--col),
+    .two-cols-left .slide-block:has(> .slide-superblock--col),
+    .two-cols-right .slide-block:has(> .slide-superblock--col),
+    .three-cols-col .slide-block:has(> .slide-superblock--col),
+    .col .slide-block:has(> .slide-superblock--col) {
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+    }
+    .slide-block:has(> .slide-superblock--col):not(:has(img)):not(:has(video)),
+    .two-cols-left .slide-block:has(> .slide-superblock--col):not(:has(img)):not(:has(video)),
+    .two-cols-right .slide-block:has(> .slide-superblock--col):not(:has(img)):not(:has(video)),
+    .three-cols-col .slide-block:has(> .slide-superblock--col):not(:has(img)):not(:has(video)),
+    .col .slide-block:has(> .slide-superblock--col):not(:has(img)):not(:has(video)) {
+      flex: 0 0 auto !important;
+      height: auto !important;
+      max-height: none !important;
+    }
+    .slide-block:has(> .slide-superblock--col):has(img),
+    .slide-block:has(> .slide-superblock--col):has(video),
+    .two-cols-left .slide-block:has(> .slide-superblock--col):has(img),
+    .two-cols-left .slide-block:has(> .slide-superblock--col):has(video),
+    .two-cols-right .slide-block:has(> .slide-superblock--col):has(img),
+    .two-cols-right .slide-block:has(> .slide-superblock--col):has(video),
+    .three-cols-col .slide-block:has(> .slide-superblock--col):has(img),
+    .three-cols-col .slide-block:has(> .slide-superblock--col):has(video),
+    .col .slide-block:has(> .slide-superblock--col):has(img),
+    .col .slide-block:has(> .slide-superblock--col):has(video) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+    }
+    .slide-superblock.slide-superblock--col,
+    .slide-block .slide-superblock.slide-superblock--col,
+    .two-cols-left .slide-superblock.slide-superblock--col,
+    .two-cols-right .slide-superblock.slide-superblock--col,
+    .three-cols-col .slide-superblock.slide-superblock--col,
+    .col .slide-superblock.slide-superblock--col {
+      display: grid !important;
+      grid-template-columns: var(--slide-sb-cols, repeat(2, minmax(0, 1fr))) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      gap: calc(var(--slides-cols-gap, 32px) * 0.5) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock.slide-superblock--col:not(:has(img)):not(:has(video)),
+    .slide-block .slide-superblock.slide-superblock--col:not(:has(img)):not(:has(video)) {
+      flex: 0 0 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      grid-template-rows: auto !important;
+    }
+    .slide-superblock.slide-superblock--col:has(img),
+    .slide-superblock.slide-superblock--col:has(video),
+    .slide-block .slide-superblock.slide-superblock--col:has(img),
+    .slide-block .slide-superblock.slide-superblock--col:has(video) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      max-height: 100% !important;
+    }
+    .slide-superblock.slide-superblock--row,
+    .slide-block .slide-superblock.slide-superblock--row {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: calc(var(--slides-block-gap, 14px) * 0.75) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock-col {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: calc(var(--slides-block-gap, 14px) * 0.75) !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      justify-content: flex-start !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock--col:not(:has(img)):not(:has(video)) > .slide-superblock-col {
+      height: auto !important;
+      max-height: none !important;
+    }
+    .slide-superblock-col > .slide-block,
+    .slide-superblock--row > .slide-block {
+      flex: 0 0 auto !important;
+      min-height: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      display: block !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock-col > .slide-block.slide-superblock--col,
+    .slide-superblock--row > .slide-block.slide-superblock--col {
+      display: grid !important;
+    }
+    .slide-superblock-col > .slide-block:has(img),
+    .slide-superblock-col > .slide-block:has(video),
+    .slide-superblock-col > .slide-block:has(.slide-media-container),
+    .slide-superblock-col > .slide-block:has(.slide-video-container),
+    .slide-superblock-col > .slide-block:has(.slide-list-media),
+    .slide-superblock-col > .slide-block.slide-block--media,
+    .slide-superblock-col > .slide-block.slide-block--image,
+    .slide-superblock-col > .slide-block.slide-block--video,
+    .slide-superblock--row > .slide-block:has(img),
+    .slide-superblock--row > .slide-block:has(video),
+    .slide-superblock--row > .slide-block:has(.slide-media-container),
+    .slide-superblock--row > .slide-block:has(.slide-video-container),
+    .slide-superblock--row > .slide-block:has(.slide-list-media) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+    }
+    .slide-superblock-col > .slide-block:has(> .slide-superblock--col),
+    .slide-superblock--row > .slide-block:has(> .slide-superblock--col) {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: stretch !important;
+    }
+    .slide-superblock-col > .slide-block.slide-superblock--col:has(img),
+    .slide-superblock-col > .slide-block.slide-superblock--col:has(video),
+    .slide-superblock--row > .slide-block.slide-superblock--col:has(img),
+    .slide-superblock--row > .slide-block.slide-superblock--col:has(video) {
+      display: grid !important;
+      align-items: stretch !important;
+    }
+    .slide-superblock-col .slide-media-container,
+    .slide-superblock-col .slide-list-media,
+    .slide-superblock-col .slide-video-container,
+    .slide-superblock--row .slide-media-container,
+    .slide-superblock--row .slide-list-media,
+    .slide-superblock--row .slide-video-container {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .slide-superblock-col img,
+    .slide-superblock-col video,
+    .slide-superblock-col .slide-media-img,
+    .slide-superblock-col .slide-video-player,
+    .slide-superblock--row img,
+    .slide-superblock--row video,
+    .slide-superblock--row .slide-media-img,
+    .slide-superblock--row .slide-video-player {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      width: auto !important;
+      height: auto !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      object-fit: contain !important;
+      object-position: top center !important;
       display: block !important;
       margin: 0 auto !important;
       cursor: zoom-in;
@@ -7394,8 +7628,9 @@
           if (!raw) return false
           if (raw.startsWith('```') || raw.startsWith('$$')) return false
 
-          // 1. 列表容器、列表项、标题、引用等标准 Markdown 结构绝不应作为整块 Vue 组件拦截，必须走 renderBlockHtml
+          // 1. 超级块容器、列表容器、列表项、标题、引用等标准结构绝不应作为整块 Vue 组件拦截
           const blk = props.block
+          if (blk?.isSuperBlock) return false
           if (blk?.type === 'l' || blk?.type === 'i' || blk?.isListItem) return false
           if (/^(\s*)([-*+]|\d+\.)\s+/m.test(raw)) return false
           if (blk?.type === 'h' || /^#{1,6}\s+/.test(raw)) return false
@@ -7440,7 +7675,57 @@
           }
         })
 
+        const helpers = inject('slidesBlockHelpers', null)
+
+        const renderChildVNode = (child, idx) => {
+          if (!child) return null
+          const cls = [
+            'slide-block',
+            helpers ? helpers.getBlockClickClass(child) : '',
+            helpers ? helpers.getBlockMotionClass(child) : '',
+            helpers ? helpers.getHeadingNormalizeClass(child) : '',
+            {
+              highlighted: helpers ? (child.id === helpers.highlightedBlockId.value) : false,
+              'slide-block--absolute': helpers ? helpers.isAbsoluteBlock(child) : false,
+            }
+          ]
+          const style = helpers ? helpers.getBlockMotionStyle(child) : undefined
+          return h('div', {
+            key: child.id || ('sb-child-' + idx),
+            class: cls,
+            style,
+            'data-block-id': child.id || undefined,
+            onClick: (e) => {
+              if (e && typeof e.stopPropagation === 'function') e.stopPropagation()
+              if (helpers) helpers.onBlockClick(child.id, e)
+            }
+          }, [
+            h(SlideBlockRenderer, {
+              block: child,
+              slidev: props.slidev,
+              renderHtml: props.renderHtml
+            })
+          ])
+        }
+
         return () => {
+          const blk = props.block
+          if (blk && blk.isSuperBlock && Array.isArray(blk.children) && blk.children.length > 0) {
+            const isRow = blk.superBlockLayout === 'row'
+            if (isRow) {
+              return h('div', {
+                class: 'slide-superblock slide-superblock--row'
+              }, blk.children.map((child, idx) => renderChildVNode(child, idx)))
+            }
+            const colsStyle = getSuperBlockGridColsStyle(blk.layoutRatio, blk.children.length)
+            return h('div', {
+              class: 'slide-superblock slide-superblock--col',
+              style: { '--slide-sb-cols': colsStyle }
+            }, blk.children.map((child, idx) => h('div', {
+              key: (child && child.id) || ('sb-col-' + idx),
+              class: 'slide-superblock-col'
+            }, [renderChildVNode(child, idx)])))
+          }
           if (compiledComponent.value) {
             return h(compiledComponent.value)
           }
@@ -7452,6 +7737,24 @@
           })
         }
       }
+    }
+
+    function getSuperBlockGridColsStyle(ratio, defaultCols = 2) {
+      const n = Math.max(1, defaultCols || 2)
+      if (!ratio || typeof ratio !== 'string') return `repeat(${n}, minmax(0, 1fr))`
+      const trimmed = ratio.trim()
+      if (!trimmed) return `repeat(${n}, minmax(0, 1fr))`
+      if (trimmed.includes(':')) {
+        const parts = trimmed.split(':').map(p => parseFloat(p.trim())).filter(v => !isNaN(v) && v > 0)
+        if (parts.length >= 2) {
+          return parts.map(v => `minmax(0, ${v}fr)`).join(' ')
+        }
+      }
+      const tokens = trimmed.split(/\s+/).filter(Boolean)
+      if (tokens.length >= 2) {
+        return tokens.join(' ')
+      }
+      return `repeat(${n}, minmax(0, 1fr))`
     }
 
     function getBlockAnimAttrs(block) {
@@ -8103,7 +8406,7 @@
           if (trimmed.includes(":")) {
             const parts = trimmed.split(":").map(p => parseFloat(p.trim())).filter(n => !isNaN(n) && n > 0)
             if (parts.length >= 2) {
-              return { "--slide-grid-cols": parts.map(n => `${n}fr`).join(" ") }
+              return { "--slide-grid-cols": parts.map(n => `minmax(0, ${n}fr)`).join(" ") }
             }
           }
           const tokens = trimmed.split(/\s+/).filter(Boolean)
@@ -8643,11 +8946,14 @@
           const rem = blocks.filter(b => !header.includes(b))
           let multiCol = distributeNColumns(rem, colsCount)
           const cleanColBlockList = (colList) => {
-            const valid = (colList || []).filter(b => Boolean((b.rawMarkdown || b.content || "").trim()))
+            const valid = (colList || []).filter(b =>
+              Boolean((b.rawMarkdown || b.content || "").trim()) ||
+              Boolean(b.isSuperBlock && Array.isArray(b.children) && b.children.length > 0)
+            )
             if (valid.length === 0) return valid
             const first = valid[0]
             const md = (first.rawMarkdown || first.content || "").trim()
-            const isList = /^(?:[-*+]|\d+\.)\s+/.test(md) || first.type === "i" || first.type === "l"
+            const isList = !first.isSuperBlock && (/^(?:[-*+]|\d+\.)\s+/.test(md) || first.type === "i" || first.type === "l")
             if (isList) {
               const hadPrefix = /^(?:[-*+]|\d+\.)\s+/.test(md)
               first.rawMarkdown = cleanCardListItemMarkdown(first.rawMarkdown || first.content || "")
@@ -9121,8 +9427,18 @@
           const containerBaseStepMap = new Map()
           let stepCounter = 0
 
-          // 按页面内块的顺序遍历 (排除纯插槽分界块)
-          const validBlocks = (currentSlide.value.blocks || []).filter(b => b.slot !== "slot-divider-right")
+          // 按页面内块的顺序遍历（排除纯插槽分界块，递归展开保留的超级块子块）
+          const validBlocks = []
+          const collectClickBlocks = (list) => {
+            for (const item of list) {
+              if (!item || item.slot === "slot-divider-right") continue
+              validBlocks.push(item)
+              if (item.isSuperBlock && Array.isArray(item.children) && item.children.length > 0) {
+                collectClickBlocks(item.children)
+              }
+            }
+          }
+          collectClickBlocks(currentSlide.value.blocks || [])
 
           for (const b of validBlocks) {
             if (b.parentContainerId && b.parentClicks && String(b.parentClicks).trim() !== "") {
@@ -10402,6 +10718,15 @@
         // 高保真 Markdown / 块级转换
         function renderBlockHtml(block) {
           if (!block) return ""
+          if (block.isSuperBlock && Array.isArray(block.children) && block.children.length > 0) {
+            const isRow = block.superBlockLayout === "row"
+            if (isRow) {
+              return `<div class="slide-superblock slide-superblock--row">${block.children.map(c => buildThumbBlockHtml(c, false)).join("")}</div>`
+            }
+            const sbCols = getSuperBlockGridColsStyle(block.layoutRatio, block.children.length)
+            const colsHtml = block.children.map(c => `<div class="slide-superblock-col">${buildThumbBlockHtml(c, false)}</div>`).join("")
+            return `<div class="slide-superblock slide-superblock--col" style="--slide-sb-cols:${escapeHtml(sbCols)};">${colsHtml}</div>`
+          }
           const md = (block.rawMarkdown || block.content || "").trim()
           if (!md) return ""
 
@@ -13306,6 +13631,16 @@
             parentThemeObserver.disconnect()
             parentThemeObserver = null
           }
+        })
+
+        provide('slidesBlockHelpers', {
+          getBlockClickClass,
+          getBlockMotionClass,
+          getBlockMotionStyle,
+          getHeadingNormalizeClass,
+          highlightedBlockId,
+          onBlockClick,
+          isAbsoluteBlock,
         })
 
         return {

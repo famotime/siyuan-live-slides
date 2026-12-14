@@ -883,3 +883,155 @@ export function getCardGlassStyles(): string {
     }
   `
 }
+
+/**
+ * 嵌套超级块容器样式（列表项内、分栏内及正文横向/纵向超级块）
+ * 确保分栏按列宽比例严格约束，内部图片/视频按 contain 完整缩放、顶部对齐且绝不溢出页面
+ */
+export function getNestedSuperBlockStyles(): string {
+  return `
+    /* ===== 嵌套超级块容器 ===== */
+    .slide-superblock.slide-superblock--col,
+    .pdf-col .slide-superblock.slide-superblock--col,
+    .two-cols-left .slide-superblock.slide-superblock--col,
+    .two-cols-right .slide-superblock.slide-superblock--col,
+    .three-cols-col .slide-superblock.slide-superblock--col {
+      display: grid !important;
+      grid-template-columns: var(--slide-sb-cols, repeat(2, minmax(0, 1fr))) !important;
+      grid-template-rows: minmax(0, 1fr) !important;
+      gap: calc(var(--slides-cols-gap, 32px) * 0.5) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      align-items: stretch !important;
+      justify-content: stretch !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock.slide-superblock--col:not(:has(img)):not(:has(video)),
+    .pdf-col .slide-superblock.slide-superblock--col:not(:has(img)):not(:has(video)) {
+      flex: 0 0 auto !important;
+      height: auto !important;
+      max-height: none !important;
+      grid-template-rows: auto !important;
+    }
+    .slide-superblock.slide-superblock--col:has(img),
+    .slide-superblock.slide-superblock--col:has(video),
+    .pdf-col .slide-superblock.slide-superblock--col:has(img),
+    .pdf-col .slide-superblock.slide-superblock--col:has(video) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      height: 100% !important;
+      max-height: 100% !important;
+    }
+    .slide-superblock.slide-superblock--row {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: calc(var(--slides-block-gap, 14px) * 0.75) !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock-col {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: calc(var(--slides-block-gap, 14px) * 0.75) !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      justify-content: flex-start !important;
+      align-items: stretch !important;
+      overflow: hidden !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock--col:not(:has(img)):not(:has(video)) > .slide-superblock-col {
+      height: auto !important;
+      max-height: none !important;
+    }
+    .slide-superblock-col > :is(.slide-block, .pdf-block),
+    .slide-superblock--row > :is(.slide-block, .pdf-block) {
+      flex: 0 0 auto !important;
+      min-height: auto !important;
+      height: auto !important;
+      max-height: none !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      display: block !important;
+      overflow: visible !important;
+      margin: 0 !important;
+      box-sizing: border-box !important;
+    }
+    .slide-superblock-col > :is(.slide-block, .pdf-block).slide-superblock--col,
+    .slide-superblock--row > :is(.slide-block, .pdf-block).slide-superblock--col {
+      display: grid !important;
+    }
+    .slide-superblock-col > :is(.slide-block, .pdf-block):has(img),
+    .slide-superblock-col > :is(.slide-block, .pdf-block):has(video),
+    .slide-superblock-col > :is(.slide-block, .pdf-block):has(.slide-media-container),
+    .slide-superblock-col > :is(.slide-block, .pdf-block):has(.slide-video-container),
+    .slide-superblock-col > :is(.slide-block, .pdf-block):has(.slide-list-media),
+    .slide-superblock--row > :is(.slide-block, .pdf-block):has(img),
+    .slide-superblock--row > :is(.slide-block, .pdf-block):has(video),
+    .slide-superblock--row > :is(.slide-block, .pdf-block):has(.slide-media-container),
+    .slide-superblock--row > :is(.slide-block, .pdf-block):has(.slide-video-container),
+    .slide-superblock--row > :is(.slide-block, .pdf-block):has(.slide-list-media) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+    }
+    .slide-superblock-col > :is(.slide-block, .pdf-block).slide-superblock--col:has(img),
+    .slide-superblock-col > :is(.slide-block, .pdf-block).slide-superblock--col:has(video),
+    .slide-superblock--row > :is(.slide-block, .pdf-block).slide-superblock--col:has(img),
+    .slide-superblock--row > :is(.slide-block, .pdf-block).slide-superblock--col:has(video) {
+      display: grid !important;
+      align-items: stretch !important;
+    }
+    .slide-superblock-col :is(.slide-media-container, .slide-list-media, .slide-video-container),
+    .slide-superblock--row :is(.slide-media-container, .slide-list-media, .slide-video-container) {
+      flex: 1 1 0% !important;
+      min-height: 0 !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100% !important;
+      max-height: 100% !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: flex-start !important;
+      overflow: hidden !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .slide-superblock-col :is(img, video, .pdf-image, .slide-media-img, .slide-video-player),
+    .slide-superblock--row :is(img, video, .pdf-image, .slide-media-img, .slide-video-player) {
+      max-width: 100% !important;
+      max-height: 100% !important;
+      width: auto !important;
+      height: auto !important;
+      min-width: 0 !important;
+      min-height: 0 !important;
+      object-fit: contain !important;
+      object-position: top center !important;
+      display: block !important;
+      margin: 0 auto !important;
+    }
+  `
+}

@@ -14,11 +14,14 @@ import { cleanCardListItemMarkdown, isListItemNode } from "./superblock-scanner"
 
 /** 清洗首块列表项前缀，并同步调整同列表容器下的延续块与嵌套缩进偏移 */
 function cleanFirstListBlock(list: ISlidesBlockItem[]): void {
-  const valid = list.filter(b => Boolean((b.rawMarkdown || b.content || "").trim()))
+  const valid = list.filter(b =>
+    Boolean((b.rawMarkdown || b.content || "").trim()) ||
+    Boolean(b.isSuperBlock && Array.isArray(b.children) && b.children.length > 0),
+  )
   if (valid.length === 0) return
   const first = valid[0]
   const md = (first.rawMarkdown || first.content || "").trim()
-  const isList = isListItemNode(first) || /^(?:[-*+]|\d+\.)\s+/.test(md)
+  const isList = !first.isSuperBlock && (isListItemNode(first) || /^(?:[-*+]|\d+\.)\s+/.test(md))
   if (isList) {
     const hadPrefix = /^(?:[-*+]|\d+\.)\s+/.test(md)
     first.rawMarkdown = cleanCardListItemMarkdown(first.rawMarkdown || first.content || "")

@@ -86,7 +86,18 @@ export function getNavigationHelpersSection(): string {
           if (bid) idMap.set(bid, rule);
         }
 
-        const validBlocks = blocks.filter(function(b) { return b && b.slot !== "slot-divider-right"; });
+        const validBlocks = [];
+        function collectClickBlocks(list) {
+          for (let idx = 0; idx < list.length; idx++) {
+            const item = list[idx];
+            if (!item || item.slot === "slot-divider-right") continue;
+            validBlocks.push(item);
+            if (item.isSuperBlock && Array.isArray(item.children) && item.children.length > 0) {
+              collectClickBlocks(item.children);
+            }
+          }
+        }
+        collectClickBlocks(blocks);
         for (let i = 0; i < validBlocks.length; i++) {
           const b = validBlocks[i];
           if (b.parentContainerId && b.parentClicks && String(b.parentClicks).trim() !== "") {

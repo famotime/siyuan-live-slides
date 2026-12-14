@@ -1,5 +1,5 @@
 import { generateCompleteSiYuanThemeCss } from "../compiler/theme-styles-generator"
-import { getCardGlassStyles, getElementAlignmentStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
+import { getCardGlassStyles, getElementAlignmentStyles, getNestedSuperBlockStyles, getSharedLayoutStyles } from "./styles/shared-layout-styles"
 import { buildPdfThemeVariablesCss, THEME_TOKENS } from "./theme-tokens"
 import { buildThemeParadigmStylesCss } from "./theme-paradigm-styles"
 
@@ -1268,6 +1268,8 @@ export function generatePdfExportStyles(options?: {
 
     ${getSharedLayoutStyles()}
     ${getCardGlassStyles()}
+
+    ${getNestedSuperBlockStyles()}
 
     ${getElementAlignmentStyles()}
 

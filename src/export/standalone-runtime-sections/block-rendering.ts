@@ -20,11 +20,14 @@ export function getBlockRenderingSection(): string {
       }
 
       function cleanColList(blocks) {
-        const valid = (blocks || []).filter(b => Boolean((b.rawMarkdown || b.content || "").trim()));
+        const valid = (blocks || []).filter(b =>
+          Boolean((b.rawMarkdown || b.content || "").trim()) ||
+          Boolean(b.isSuperBlock && Array.isArray(b.children) && b.children.length > 0)
+        );
         if (valid.length === 0) return valid;
         const first = valid[0];
         const md = (first.rawMarkdown || first.content || "").trim();
-        const isList = /^(?:[-*+]|\\d+\\.)\\s+/.test(md) || first.type === "i" || first.type === "l";
+        const isList = !first.isSuperBlock && (/^(?:[-*+]|\\d+\\.)\\s+/.test(md) || first.type === "i" || first.type === "l");
         if (isList) {
           const hadPrefix = /^(?:[-*+]|\\d+\\.)\\s+/.test(md);
           first.rawMarkdown = cleanCardListItemMarkdown(first.rawMarkdown || first.content || "");
@@ -176,6 +179,24 @@ export function getBlockRenderingSection(): string {
         return s;
       }
 
+      function parseSuperBlockGridColsStandalone(ratio, defaultCols) {
+        const n = Math.max(1, defaultCols || 2);
+        if (!ratio || typeof ratio !== "string") return "repeat(" + n + ", minmax(0, 1fr))";
+        const trimmed = ratio.trim();
+        if (!trimmed) return "repeat(" + n + ", minmax(0, 1fr))";
+        if (trimmed.indexOf(":") !== -1) {
+          const parts = trimmed.split(":").map(function(p) { return parseFloat(p.trim()); }).filter(function(v) { return !isNaN(v) && v > 0; });
+          if (parts.length >= 2) {
+            return parts.map(function(v) { return "minmax(0, " + v + "fr)"; }).join(" ");
+          }
+        }
+        const tokens = trimmed.split(/\\s+/).filter(Boolean);
+        if (tokens.length >= 2) {
+          return tokens.join(" ");
+        }
+        return "repeat(" + n + ", minmax(0, 1fr))";
+      }
+
       function renderBlock(block, extraClass) {
         const div = document.createElement("div");
         div.className = "slide-block" + (extraClass ? " " + extraClass : "");
@@ -257,6 +278,27 @@ export function getBlockRenderingSection(): string {
         if (alignVal === "left" || alignVal === "center" || alignVal === "right") {
           div.classList.add("slide-align--" + alignVal);
           div.setAttribute("data-slides-align", alignVal);
+        }
+
+        if (block && block.isSuperBlock && Array.isArray(block.children) && block.children.length > 0) {
+          const isRow = block.superBlockLayout === "row";
+          div.classList.add("slide-superblock", isRow ? "slide-superblock--row" : "slide-superblock--col");
+          if (!isRow) {
+            div.style.setProperty("--slide-sb-cols", parseSuperBlockGridColsStandalone(block.layoutRatio, block.children.length));
+          }
+          for (let sbIdx = 0; sbIdx < block.children.length; sbIdx++) {
+            const sbChild = block.children[sbIdx];
+            const childEl = renderBlock(sbChild, "");
+            if (isRow) {
+              div.appendChild(childEl);
+            } else {
+              const colWrap = document.createElement("div");
+              colWrap.className = "slide-superblock-col";
+              colWrap.appendChild(childEl);
+              div.appendChild(colWrap);
+            }
+          }
+          return div;
         }
 
         if (md.includes('class="slides-block-ref"') || md.includes('class="slides-ref-tag"')) {

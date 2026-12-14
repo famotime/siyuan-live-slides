@@ -473,6 +473,12 @@ export interface ISlidesBlockItem {
   ial?: Record<string, string>
   children?: ISlidesBlockItem[] | any[]
   rawNode?: ISiYuanBlockNode
+  /** 是否为保留的超级块容器节点（支持嵌套于列表项、分栏或正文内的横向/纵向分栏） */
+  isSuperBlock?: boolean
+  /** 超级块布局方向："col" 表示横向分栏，"row" 表示纵向堆叠 */
+  superBlockLayout?: "col" | "row"
+  /** 超级块内部列宽比例（如 "1:1"、"1:2"、"4:6"） */
+  layoutRatio?: string
   isColFirst?: boolean
   isListItem?: boolean
   /** 列表项下的延续正文块（无列表前缀）：缩进对齐但不显示圆点/序号 */
