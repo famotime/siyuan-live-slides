@@ -173,4 +173,45 @@ describe("Code Block Wrapping & Subtle Scrollbar (代码块换行、无横向滚
     expect(clientHtml).toContain("targetPre.scrollTop += deltaY")
     expect(clientHtml).toContain(".slide-block.highlighted pre::-webkit-scrollbar-thumb")
   })
+
+  it("四端代码块应避免 .code-line 间插入换行符并确保 code 容器折叠空白，防止多栏/4栏行距异常拉大", () => {
+    // 1. markdown-renderer 多行代码块不应在 </span> 与下一行 <span class="code-line"> 之间插入 \n
+    const multiLineBlock: ISlidesBlockItem = {
+      id: "b-code-multiline",
+      type: "c",
+      content: "```python\nimport asyncio\nimport logging\n\nprint('ok')\n```",
+      rawMarkdown: "```python\nimport asyncio\nimport logging\n\nprint('ok')\n```",
+    }
+    const rendered = convertBlockToHtml(multiLineBlock)
+    expect(rendered).toContain('<span class="code-line')
+    expect(rendered).not.toMatch(/<\/span>\s*\n\s*<span class="code-line/)
+
+    // 2. Web Sandbox 客户端：不以 \n 拼接 .code-line，且配置 code white-space: normal 与 min-height: 1.55em
+    const indexPath = path.resolve(__dirname, "../public/slides-client/index.html")
+    const clientHtml = fs.readFileSync(indexPath, "utf-8")
+    expect(clientHtml).toContain(".slide-block pre.shiki-container > code")
+    expect(clientHtml).toContain("white-space: normal !important")
+    expect(clientHtml).toContain("min-height: 1.55em")
+    expect(clientHtml).not.toContain('<span class="line-content">${highlightedLines[idx] ?? escapeCodeHtml(line)}</span></span>`\n            }).join("\\n")')
+    expect(clientHtml).not.toContain('<span class="line-content">${highlightedContent}</span></span>`\n            }).join("\\n")')
+
+    // 3. Single-HTML 与 PDF 导出样式均应包含 shiki-container > code 空白折叠与 .code-line 最小行高
+    const standaloneHtml = buildStandaloneHtml(sampleDoc)
+    expect(standaloneHtml).toContain("pre.shiki-container > code")
+    expect(standaloneHtml).toContain("white-space: normal !important")
+    expect(standaloneHtml).toContain("min-height: 1.55em")
+    expect(standaloneHtml).not.toContain("+ '</span></span>';\n          }).join(\"\\n\");")
+
+    const pdfHtml = buildPrintableHtml(sampleDoc)
+    expect(pdfHtml).toContain("pre.shiki-container > code")
+    expect(pdfHtml).toContain("white-space: normal !important")
+    expect(pdfHtml).toContain("min-height: 1.55em")
+
+    // 4. 演讲者缩略图样式同样需要折叠 code 节点间空白并保留 .line-content pre-wrap
+    const thumbScssPath = path.resolve(__dirname, "../src/ui/tab/SlidesPresenterThumbnail.scss")
+    const thumbScss = fs.readFileSync(thumbScssPath, "utf-8")
+    expect(thumbScss).toContain(".shiki-container > code")
+    expect(thumbScss).toContain(".code-line .line-content")
+    expect(thumbScss).toContain("min-height: 1.55em")
+  })
 })

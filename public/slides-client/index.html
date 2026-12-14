@@ -3502,6 +3502,11 @@
       box-sizing: border-box !important;
     }
 
+    .slide-block pre.shiki-container > code,
+    .slide-block pre code:has(.code-line) {
+      white-space: normal !important;
+    }
+
     .slide-block blockquote {
       border-left: 4px solid var(--slide-accent);
       padding-left: 14px;
@@ -3618,6 +3623,7 @@
       display: flex !important;
       align-items: flex-start !important;
       width: 100% !important;
+      min-height: 1.55em;
       box-sizing: border-box !important;
       line-height: 1.55;
       transition: opacity 0.25s ease, background 0.25s ease;
@@ -10798,7 +10804,7 @@
               const lineNo = idx + 1
               const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
               return `<span class="code-line shiki-focus">${lineNoHtml}<span class="line-content">${highlightedLines[idx] ?? escapeCodeHtml(line)}</span></span>`
-            }).join("\n")
+            }).join("")
             const rawMaxHeight = block?.attrs?.["custom-slides-max-height"] || block?.attributes?.["custom-slides-max-height"] || block?.maxHeight || ""
             const customMaxHeight = normalizeClientMaxHeight(rawMaxHeight)
             const preStyles = []
@@ -10849,11 +10855,11 @@
                   /(\bvalue\b)/,
                   '<span class="twoslash-error-wavy">$1</span>'
                 )
-                return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
+                return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span><div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
               }
 
               return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>`
-            }).join("\n")
+            }).join("")
 
             const langBadge = lang ? `<span class="lang-badge">${escapeHtml(lang)}</span>` : ""
             const filenameHtml = filename ? `<span class="code-filename">${escapeHtml(filename)}</span>` : ""

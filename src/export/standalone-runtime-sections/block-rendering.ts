@@ -432,7 +432,7 @@ export function getBlockRenderingSection(): string {
             var lineNoHtml = showLineNums ? '<span class="line-no">' + lineNo + '</span>' : "";
             var lineHtml = preHighlighted && preHighlighted[idx] !== undefined ? preHighlighted[idx] : escCode(line);
             return '<span class="' + lineCls + '">' + lineNoHtml + '<span class="line-content">' + lineHtml + '</span></span>';
-          }).join("\\n");
+          }).join("");
           var preCls = filename ? "shiki-container has-filename" : "shiki-container";
           var fnHtml = filename ? '<span class="code-filename">' + escCode(filename) + '</span>' : "";
           var badgeHtml = lang ? '<span class="lang-badge">' + escCode(lang) + '</span>' : "";

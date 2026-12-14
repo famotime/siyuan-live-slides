@@ -2404,11 +2404,29 @@
     opacity: 0.75;
   }
 
+  .shiki-container > code,
+  pre code:has(.code-line) {
+    white-space: normal !important;
+    display: block !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
   .code-line {
     display: flex !important;
     align-items: flex-start !important;
     width: 100% !important;
+    min-height: 1.55em;
+    box-sizing: border-box !important;
     line-height: 1.55;
+  }
+
+  .code-line .line-content {
+    flex: 1 1 0% !important;
+    min-width: 0 !important;
+    white-space: pre-wrap !important;
+    word-break: break-all !important;
+    overflow-wrap: anywhere !important;
   }
 
   .code-line .line-no {

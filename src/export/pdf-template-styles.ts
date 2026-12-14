@@ -452,10 +452,17 @@ export function generatePdfExportStyles(options?: {
       width: 100% !important;
       box-sizing: border-box !important;
     }
+    .pdf-code.shiki-container > code,
+    pre.shiki-container > code,
+    .pdf-code code:has(.code-line),
+    pre code:has(.code-line) {
+      white-space: normal !important;
+    }
     .code-line {
       display: flex !important;
       align-items: flex-start !important;
       width: 100% !important;
+      min-height: 1.55em;
       box-sizing: border-box !important;
       line-height: 1.55;
     }

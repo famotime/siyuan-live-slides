@@ -555,7 +555,7 @@ export function convertBlockToHtml(
       const lineNo = idx + 1
       const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
       return `<span class="code-line shiki-focus">${lineNoHtml}<span class="line-content">${highlightedLines[idx] ?? escapeCodeHtml(line)}</span></span>`
-    }).join("\n")
+    }).join("")
     const codeClass = options?.codeClassName || "pdf-code shiki-container"
     const rawMaxHeight = block.attrs?.["custom-slides-max-height"] || block.attributes?.["custom-slides-max-height"] || block.maxHeight || ""
     const customMaxHeight = normalizeMaxHeight(String(rawMaxHeight || ""))
@@ -607,11 +607,11 @@ export function convertBlockToHtml(
           /(\bvalue\b)/,
           '<span class="twoslash-error-wavy">$1</span>'
         )
-        return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
+        return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span><div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
       }
 
       return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>`
-    }).join("\n")
+    }).join("")
 
     const langBadge = lang ? `<span class="lang-badge">${escapeHtml(lang)}</span>` : ""
     const filenameHtml = filename ? `<span class="code-filename">${escapeHtml(filename)}</span>` : ""
