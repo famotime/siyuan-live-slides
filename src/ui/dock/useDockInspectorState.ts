@@ -35,6 +35,8 @@ import {
   ATTR_ELEM_SLOT,
   ATTR_ELEM_ALIGN,
   ATTR_ELEM_SHIKI_LINES,
+  ATTR_ELEM_MAX_HEIGHT,
+  ATTR_ELEM_LINE_NUMBERS,
   ATTR_ELEM_NOTE,
   ATTR_ELEM_ROLE,
   ATTR_PAGE_BACKGROUND,
@@ -302,6 +304,12 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
   const videoLoop = computed(() => activeBlockAttrs.value[ATTR_VIDEO_LOOP] === 'true')
   const videoMuted = computed(() => activeBlockAttrs.value[ATTR_VIDEO_MUTED] === 'true')
   const videoControls = computed(() => activeBlockAttrs.value[ATTR_VIDEO_CONTROLS] !== 'false')
+  const codeLineNumbers = computed(() => {
+    const raw = activeBlockAttrs.value[ATTR_ELEM_LINE_NUMBERS]
+    if (raw === undefined || raw === null || raw === '') return true
+    const v = String(raw).trim().toLowerCase()
+    return v !== 'false' && v !== '0' && v !== 'off'
+  })
 
   // 文档全局属性绑定
   const docTheme = computed(() => latestDoc.value?.config?.theme || activeBlockAttrs.value[ATTR_DOC_THEME] || 'apple-basic')
@@ -322,6 +330,8 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
       activeBlockAttrs.value[ATTR_ELEM_SLOT] ||
       activeBlockAttrs.value[ATTR_ELEM_ALIGN] ||
       activeBlockAttrs.value[ATTR_ELEM_SHIKI_LINES] ||
+      activeBlockAttrs.value[ATTR_ELEM_MAX_HEIGHT] ||
+      activeBlockAttrs.value[ATTR_ELEM_LINE_NUMBERS] ||
       activeBlockAttrs.value[ATTR_ELEM_NOTE] ||
       activeBlockAttrs.value['slides-note'] ||
       activeBlockAttrs.value[ATTR_ELEM_ROLE] ||
@@ -371,6 +381,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
     videoLoop,
     videoMuted,
     videoControls,
+    codeLineNumbers,
     docTheme,
     docAspectRatio,
     docDefaultTransition,

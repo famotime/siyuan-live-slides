@@ -2217,10 +2217,11 @@
   .shiki-container {
     position: relative;
     background: var(--slide-code-bg);
-    padding: 14px 18px;
+    padding: 12px 10px;
     border-radius: 8px;
-    font-family: "JetBrains Mono", Consolas, monospace;
-    font-size: 0.92rem;
+    font-family: var(--slide-code-font, "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace);
+    font-size: 0.85rem;
+    line-height: 1.55;
     white-space: pre-wrap !important;
     word-break: break-all !important;
     overflow-wrap: anywhere !important;
@@ -2229,14 +2230,27 @@
     border: 1px solid rgba(125, 125, 125, 0.15);
   }
 
+  pre.has-filename,
+  .shiki-container.has-filename {
+    padding-top: 34px;
+  }
+
   .lang-badge {
     position: absolute;
-    top: 8px;
-    right: 12px;
-    font-size: 0.72rem;
+    top: 6px;
+    right: 10px;
+    font-size: 0.68rem;
     text-transform: uppercase;
     font-weight: 700;
     opacity: 0.5;
+  }
+
+  .code-filename {
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    font-size: 0.72rem;
+    opacity: 0.75;
   }
 
   .code-line {
@@ -2249,11 +2263,15 @@
   .code-line .line-no {
     display: inline-block !important;
     flex-shrink: 0 !important;
-    min-width: 2.2em !important;
+    min-width: 1.2em !important;
     text-align: right !important;
-    margin-right: 12px !important;
+    margin-right: 8px !important;
     opacity: 0.45 !important;
   }
+
+  [data-lineno-digits="2"] .code-line .line-no { min-width: 1.7em !important; }
+  [data-lineno-digits="3"] .code-line .line-no { min-width: 2.2em !important; }
+  [data-lineno-digits="4"] .code-line .line-no { min-width: 2.7em !important; }
 
   .code-line.shiki-dimmed {
     opacity: 0.25;

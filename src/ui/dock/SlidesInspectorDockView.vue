@@ -126,6 +126,7 @@
         :elem-align="elemAlign"
         :elem-shiki-lines="elemShikiLines"
         :elem-max-height="elemMaxHeight"
+        :code-line-numbers="codeLineNumbers"
         :is-code-block="isCodeBlock"
         :is-image="isImageBlock"
         :is-video="isVideoBlock"
@@ -159,6 +160,7 @@
         @update:elem-align="onElemAlignChange"
         @update:elem-shiki-lines="onElemShikiLinesChange"
         @update:elem-max-height="onElemMaxHeightChange"
+        @toggle-code-line-numbers="toggleCodeLineNumbers"
         @apply-super-block-layout="onApplySuperBlockLayout"
         @apply-super-block-ratio="onApplySuperBlockRatio"
         @insert-divider-before="onInsertDividerBefore"
@@ -344,6 +346,7 @@ const {
   videoLoop,
   videoMuted,
   videoControls,
+  codeLineNumbers,
   docTheme,
   docAspectRatio,
   docDefaultTransition,
@@ -434,6 +437,7 @@ const {
   onElemAlignChange,
   onElemShikiLinesChange,
   onElemMaxHeightChange,
+  toggleCodeLineNumbers,
   onSetTwoColsContrast,
   onClearBlockAttrs,
   onInsertDividerBefore,
@@ -466,6 +470,7 @@ const {
   pageImage,
   elemShikiLines,
   elemMaxHeight,
+  codeLineNumbers,
   saveStatus,
   plugin,
 })

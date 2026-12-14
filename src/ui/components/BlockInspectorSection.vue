@@ -483,13 +483,15 @@
       </template>
     </div>
 
-    <!-- 3~4. 代码块限高与逐行聚光（RF-053 拆分为 BlockCodeOptionsCards） -->
+    <!-- 3. 代码块配置合并卡片（行号开关 + 限高 + 逐行聚光） -->
     <BlockCodeOptionsCards
       :is-code-block="isCodeBlock"
       :elem-max-height="elemMaxHeight"
       :elem-shiki-lines="elemShikiLines"
+      :code-line-numbers="codeLineNumbers"
       @update:elem-max-height="$emit('update:elemMaxHeight', $event)"
       @update:elem-shiki-lines="$emit('update:elemShikiLines', $event)"
+      @toggle-code-line-numbers="$emit('toggleCodeLineNumbers')"
     />
 
     <!-- 4. 紧凑快捷操作 2x2 网格 -->
@@ -635,6 +637,7 @@ const props = defineProps<{
   elemAlign?: string
   elemShikiLines: string
   elemMaxHeight?: string
+  codeLineNumbers?: boolean
   isCodeBlock: boolean
   isImage?: boolean
   isVideo?: boolean
@@ -695,6 +698,7 @@ const emit = defineEmits<{
   (e: 'update:elemAlign', val: string): void
   (e: 'update:elemShikiLines', val: string): void
   (e: 'update:elemMaxHeight', val: string): void
+  (e: 'toggleCodeLineNumbers'): void
   (e: 'applySuperBlockLayout', info: any): void
   (e: 'applySuperBlockRatio', ratio: string): void
   (e: 'insertDividerBefore'): void

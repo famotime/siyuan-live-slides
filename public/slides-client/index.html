@@ -3471,10 +3471,11 @@
 
     .slide-block pre {
       background: var(--slide-code-bg);
-      padding: 14px 18px;
+      padding: 12px 10px;
       border-radius: 6px;
-      font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.95rem;
+      font-family: var(--slide-code-font, "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace);
+      font-size: 0.85rem;
+      line-height: 1.55;
       white-space: pre-wrap !important;
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
@@ -3579,10 +3580,11 @@
     .slide-block pre.shiki-container {
       position: relative;
       background: var(--slide-code-bg);
-      padding: 18px 20px;
+      padding: 12px 10px;
       border-radius: 8px;
-      font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.95rem;
+      font-family: var(--slide-code-font, "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace);
+      font-size: 0.85rem;
+      line-height: 1.55;
       white-space: pre-wrap !important;
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
@@ -3595,28 +3597,29 @@
     }
     .slide-block pre.shiki-container .lang-badge {
       position: absolute;
-      top: 8px;
-      right: 12px;
-      font-size: 0.72rem;
+      top: 6px;
+      right: 10px;
+      font-size: 0.68rem;
       text-transform: uppercase;
       font-weight: 700;
       opacity: 0.5;
       letter-spacing: 0.05em;
+      pointer-events: none;
     }
     .slide-block .code-line {
       display: flex !important;
       align-items: flex-start !important;
       width: 100% !important;
       box-sizing: border-box !important;
-      line-height: 1.6;
+      line-height: 1.55;
       transition: opacity 0.25s ease, background 0.25s ease;
     }
     .slide-block .code-line .line-no {
       display: inline-block !important;
       flex-shrink: 0 !important;
-      min-width: 2.2em !important;
+      min-width: var(--slides-lineno-width, 1.2em) !important;
       text-align: right !important;
-      margin-right: 12px !important;
+      margin-right: 8px !important;
       user-select: none !important;
       opacity: 0.45 !important;
       color: inherit;
@@ -3637,12 +3640,12 @@
       filter: blur(0.3px);
     }
     .slide-block pre.shiki-container.has-filename {
-      padding-top: 36px;
+      padding-top: 34px;
     }
     .slide-block pre.shiki-container .code-filename {
       position: absolute;
-      top: 8px;
-      left: 14px;
+      top: 6px;
+      left: 10px;
       font-size: 0.75rem;
       color: #94a3b8;
       background: rgba(255, 255, 255, 0.06);
@@ -6791,8 +6794,44 @@
         .replace(/"/g, "&quot;")
     }
 
+    function highlightMarkdownFallbackLine(line) {
+      if (!line) return ""
+      if (/^\s*#{1,6}\s+/.test(line)) {
+        return `<span class="hljs-section">${escapeCodeHtml(line)}</span>`
+      }
+      if (/^\s*>\s?/.test(line)) {
+        return `<span class="hljs-quote">${escapeCodeHtml(line)}</span>`
+      }
+      const tokens = []
+      const addTok = (cls, text) => {
+        tokens.push(`<span class="${cls}">${escapeCodeHtml(text)}</span>`)
+        return `__MDTOK_${tokens.length - 1}__`
+      }
+      let res = line
+      res = res.replace(/`([^`]+)`/g, (m) => addTok("hljs-code", m))
+      res = res.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, txt, url) => {
+        return `${addTok("hljs-string", `[${txt}]`)}${addTok("hljs-link", `(${url})`)}`
+      })
+      res = res.replace(/(\*\*|__)(.+?)\1/g, (m) => addTok("hljs-strong", m))
+      res = res.replace(/(^|[^*_])(\*|_)([^*_\s][^*_]*?)\2(?![*_])/g, (_m, lead, q, inner) => {
+        return `${lead}${addTok("hljs-emphasis", `${q}${inner}${q}`)}`
+      })
+      res = res.replace(/^(\s*)([-*+]|\d+\.)(\s+)/, (_m, indent, bullet, sp) => {
+        return `${indent}${addTok("hljs-bullet", bullet)}${sp}`
+      })
+      res = escapeCodeHtml(res)
+      return res.replace(/__MDTOK_(\d+)__/g, (_m, idxStr) => tokens[parseInt(idxStr, 10)] || "")
+    }
+
     function highlightCode(code, lang = 'ts') {
       if (!code) return ""
+      const normLang = String(lang || "").trim().toLowerCase()
+      if (normLang === "markdown" || normLang === "md") {
+        return highlightMarkdownFallbackLine(code)
+      }
+      if (normLang === "plaintext" || normLang === "text" || normLang === "txt") {
+        return escapeCodeHtml(code)
+      }
       if (code.trim().startsWith("//")) {
         return `<span class="token-comment">${escapeCodeHtml(code)}</span>`
       }
@@ -6818,6 +6857,138 @@
         return tokens[parseInt(idxStr, 10)] || ""
       })
       return safe
+    }
+
+    function getClientSiYuanHljs() {
+      if (window.hljs && typeof window.hljs.highlight === "function") return window.hljs
+      try {
+        if (window.parent && window.parent !== window && window.parent.hljs && typeof window.parent.hljs.highlight === "function") {
+          return window.parent.hljs
+        }
+      } catch (e) {}
+      return null
+    }
+
+    function splitClientHighlightedLines(highlightedHtml) {
+      if (highlightedHtml === "") return [""]
+      const rawLines = String(highlightedHtml).split(/\r\n|\r|\n/)
+      const result = []
+      const openTagStack = []
+      const tagRegex = /<\/?span\b[^>]*>/gi
+      for (const rawLine of rawLines) {
+        const prefix = openTagStack.join("")
+        let match
+        tagRegex.lastIndex = 0
+        while ((match = tagRegex.exec(rawLine)) !== null) {
+          const tag = match[0]
+          if (tag.startsWith("</")) {
+            if (openTagStack.length > 0) openTagStack.pop()
+          } else if (!tag.endsWith("/>")) {
+            openTagStack.push(tag)
+          }
+        }
+        const suffix = openTagStack.length > 0 ? "</span>".repeat(openTagStack.length) : ""
+        result.push(`${prefix}${rawLine}${suffix}`)
+      }
+      return result
+    }
+
+    function highlightClientCodeLines(rawLines, lang) {
+      const hljs = getClientSiYuanHljs()
+      if (hljs && typeof hljs.highlight === "function") {
+        try {
+          const rawLang = String(lang || "").trim().toLowerCase()
+          let targetLang = "plaintext"
+          if (rawLang) {
+            if (hljs.getLanguage && hljs.getLanguage(rawLang)) targetLang = rawLang
+            else if (rawLang === "md" && hljs.getLanguage && hljs.getLanguage("markdown")) targetLang = "markdown"
+          }
+          const highlighted = hljs.highlight(rawLines.join("\n"), { language: targetLang, ignoreIllegals: true }).value
+          const split = splitClientHighlightedLines(highlighted)
+          if (split.length === rawLines.length) return split
+          return rawLines.map((line, i) => (split[i] !== undefined ? split[i] : escapeCodeHtml(line)))
+        } catch (e) {}
+      }
+      return rawLines.map((line) => highlightCode(line, lang))
+    }
+
+    function resolveClientLineNoWidth(totalLines) {
+      const digits = String(Math.max(1, totalLines)).length
+      if (digits <= 1) return "1.2em"
+      if (digits === 2) return "1.7em"
+      if (digits === 3) return "2.2em"
+      return `${(0.7 + digits * 0.5).toFixed(1)}em`
+    }
+
+    function resolveClientShowLineNumbers(block) {
+      if (!block) return true
+      if (block.showLineNumbers === false) return false
+      const attrs = block.attributes || block.attrs || block.ial
+      const raw = attrs && attrs["custom-slides-line-numbers"]
+      if (raw !== undefined && raw !== null) {
+        const v = String(raw).trim().toLowerCase()
+        if (v === "false" || v === "0" || v === "off") return false
+        if (v === "true" || v === "1" || v === "on") return true
+      }
+      return true
+    }
+
+    function scopeClientHljsThemeCss(rawCss, scopeSelectors) {
+      if (!rawCss || !scopeSelectors || !scopeSelectors.length) return ""
+      const cleaned = String(rawCss).replace(/\/\*[\s\S]*?\*\//g, "").trim()
+      if (!cleaned) return ""
+      const out = []
+      let idx = 0
+      const len = cleaned.length
+      while (idx < len) {
+        const openBrace = cleaned.indexOf("{", idx)
+        if (openBrace === -1) break
+        const rawSelector = cleaned.slice(idx, openBrace).trim()
+        if (rawSelector.startsWith("@") && !rawSelector.startsWith("@media")) {
+          const closeBrace = cleaned.indexOf("}", openBrace + 1)
+          idx = closeBrace === -1 ? len : closeBrace + 1
+          continue
+        }
+        let depth = 1
+        let cursor = openBrace + 1
+        while (cursor < len && depth > 0) {
+          if (cleaned[cursor] === "{") depth++
+          else if (cleaned[cursor] === "}") depth--
+          cursor++
+        }
+        const rawBody = cleaned.slice(openBrace + 1, cursor - 1).trim()
+        idx = cursor
+        if (!rawSelector || !rawBody) continue
+        if (rawSelector.startsWith("@media")) {
+          const inner = scopeClientHljsThemeCss(rawBody, scopeSelectors)
+          if (inner) out.push(`${rawSelector}{${inner}}`)
+          continue
+        }
+        const selectors = rawSelector.split(",").map(s => s.trim()).filter(Boolean)
+        const isContainerRule = selectors.some(s => s === ".code-block" || s === ".hljs" || s === "pre.hljs" || s === "pre code.hljs" || s === "code.hljs")
+        const isCodeResetRule = selectors.every(s => s === "pre code.hljs" || s === "code.hljs")
+        const processedBody = rawBody.split(";").map(d => d.trim()).filter(Boolean).filter(decl => {
+          const c = decl.indexOf(":")
+          if (c === -1) return false
+          const p = decl.slice(0, c).trim().toLowerCase()
+          if (isContainerRule && (p === "background" || p === "background-color" || p === "background-image")) return false
+          if ((isCodeResetRule || isContainerRule) && (p === "padding" || p === "padding-left" || p === "padding-right" || p === "padding-top" || p === "padding-bottom" || p === "display" || p === "overflow" || p === "overflow-x" || p === "overflow-y")) return false
+          return true
+        }).join(";")
+        if (!processedBody) continue
+        const expanded = []
+        for (const sel of selectors) {
+          if (sel === ".code-block" || sel === ".hljs") {
+            for (const sc of scopeSelectors) expanded.push(`${sc} pre.shiki-container`, `${sc} pre.code-block`)
+          } else if (sel === "pre code.hljs" || sel === "code.hljs") {
+            for (const sc of scopeSelectors) expanded.push(`${sc} pre.shiki-container code`)
+          } else {
+            for (const sc of scopeSelectors) expanded.push(`${sc} ${sel}`)
+          }
+        }
+        if (expanded.length) out.push(`${expanded.join(",")}{${processedBody}}`)
+      }
+      return out.join("\n")
     }
 
     function extractSlideTitleAndLevel(slide, fallbackIndex) {
@@ -7462,9 +7633,103 @@
           } catch (e) {}
           return "light"
         }
+        const hljsLoadedRevision = ref(0)
+        const hljsCssCache = new Map()
+        let clientHljsLoadPromise = null
+        let lastCodeThemeSignature = ""
+
+        const loadClientScriptOnce = (src, id) => {
+          const existing = document.getElementById(id)
+          if (existing) {
+            if (existing.dataset.loaded === "true") return Promise.resolve()
+            return new Promise((resolve) => {
+              existing.addEventListener("load", () => resolve(), { once: true })
+              existing.addEventListener("error", () => resolve(), { once: true })
+            })
+          }
+          return new Promise((resolve) => {
+            const s = document.createElement("script")
+            s.id = id
+            s.src = src
+            s.async = false
+            s.onload = () => { s.dataset.loaded = "true"; resolve() }
+            s.onerror = () => resolve()
+            document.head.appendChild(s)
+          })
+        }
+
+        const syncSiYuanCodeHighlightResources = async (cfg) => {
+          let parentAppearance
+          let parentSystem
+          let parentFont = ""
+          try {
+            if (window.parent && window.parent !== window) {
+              parentAppearance = window.parent.siyuan?.config?.appearance
+              parentSystem = window.parent.siyuan?.config?.system
+              const st = getComputedStyle(window.parent.document.documentElement)
+              parentFont = st.getPropertyValue("--b3-font-family-editor-code").trim() || st.getPropertyValue("--b3-font-family-code").trim()
+            }
+          } catch (e) {}
+
+          const cdn = (cfg?.protyleCdn || parentSystem?.protyleCdn || "/stage/protyle").replace(/\/+$/, "")
+          const lightTheme = String(cfg?.codeBlockThemeLight || parentAppearance?.codeBlockThemeLight || "default").trim() || "default"
+          const darkTheme = String(cfg?.codeBlockThemeDark || parentAppearance?.codeBlockThemeDark || "github-dark").trim() || "github-dark"
+          const codeFont = String(cfg?.codeBlockFontFamily || parentFont || "").trim()
+          if (codeFont) {
+            document.documentElement.style.setProperty("--slide-code-font", codeFont)
+          }
+
+          if (!getClientSiYuanHljs() && !clientHljsLoadPromise) {
+            clientHljsLoadPromise = (async () => {
+              await loadClientScriptOnce(`${cdn}/js/highlight.js/highlight.min.js?v=11.12.0`, "slides-client-hljs-js")
+              if (window.hljs) {
+                await loadClientScriptOnce(`${cdn}/js/highlight.js/third-languages.js?v=2.0.1`, "slides-client-hljs-third-js")
+              }
+              if (getClientSiYuanHljs()) {
+                hljsLoadedRevision.value += 1
+              }
+            })()
+          }
+
+          const signature = `${cdn}::${lightTheme}::${darkTheme}`
+          if (signature === lastCodeThemeSignature && document.getElementById("siyuan-hljs-theme-styles")) {
+            return
+          }
+          lastCodeThemeSignature = signature
+
+          const fetchCss = async (theme) => {
+            const url = `${cdn}/js/highlight.js/styles/${encodeURIComponent(theme)}.min.css?v=11.12.0`
+            if (hljsCssCache.has(url)) return hljsCssCache.get(url) || ""
+            try {
+              const resp = await fetch(url, { credentials: "include" })
+              if (!resp.ok) return ""
+              const txt = await resp.text()
+              hljsCssCache.set(url, txt)
+              return txt
+            } catch (e) {
+              return ""
+            }
+          }
+
+          const [lightRaw, darkRaw] = await Promise.all([fetchCss(lightTheme), fetchCss(darkTheme)])
+          const lightScoped = lightRaw ? scopeClientHljsThemeCss(lightRaw, ['[data-theme="light"]']) : ""
+          const darkScoped = darkRaw ? scopeClientHljsThemeCss(darkRaw, ['[data-theme="dark"]']) : ""
+          const combined = [lightScoped, darkScoped].filter(Boolean).join("\n")
+          if (combined) {
+            let styleEl = document.getElementById("siyuan-hljs-theme-styles")
+            if (!styleEl) {
+              styleEl = document.createElement("style")
+              styleEl.id = "siyuan-hljs-theme-styles"
+              document.head.appendChild(styleEl)
+            }
+            styleEl.textContent = combined
+          }
+        }
+
         let lastAppliedColorSchema = undefined
         const manualThemeOverride = ref(null)
         const applyConfigThemeMode = (cfg) => {
+          void syncSiYuanCodeHighlightResources(cfg)
           const schema = cfg?.colorSchema
           const schemaChanged = lastAppliedColorSchema !== undefined && schema !== lastAppliedColorSchema
           lastAppliedColorSchema = schema
@@ -10172,15 +10437,23 @@
 
           // 4.5 外部代码切片语法 <<< @/snippets/external.ts#snippet
           if (md.startsWith("<<<")) {
+            void hljsLoadedRevision.value
             const starterCode = `// Inside ./snippets/external.ts\nexport function emptyArray<T>(length: number) {\n  return Array.from<T>({ length })\n}`
             const lines = starterCode.split("\n")
+            const showLineNumbers = resolveClientShowLineNumbers(block)
+            const lineNoWidth = resolveClientLineNoWidth(lines.length)
+            const highlightedLines = highlightClientCodeLines(lines, "ts")
             const formattedLines = lines.map((line, idx) => {
               const lineNo = idx + 1
-              return `<span class="code-line shiki-focus"><span class="line-no">${lineNo}</span><span class="line-content">${highlightCode(line, 'ts')}</span></span>`
+              const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
+              return `<span class="code-line shiki-focus">${lineNoHtml}<span class="line-content">${highlightedLines[idx] ?? escapeCodeHtml(line)}</span></span>`
             }).join("\n")
             const rawMaxHeight = block?.attrs?.["custom-slides-max-height"] || block?.attributes?.["custom-slides-max-height"] || block?.maxHeight || ""
             const customMaxHeight = normalizeClientMaxHeight(rawMaxHeight)
-            const heightStyle = customMaxHeight ? ` style="max-height:${customMaxHeight};overflow-y:auto;"` : ""
+            const preStyles = []
+            if (showLineNumbers) preStyles.push(`--slides-lineno-width:${lineNoWidth}`)
+            if (customMaxHeight) preStyles.push(`max-height:${customMaxHeight}`, "overflow-y:auto")
+            const heightStyle = preStyles.length ? ` style="${preStyles.join(";")};"` : ""
             return `<pre class="shiki-container"${heightStyle}><span class="lang-badge">TS</span><code>${formattedLines}</code></pre>`
           }
 
@@ -10189,8 +10462,9 @@
             return ""
           }
 
-          // 5. 代码块转换与 Shiki 聚光行号聚焦高亮、文件名标签、TwoSlash 与语法高亮
+          // 5. 代码块转换与思源 hljs 语法高亮、行号开关、Shiki 聚光高亮、文件名标签与 TwoSlash
           if (md.startsWith("```")) {
+            void hljsLoadedRevision.value
             const lines = md.split("\n")
             const headerLine = lines[0].slice(3).trim()
             const langMatch = headerLine.match(/^([^\s{\[]+)/)
@@ -10206,13 +10480,17 @@
               ? (lines[lines.length - 1] === "```" ? lines.slice(1, -1) : lines.slice(1))
               : [md.slice(3).replace(/```$/, "")]
 
+            const showLineNumbers = resolveClientShowLineNumbers(block)
+            const lineNoWidth = resolveClientLineNoWidth(rawCodeLines.length)
+            const highlightedLines = highlightClientCodeLines(rawCodeLines, lang)
             const hasSpotlight = focusSet !== "all"
             const formattedLines = rawCodeLines.map((line, idx) => {
               const lineNo = idx + 1
               const isFocused = focusSet === "all" || focusSet.has(lineNo)
               const lineClass = isFocused ? "code-line shiki-focus" : (hasSpotlight ? "code-line shiki-dimmed" : "code-line")
-              
-              let highlightedContent = highlightCode(line, lang)
+              const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
+
+              let highlightedContent = highlightedLines[idx] !== undefined ? highlightedLines[idx] : escapeCodeHtml(line)
 
               // TwoSlash 特殊错误标注模拟（针对 doubled.value = 2）
               if (isTwoslash && line.includes("doubled.value = 2")) {
@@ -10220,10 +10498,10 @@
                   /(\bvalue\b)/,
                   '<span class="twoslash-error-wavy">$1</span>'
                 )
-                return `<span class="${lineClass}"><span class="line-no">${lineNo}</span><span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
+                return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
               }
 
-              return `<span class="${lineClass}"><span class="line-no">${lineNo}</span><span class="line-content">${highlightedContent}</span></span>`
+              return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>`
             }).join("\n")
 
             const langBadge = lang ? `<span class="lang-badge">${escapeHtml(lang)}</span>` : ""
@@ -10237,7 +10515,10 @@
 
             const rawMaxHeight = block?.attrs?.["custom-slides-max-height"] || block?.attributes?.["custom-slides-max-height"] || block?.maxHeight || ""
             const customMaxHeight = normalizeClientMaxHeight(rawMaxHeight)
-            const heightStyle = customMaxHeight ? ` style="max-height:${customMaxHeight};overflow-y:auto;"` : ""
+            const preStyles = []
+            if (showLineNumbers) preStyles.push(`--slides-lineno-width:${lineNoWidth}`)
+            if (customMaxHeight) preStyles.push(`max-height:${customMaxHeight}`, "overflow-y:auto")
+            const heightStyle = preStyles.length ? ` style="${preStyles.join(";")};"` : ""
 
             return `<pre class="${containerClass}"${heightStyle}>${filenameHtml}${langBadge}<code>${formattedLines}</code>${sliderHtml}</pre>`
           }

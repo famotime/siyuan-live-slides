@@ -864,6 +864,7 @@ export function buildSlidesDocument(
         motion: effectiveMotion,
         anim: elemAttrs.anim,
         shikiLines: elemAttrs.shikiLines,
+        ...(elemAttrs.showLineNumbers !== undefined ? { showLineNumbers: elemAttrs.showLineNumbers } : {}),
         maxHeight: normMaxHeight,
         slot: effectiveSlot,
         ...(effectiveAlign ? { align: effectiveAlign } : {}),

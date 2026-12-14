@@ -107,10 +107,13 @@ export function getStandaloneExtraStyles(): string {
     }
     .slide-block pre,
     pre {
-      background: rgba(0, 0, 0, 0.1);
-      padding: 12px;
+      position: relative;
+      background: var(--slide-code-bg, rgba(0, 0, 0, 0.1));
+      padding: 12px 10px;
       border-radius: 6px;
-      font-family: "JetBrains Mono", Consolas, monospace;
+      font-family: var(--slide-code-font, "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace);
+      font-size: 0.85rem;
+      line-height: 1.55;
       white-space: pre-wrap !important;
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
@@ -118,6 +121,34 @@ export function getStandaloneExtraStyles(): string {
       overflow-y: auto !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
+    }
+    .slide-block pre.has-filename,
+    pre.has-filename {
+      padding-top: 34px;
+    }
+    .slide-block pre .lang-badge,
+    pre .lang-badge {
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      opacity: 0.5;
+      letter-spacing: 0.05em;
+      pointer-events: none;
+    }
+    .slide-block pre .code-filename,
+    pre .code-filename {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      font-size: 0.72rem;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.06);
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
     }
     .slide-block pre code,
     pre code {
@@ -133,17 +164,20 @@ export function getStandaloneExtraStyles(): string {
       align-items: flex-start !important;
       width: 100% !important;
       box-sizing: border-box !important;
-      line-height: 1.6;
+      line-height: 1.55;
     }
     .code-line .line-no {
       display: inline-block !important;
       flex-shrink: 0 !important;
-      min-width: 2.2em !important;
+      min-width: 1.2em !important;
       text-align: right !important;
-      margin-right: 12px !important;
+      margin-right: 8px !important;
       user-select: none !important;
       opacity: 0.45 !important;
     }
+    [data-lineno-digits="2"] .code-line .line-no { min-width: 1.7em !important; }
+    [data-lineno-digits="3"] .code-line .line-no { min-width: 2.2em !important; }
+    [data-lineno-digits="4"] .code-line .line-no { min-width: 2.7em !important; }
     .code-line .line-content {
       flex: 1 1 0% !important;
       min-width: 0 !important;
@@ -151,6 +185,13 @@ export function getStandaloneExtraStyles(): string {
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
     }
+    .code-line.shiki-focus { opacity: 1; font-weight: 500; }
+    .code-line.shiki-dimmed { opacity: 0.25; }
+    .token-comment { color: #6b7280; font-style: italic; }
+    .token-keyword { color: #10b981; font-weight: 500; }
+    .token-string { color: #f59e0b; }
+    .token-number { color: #f97316; }
+    .token-type { color: #3b82f6; }
     /* 弱提示滚动条样式 */
     * {
       scrollbar-width: thin;

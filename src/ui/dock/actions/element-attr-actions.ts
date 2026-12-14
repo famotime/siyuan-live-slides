@@ -14,6 +14,7 @@ import {
   ATTR_ELEM_ANIM,
   ATTR_ELEM_ANIM_PROPS,
   ATTR_ELEM_CLICK,
+  ATTR_ELEM_LINE_NUMBERS,
   ATTR_ELEM_MAX_HEIGHT,
   ATTR_ELEM_MOTION,
   ATTR_ELEM_NOTE,
@@ -105,6 +106,14 @@ export function createElementAttrActions(ctx: IInspectorActionsContext, deps: IE
     saveAttr(ATTR_ELEM_MAX_HEIGHT, normalized)
   }
 
+  function toggleCodeLineNumbers() {
+    const currentlyShown = ctx.codeLineNumbers
+      ? ctx.codeLineNumbers.value
+      : ctx.activeBlockAttrs.value[ATTR_ELEM_LINE_NUMBERS] !== "false"
+    // 默认开启；关闭时写入 "false"，重新开启时清除属性保持文档整洁
+    saveAttr(ATTR_ELEM_LINE_NUMBERS, currentlyShown ? "false" : "")
+  }
+
   async function onSetTwoColsContrast() {
     const isThreeCols = ctx.currentSlideLayout.value === "three-cols-header"
     const slotVal = isThreeCols ? "col-1" : "left"
@@ -129,6 +138,7 @@ export function createElementAttrActions(ctx: IInspectorActionsContext, deps: IE
           [ATTR_ELEM_ALIGN]: "",
           [ATTR_ELEM_SHIKI_LINES]: "",
           [ATTR_ELEM_MAX_HEIGHT]: "",
+          [ATTR_ELEM_LINE_NUMBERS]: "",
           [ATTR_ELEM_NOTE]: "",
           [ATTR_PAGE_LAYOUT]: "",
           [ATTR_PAGE_LAYOUT_RATIO]: "",
@@ -174,6 +184,7 @@ export function createElementAttrActions(ctx: IInspectorActionsContext, deps: IE
     onElemAlignChange,
     onElemShikiLinesChange,
     onElemMaxHeightChange,
+    toggleCodeLineNumbers,
     onSetTwoColsContrast,
     onClearBlockAttrs,
   }

@@ -20,7 +20,7 @@ describe('RF-053: BlockMediaLayoutCards 与 BlockCodeOptionsCards 子卡拆分�
     expect(code).not.toContain('class="spm-control-desc"')
   })
 
-  it('BlockCodeOptionsCards.vue 应成功导出且包含代码块限高与逐行聚光两张卡片及规范 Tooltip', async () => {
+  it('BlockCodeOptionsCards.vue 应成功导出且合并为单张「代码块配置」分列卡片（含显示行号开关）', async () => {
     const mod = await import('../src/ui/components/BlockCodeOptionsCards.vue')
     expect(mod.default).toBeDefined()
     expect(typeof mod.default).toBe('object')
@@ -29,8 +29,12 @@ describe('RF-053: BlockMediaLayoutCards 与 BlockCodeOptionsCards 子卡拆分�
       path.resolve(__dirname, '../src/ui/components/BlockCodeOptionsCards.vue'),
       'utf-8',
     )
+    expect(code).toContain('代码块配置')
+    expect(code).toContain('显示行号')
+    expect(code).toContain('spm-code-options-grid')
     expect(code).toContain('代码块限高')
     expect(code).toContain('代码逐行聚光')
+    expect((code.match(/class="spm-card-control/g) || []).length).toBe(1)
     expect(code).not.toMatch(/class="spm-card-control[^"]*b3-tooltips/)
     expect(code).not.toMatch(/class="spm-control-header[^"]*b3-tooltips/)
     expect(code).not.toContain('class="spm-control-desc"')

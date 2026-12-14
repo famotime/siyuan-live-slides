@@ -11,6 +11,7 @@ import { showMessage } from 'siyuan'
 import type { WebSandboxBridge } from '@/engine/web-sandbox-bridge'
 import { exportStandaloneHtml, downloadHtmlFile } from '@/export/single-html-exporter'
 import { triggerPdfExport } from '@/export/pdf-exporter'
+import { fetchSiYuanCodeThemeBundle } from '@/utils/siyuan-code-highlight'
 import {
   exportAllSlidesZip,
   exportCurrentSlideImage,
@@ -112,9 +113,10 @@ export function usePreviewExport(
     })
   }
 
-  function onExportPdf() {
+  async function onExportPdf() {
     const doc = getLatestDoc()
     if (!ensureHasVisibleSlides(doc)) return
+    await fetchSiYuanCodeThemeBundle().catch(() => null)
     const ok = services.triggerPdfExport(doc)
     if (ok) {
       services.showMessage('已唤起打印视窗，请在打印选项中选择「另存为 PDF」')

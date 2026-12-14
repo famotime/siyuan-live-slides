@@ -42,6 +42,7 @@ export interface IInspectorActionsContext {
   pageImage: Ref<string>
   elemShikiLines: Ref<string>
   elemMaxHeight: Ref<string>
+  codeLineNumbers?: ComputedRef<boolean>
   saveStatus: Ref<string>
   plugin?: any
 }

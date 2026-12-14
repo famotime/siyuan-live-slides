@@ -27,6 +27,7 @@ import {
   ATTR_ELEM_NOTE,
   ATTR_ELEM_ROLE,
   ATTR_ELEM_MAX_HEIGHT,
+  ATTR_ELEM_LINE_NUMBERS,
   ROLE_BACKGROUND,
   ROLE_IMAGE_LEFT,
   ROLE_IMAGE_RIGHT,
@@ -315,6 +316,7 @@ export function parseElementAttrs(
   motion?: ISlidesMotionConfig
   anim?: ISlideAnimConfig
   shikiLines?: string
+  showLineNumbers?: boolean
   motionPath?: string
   maxHeight?: string
   slot?: "left" | "right" | "default" | string
@@ -329,6 +331,7 @@ export function parseElementAttrs(
     motion?: ISlidesMotionConfig
     anim?: ISlideAnimConfig
     shikiLines?: string
+    showLineNumbers?: boolean
     motionPath?: string
     maxHeight?: string
     slot?: string
@@ -420,6 +423,16 @@ export function parseElementAttrs(
 
   if (attrs[ATTR_ELEM_SHIKI_LINES]) {
     result.shikiLines = attrs[ATTR_ELEM_SHIKI_LINES].trim()
+  }
+
+  const lineNumAttr = attrs[ATTR_ELEM_LINE_NUMBERS]
+  if (lineNumAttr !== undefined && lineNumAttr !== null && lineNumAttr.trim() !== "") {
+    const v = lineNumAttr.trim().toLowerCase()
+    if (v === "false" || v === "0" || v === "off") {
+      result.showLineNumbers = false
+    } else if (v === "true" || v === "1" || v === "on") {
+      result.showLineNumbers = true
+    }
   }
 
   if (attrs[ATTR_ELEM_MAX_HEIGHT]) {

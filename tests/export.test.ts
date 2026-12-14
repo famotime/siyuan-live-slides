@@ -335,7 +335,7 @@ describe("PDF Exporter (高保真 PDF 讲义导出)", () => {
     expect(html).toContain("pdf-col--right")
     expect(html).toContain("<h2>左栏标题</h2>")
     expect(html).toContain("pdf-code")
-    expect(html).toContain("const a = 1")
+    expect(html.replace(/<[^>]+>/g, "")).toContain("const a = 1")
     expect(html).toContain("<strong>粗体</strong>")
     expect(html).toContain("pdf-quote")
     expect(html).toContain("重要引言")

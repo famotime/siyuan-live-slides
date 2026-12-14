@@ -11,6 +11,7 @@ import {
 } from "./pdf-template-styles"
 import type { TPdfPageRatio } from "./pdf-template-styles"
 import { isLightColor, resolveEffectiveColorSchema } from "../utils/color-utils"
+import { detectSiYuanCodeBlockMeta, getCachedSiYuanCodeThemeCss } from "../utils/siyuan-code-highlight"
 
 export { convertBlockToHtml as convertBlockToPrintHtml, escapeHtml, formatInlineMarkdown }
 export type { TPdfPageRatio }
@@ -22,6 +23,8 @@ export interface IPdfExportOptions {
   showPageNumber?: boolean
   theme?: "light" | "dark"
   customInlineStyles?: any
+  hljsCss?: string
+  codeBlockFontFamily?: string
 }
 
 /**
@@ -40,7 +43,7 @@ export function buildPrintableHtml(doc: ISlidesDocument, options?: IPdfExportOpt
     const layout = slide.frontmatter.layout || "default"
     const pageSp = slide.frontmatter.spacing
     const spacing = (pageSp && pageSp !== "inherit") ? pageSp : (visibleDoc.config.spacing || "normal")
-    const contentHtml = renderSlideBlocksToHtml(slide)
+    const contentHtml = renderSlideBlocksToHtml(slide, { highlight: true })
     const pageNumText = `${idx + 1} / ${visibleDoc.slides.length}`
 
     const bg = slide.frontmatter.background || visibleDoc.config.background
@@ -66,6 +69,10 @@ export function buildPrintableHtml(doc: ISlidesDocument, options?: IPdfExportOpt
     `
   }).join("\n")
 
+  const codeFont = options?.codeBlockFontFamily || detectSiYuanCodeBlockMeta().codeBlockFontFamily
+  const hljsCss = options?.hljsCss ?? getCachedSiYuanCodeThemeCss()
+  const codeThemeRootCss = codeFont ? `:root { --slide-code-font: ${codeFont}; }` : ""
+
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -73,6 +80,8 @@ export function buildPrintableHtml(doc: ISlidesDocument, options?: IPdfExportOpt
   <title>${escapeHtml(title)} - 高保真讲义</title>
   <style>
     ${generatePdfExportStyles({ pageRatio, customInlineStyles: options?.customInlineStyles })}
+    ${codeThemeRootCss}
+    ${hljsCss}
   </style>
 </head>
 <body data-normalize-headings="${doc.config.normalizeHeadingSizes ? 'true' : 'false'}" data-hide-unordered-markers="${doc.config.showUnorderedListMarkers === false ? 'true' : 'false'}" data-hide-ordered-markers="${doc.config.showOrderedListMarkers === false ? 'true' : 'false'}">

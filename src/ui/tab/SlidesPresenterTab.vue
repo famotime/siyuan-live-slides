@@ -329,6 +329,7 @@ import {
 } from '@/utils/color-utils'
 import { usePresenterTimer } from './usePresenterTimer'
 import { usePresenterSync } from './usePresenterSync'
+import { fetchSiYuanCodeThemeBundle } from '@/utils/siyuan-code-highlight'
 
 const plugin = inject<Plugin>('plugin')
 const sandboxBridge = inject<WebSandboxBridge>('sandboxBridge', new WebSandboxBridge())
@@ -349,6 +350,7 @@ const currentContainerSize = ref({ width: 0, height: 0 })
 const nextContainerSize = ref({ width: 0, height: 0 })
 
 const hostThemeMode = ref<'light' | 'dark'>(detectSiYuanThemeMode())
+const codeHighlightRevision = ref(0)
 const slideAspect = computed(() => parseSlideAspectRatio(docConfig.value?.aspectRatio))
 const activeSlidesTheme = computed(() => docConfig.value?.theme || 'apple-basic')
 const activeColorSchema = computed(() => resolveEffectiveColorSchema(docConfig.value?.colorSchema, hostThemeMode.value))
@@ -474,22 +476,24 @@ const canGoNextStep = computed(
   () => currentPage.value < totalPages.value || currentStep.value < currentMaxStep.value,
 )
 
-const currentSlideHtml = computed(() =>
-  renderPresenterSlideThumbnailHtml(currentSlide.value, {
+const currentSlideHtml = computed(() => {
+  void codeHighlightRevision.value
+  return renderPresenterSlideThumbnailHtml(currentSlide.value, {
     config: docConfig.value,
     allSlides: slides.value,
     pageIndex: currentPage.value,
     currentStep: currentStep.value,
-  }),
-)
+  })
+})
 
-const nextSlideHtml = computed(() =>
-  renderPresenterSlideThumbnailHtml(nextSlide.value, {
+const nextSlideHtml = computed(() => {
+  void codeHighlightRevision.value
+  return renderPresenterSlideThumbnailHtml(nextSlide.value, {
     config: docConfig.value,
     allSlides: slides.value,
     pageIndex: currentPage.value + 1,
-  }),
-)
+  })
+})
 
 const currentSlideTitle = computed(() => {
   if (!currentSlide.value) return '无内容'
@@ -675,6 +679,30 @@ onMounted(() => {
   })
   startTimers()
   initSync()
+
+  void fetchSiYuanCodeThemeBundle().then((bundle) => {
+    if (typeof document !== 'undefined') {
+      if (bundle.meta.codeBlockFontFamily) {
+        document.documentElement.style.setProperty('--slide-code-font', bundle.meta.codeBlockFontFamily)
+      }
+      if (bundle.combinedCss) {
+        let styleEl = document.getElementById('slides-presenter-hljs-styles')
+        if (!styleEl) {
+          styleEl = document.createElement('style')
+          styleEl.id = 'slides-presenter-hljs-styles'
+          document.head.appendChild(styleEl)
+        }
+        // 限定作用域至演讲者缩略图视口，防止向思源主编辑器泄漏
+        styleEl.textContent = bundle.combinedCss.replace(
+          /(^|\n|,)(\s*)(\[data-theme="(?:light|dark)"\]|\.theme-(?:light|dark))\s+/g,
+          '$1$2.spm-presenter-tab .presenter-thumb-viewport$3 ',
+        )
+      }
+    }
+    if (bundle.hljs) {
+      codeHighlightRevision.value += 1
+    }
+  }).catch(() => {})
 
   const latestDoc = (plugin as any)?.latestCompiledDoc as ISlidesDocument | null | undefined
   if (latestDoc?.slides?.length) {

@@ -1,6 +1,7 @@
 import { ref } from "vue"
 import { showMessage } from "siyuan"
 import { triggerPdfExport } from "@/export/pdf-exporter"
+import { fetchSiYuanCodeThemeBundle } from "@/utils/siyuan-code-highlight"
 import { exportStandaloneHtml, downloadHtmlFile } from "@/export/single-html-exporter"
 import { runHeadlessImageExport, resolveDocumentTitle } from "@/export/image-exporter"
 import { hasAllSlidesHidden } from "@/types/slides-protocol"
@@ -59,9 +60,10 @@ export function useInspectorActions(ctx: IInspectorActionsContext) {
     }
   }
 
-  function onExportPdf() {
+  async function onExportPdf() {
     const doc = ensureHasVisibleSlides()
     if (!doc) return
+    await fetchSiYuanCodeThemeBundle().catch(() => null)
     const ok = triggerPdfExport(doc)
     if (ok) {
       showMessage("已唤起打印视窗，请在打印选项中选择「另存为 PDF」")
@@ -130,6 +132,7 @@ export function useInspectorActions(ctx: IInspectorActionsContext) {
     onElemAlignChange: layout.onElemAlignChange,
     onElemShikiLinesChange: layout.onElemShikiLinesChange,
     onElemMaxHeightChange: layout.onElemMaxHeightChange,
+    toggleCodeLineNumbers: layout.toggleCodeLineNumbers,
     onSetTwoColsContrast: layout.onSetTwoColsContrast,
     onClearBlockAttrs: layout.onClearBlockAttrs,
     onInsertDividerBefore: layout.onInsertDividerBefore,

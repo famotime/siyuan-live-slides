@@ -7,6 +7,12 @@ import { getStandaloneClientRuntimeScript } from "./standalone-client-runtime"
 import { resolveEffectiveColorSchema } from "../utils/color-utils"
 import { extractCleanImageUrl } from "../utils/markdown-utils"
 import { getRuntimeSettings } from "../settings"
+import {
+  detectSiYuanCodeBlockMeta,
+  fetchSiYuanCodeThemeBundle,
+  getCachedSiYuanCodeThemeCss,
+  highlightCodeBlockLines,
+} from "../utils/siyuan-code-highlight"
 
 export interface ICollectAssetsOptions {
   /** 自定义资源拉取函数（用于测试或宿主环境桥接） */
@@ -22,6 +28,10 @@ export interface IStandaloneHtmlOptions extends ICollectAssetsOptions {
   customInlineStyles?: any
   /** 是否在导出包内嵌入 M 键手机遥控客户端；未指定时回落全局设置 enableRemoteInHtmlExport */
   enableRemote?: boolean
+  /** 可选注入的思源 hljs 亮/暗作用域样式 */
+  hljsCss?: string
+  /** 可选注入的思源代码字体族 */
+  codeBlockFontFamily?: string
 }
 
 /**
@@ -369,6 +379,9 @@ export function buildStandaloneHtml(
   })
 
   const enableRemote = options?.enableRemote ?? getRuntimeSettings().enableRemoteInHtmlExport
+  const codeFont = options?.codeBlockFontFamily || detectSiYuanCodeBlockMeta().codeBlockFontFamily
+  const hljsCss = options?.hljsCss ?? getCachedSiYuanCodeThemeCss()
+  const codeThemeRootCss = codeFont ? `:root { --slide-code-font: ${codeFont}; }` : ""
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -377,6 +390,8 @@ export function buildStandaloneHtml(
   <title>${escapeHtml(title)}</title>
   <style>
 ${generateStandaloneExportStyles(options?.customInlineStyles)}
+${codeThemeRootCss}
+${hljsCss}
   </style>
   <script>
     // 注入演示数据载荷
@@ -413,19 +428,58 @@ ${getStandaloneClientRuntimeScript({ enableRemote })}
 }
 
 /**
- * 完整导出离线单文件独立 HTML 演示包（自动搜集并内联 Base64 资产）
+ * 为待导出的演示文档中的代码块预先计算思源 hljs 高亮行 HTML（离线包无需捆绑完整 hljs 引擎）
+ */
+function prehighlightDocCodeBlocks(doc: ISlidesDocument, hljsInstance?: any): ISlidesDocument {
+  const highlightBlock = (b: ISlidesBlockItem): ISlidesBlockItem => {
+    const nextChildren = Array.isArray(b.children) ? b.children.map(highlightBlock) : b.children
+    const md = (b.rawMarkdown || b.content || "").trim()
+    if (md.startsWith("```")) {
+      const lines = md.split("\n")
+      const headerLine = lines[0].slice(3).trim()
+      const langMatch = headerLine.match(/^([^\s{\[]+)/)
+      const lang = langMatch ? langMatch[1] : ""
+      const rawCodeLines = lines.length > 2
+        ? (lines[lines.length - 1] === "```" ? lines.slice(1, -1) : lines.slice(1))
+        : [md.slice(3).replace(/```$/, "")]
+      const highlightedLines = highlightCodeBlockLines(rawCodeLines, lang, hljsInstance)
+      return {
+        ...b,
+        ...(nextChildren ? { children: nextChildren } : {}),
+        highlightedLines,
+      } as ISlidesBlockItem & { highlightedLines?: string[] }
+    }
+    return nextChildren ? { ...b, children: nextChildren } : b
+  }
+
+  return {
+    ...doc,
+    slides: (doc.slides || []).map((slide) => ({
+      ...slide,
+      blocks: Array.isArray(slide.blocks) ? slide.blocks.map(highlightBlock) : slide.blocks,
+    })),
+  }
+}
+
+/**
+ * 完整导出离线单文件独立 HTML 演示包（自动搜集并内联 Base64 资产与思源代码高亮主题）
  */
 export async function exportStandaloneHtml(
   doc: ISlidesDocument,
   options?: IStandaloneHtmlOptions,
 ): Promise<string> {
-  let assetMap = options?.inlineAssetBase64Map
-  if (!assetMap || Object.keys(assetMap).length === 0) {
-    assetMap = await collectDocAssetsAsBase64Map(doc, options)
-  }
-  return buildStandaloneHtml(doc, {
+  const [assetMap, codeThemeBundle] = await Promise.all([
+    options?.inlineAssetBase64Map && Object.keys(options.inlineAssetBase64Map).length > 0
+      ? Promise.resolve(options.inlineAssetBase64Map)
+      : collectDocAssetsAsBase64Map(doc, options),
+    fetchSiYuanCodeThemeBundle().catch(() => null),
+  ])
+  const highlightedDoc = prehighlightDocCodeBlocks(doc, codeThemeBundle?.hljs)
+  return buildStandaloneHtml(highlightedDoc, {
     ...options,
     inlineAssetBase64Map: assetMap,
+    hljsCss: options?.hljsCss ?? codeThemeBundle?.combinedCss ?? "",
+    codeBlockFontFamily: options?.codeBlockFontFamily ?? codeThemeBundle?.meta.codeBlockFontFamily,
   })
 }
 

@@ -6,6 +6,7 @@ import type {
 import type { ISlidesPluginConfig, ISlidesVirtualPage } from "../types/slides-protocol"
 import { isFeatureEnabled } from "../feature-flags/feature-flags"
 import { detectSiYuanThemeMode } from "../utils/color-utils"
+import { detectSiYuanCodeBlockMeta } from "../utils/siyuan-code-highlight"
 import { globalSettingsState } from "../settings"
 import { hasNodeRemoteHttp, RemoteProxyClient } from "./remote-proxy"
 import { EmbeddedRemoteServer } from "./embedded-remote-server"
@@ -206,10 +207,15 @@ export class WebSandboxBridge {
     config?: ISlidesPluginConfig,
     customThemeCss?: string,
   ): void {
+    const codeMeta = detectSiYuanCodeBlockMeta()
     const resolvedConfig = config
       ? {
           ...config,
           hostThemeMode: config.hostThemeMode || detectSiYuanThemeMode(),
+          codeBlockThemeLight: config.codeBlockThemeLight || codeMeta.codeBlockThemeLight,
+          codeBlockThemeDark: config.codeBlockThemeDark || codeMeta.codeBlockThemeDark,
+          codeBlockFontFamily: config.codeBlockFontFamily || codeMeta.codeBlockFontFamily,
+          protyleCdn: config.protyleCdn || codeMeta.protyleCdn,
           annotationEnabled: isFeatureEnabled("annotation"),
           remoteEnabled: isFeatureEnabled("remote"),
           remoteProxyEnabled: hasNodeRemoteHttp(),

@@ -406,17 +406,42 @@ export function generatePdfExportStyles(options?: {
     }
     .pdf-code,
     pre {
+      position: relative;
       background: #f1f5f9;
-      padding: 14px 18px;
+      padding: 12px 10px;
       border-radius: 6px;
-      font-family: "JetBrains Mono", Consolas, monospace;
-      font-size: 0.95rem;
+      font-family: var(--slide-code-font, "JetBrains Mono", Consolas, "Liberation Mono", Menlo, Courier, monospace);
+      font-size: 0.85rem;
+      line-height: 1.55;
       border-left: 4px solid #3b82f6;
       white-space: pre-wrap !important;
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
       max-width: 100% !important;
       box-sizing: border-box !important;
+    }
+    .pdf-code.has-filename,
+    pre.has-filename {
+      padding-top: 34px;
+    }
+    .pdf-code .lang-badge,
+    pre .lang-badge {
+      position: absolute;
+      top: 6px;
+      right: 10px;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      opacity: 0.5;
+      letter-spacing: 0.05em;
+    }
+    .pdf-code .code-filename,
+    pre .code-filename {
+      position: absolute;
+      top: 6px;
+      left: 10px;
+      font-size: 0.72rem;
+      opacity: 0.75;
     }
     .pdf-code code,
     pre code {
@@ -432,17 +457,20 @@ export function generatePdfExportStyles(options?: {
       align-items: flex-start !important;
       width: 100% !important;
       box-sizing: border-box !important;
-      line-height: 1.6;
+      line-height: 1.55;
     }
     .code-line .line-no {
       display: inline-block !important;
       flex-shrink: 0 !important;
-      min-width: 2.2em !important;
+      min-width: 1.2em !important;
       text-align: right !important;
-      margin-right: 12px !important;
+      margin-right: 8px !important;
       user-select: none !important;
       opacity: 0.45 !important;
     }
+    [data-lineno-digits="2"] .code-line .line-no { min-width: 1.7em !important; }
+    [data-lineno-digits="3"] .code-line .line-no { min-width: 2.2em !important; }
+    [data-lineno-digits="4"] .code-line .line-no { min-width: 2.7em !important; }
     .code-line .line-content {
       flex: 1 1 0% !important;
       min-width: 0 !important;
@@ -450,10 +478,18 @@ export function generatePdfExportStyles(options?: {
       word-break: break-all !important;
       overflow-wrap: anywhere !important;
     }
+    .code-line.shiki-dimmed {
+      opacity: 0.28;
+    }
     .theme-dark .pdf-code {
       background: #1e1e24;
       border-left-color: #60a5fa;
     }
+    .token-comment { color: #6b7280; font-style: italic; }
+    .token-keyword { color: #10b981; font-weight: 500; }
+    .token-string { color: #f59e0b; }
+    .token-number { color: #f97316; }
+    .token-type { color: #3b82f6; }
     .pdf-quote {
       border-left: 4px solid #10b981;
       background: rgba(16, 185, 129, 0.08);

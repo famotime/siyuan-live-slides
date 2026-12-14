@@ -530,6 +530,65 @@ svg:has(> use[href="#iconSlides"]),
 }
 
 /* 11. Chip 胶囊组与输入控件 */
+.spm-code-options-card {
+  .spm-code-line-number-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .spm-code-toggle-label {
+    font-size: 11px;
+    color: var(--b3-theme-on-surface-light, #64748b);
+    user-select: none;
+  }
+
+  .spm-code-options-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .spm-code-option-col {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px;
+    background: var(--b3-theme-background, #ffffff);
+    border: 1px solid var(--b3-border-color, #e2e8f0);
+    border-radius: 5px;
+    min-width: 0;
+  }
+
+  .spm-code-option-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--b3-theme-on-surface, #1e293b);
+    width: fit-content;
+
+    &.b3-tooltips {
+      cursor: help;
+    }
+  }
+
+  .spm-quick-chips {
+    gap: 3px;
+  }
+
+  .spm-chip {
+    padding: 2px 6px;
+    font-size: 10.5px;
+  }
+
+  .spm-input {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    font-size: 11px;
+    padding: 4px 6px;
+  }
+}
+
 .spm-quick-chips {
   display: flex;
   flex-wrap: wrap;

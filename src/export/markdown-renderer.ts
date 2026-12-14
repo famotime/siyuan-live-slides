@@ -1,7 +1,13 @@
 import type { ISlidesBlockItem, ISlidesVirtualPage } from "../types/slides-protocol"
+import { resolveCodeLineNumbers } from "../types/slides-protocol"
 import { cleanAndTransformInlineKramdown } from "../compiler/html-cleaner"
 import { normalizeMaxHeight } from "../compiler/directive-wrapper"
 import { BLOCK_MD_IMAGE_REGEX, extractCleanImageUrl, INLINE_MD_IMAGE_REGEX } from "../utils/markdown-utils"
+import {
+  escapeCodeTextHtml,
+  highlightCodeBlockLines,
+  highlightCodeFallbackLine,
+} from "../utils/siyuan-code-highlight"
 import {
   formatLeadContent,
   formatListItemContent,
@@ -209,40 +215,11 @@ export function renderMarkdownTable(tableLines: string[], tableClassName = "pdf-
 }
 
 function escapeCodeHtml(str: string): string {
-  return String(str || "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
+  return escapeCodeTextHtml(str)
 }
 
-export function highlightCode(code: string, _lang = "ts"): string {
-  if (!code) return ""
-  if (code.trim().startsWith("//")) {
-    return `<span class="token-comment">${escapeCodeHtml(code)}</span>`
-  }
-  const tokens: string[] = []
-  function addToken(cls: string, text: string) {
-    tokens.push(`<span class="${cls}">${escapeCodeHtml(text)}</span>`)
-    return `__TOK_${tokens.length - 1}__`
-  }
-  let safe = code.replace(/(['"`])(.*?)\1/g, (_, quote, content) => {
-    return addToken("token-string", `${quote}${content}${quote}`)
-  })
-  safe = safe.replace(/\b(import|export|from|const|let|var|function|return|default|type|interface|class|new|async|await)\b/g, (match) => {
-    return addToken("token-keyword", match)
-  })
-  safe = safe.replace(/\b(computed|ref|number|string|boolean|void|Array)\b/g, (match) => {
-    return addToken("token-type", match)
-  })
-  safe = safe.replace(/\b(\d+)\b/g, (match) => {
-    return addToken("token-number", match)
-  })
-  safe = escapeCodeHtml(safe)
-  safe = safe.replace(/__TOK_(\d+)__/g, (_, idxStr) => {
-    return tokens[parseInt(idxStr, 10)] || ""
-  })
-  return safe
+export function highlightCode(code: string, lang = "ts"): string {
+  return highlightCodeFallbackLine(code, lang)
 }
 
 export interface IBlockRenderOptions {
@@ -537,15 +514,19 @@ export function convertBlockToHtml(
   if (md.startsWith("<<<")) {
     const starterCode = `// Inside ./snippets/external.ts\nexport function emptyArray<T>(length: number) {\n  return Array.from<T>({ length })\n}`
     const lines = starterCode.split("\n")
+    const showLineNumbers = resolveCodeLineNumbers(block)
+    const digitsAttr = showLineNumbers ? ` data-lineno-digits="${String(Math.max(1, lines.length)).length}"` : ""
+    const highlightedLines = highlightCodeBlockLines(lines, "ts")
     const formattedLines = lines.map((line, idx) => {
       const lineNo = idx + 1
-      return `<span class="code-line shiki-focus"><span class="line-no">${lineNo}</span><span class="line-content">${highlightCode(line, "ts")}</span></span>`
+      const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
+      return `<span class="code-line shiki-focus">${lineNoHtml}<span class="line-content">${highlightedLines[idx] ?? escapeCodeHtml(line)}</span></span>`
     }).join("\n")
     const codeClass = options?.codeClassName || "pdf-code shiki-container"
     const rawMaxHeight = block.attrs?.["custom-slides-max-height"] || block.attributes?.["custom-slides-max-height"] || block.maxHeight || ""
     const customMaxHeight = normalizeMaxHeight(String(rawMaxHeight || ""))
     const heightStyle = customMaxHeight ? ` style="max-height:${escapeHtml(customMaxHeight)};overflow-y:auto;"` : ""
-    return `<div class="${containerClass}"${motionStyle}><pre class="${codeClass}"${heightStyle}><span class="lang-badge">TS</span><code>${formattedLines}</code></pre></div>`
+    return `<div class="${containerClass}"${motionStyle}><pre class="${codeClass}"${digitsAttr}${heightStyle}><span class="lang-badge">TS</span><code>${formattedLines}</code></pre></div>`
   }
 
   // 4.6 隐藏内联 style 标签与提词备注
@@ -553,7 +534,7 @@ export function convertBlockToHtml(
     return ""
   }
 
-  // 5. 代码块 (含语言标牌、文件名标签、TwoSlash 与 Shiki 聚光行号聚焦高亮)
+  // 5. 代码块 (含思源 hljs 高亮、语言标牌、文件名标签、行号开关、TwoSlash 与 Shiki 聚光行号聚焦高亮)
   if (md.startsWith("```")) {
     const lines = md.split("\n")
     const headerLine = lines[0].slice(3).trim()
@@ -573,23 +554,29 @@ export function convertBlockToHtml(
     const baseCodeClass = options?.codeClassName || "pdf-code shiki-container"
     const codeClass = filename ? `${baseCodeClass} has-filename` : baseCodeClass
     const hasSpotlight = focusSet !== "all"
+    const showLineNumbers = resolveCodeLineNumbers(block)
+    const digitsAttr = showLineNumbers ? ` data-lineno-digits="${String(Math.max(1, rawCodeLines.length)).length}"` : ""
+    const shouldHighlight = options?.highlight === true
+    const highlightedLines = shouldHighlight ? highlightCodeBlockLines(rawCodeLines, lang) : null
 
     const formattedLines = rawCodeLines.map((line, idx) => {
       const lineNo = idx + 1
       const isFocused = focusSet === "all" || focusSet.has(lineNo)
       const lineClass = isFocused ? "code-line shiki-focus" : (hasSpotlight ? "code-line shiki-dimmed" : "code-line")
-      
-      const shouldHighlight = options?.highlight === true
-      let highlightedContent = shouldHighlight ? highlightCode(line, lang) : escapeHtml(line)
+      const lineNoHtml = showLineNumbers ? `<span class="line-no">${lineNo}</span>` : ""
+
+      let highlightedContent = highlightedLines
+        ? (highlightedLines[idx] !== undefined ? highlightedLines[idx] : escapeCodeHtml(line))
+        : escapeHtml(line)
       if (isTwoslash && line.includes("doubled.value = 2")) {
         highlightedContent = highlightedContent.replace(
           /(\bvalue\b)/,
           '<span class="twoslash-error-wavy">$1</span>'
         )
-        return `<span class="${lineClass}"><span class="line-no">${lineNo}</span><span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
+        return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>\n<div class="twoslash-popup-error"><span style="color:#ef4444;font-weight:bold;margin-right:4px;">✕</span> Cannot assign to 'value' because it is a read-only property.</div>`
       }
 
-      return `<span class="${lineClass}"><span class="line-no">${lineNo}</span><span class="line-content">${highlightedContent}</span></span>`
+      return `<span class="${lineClass}">${lineNoHtml}<span class="line-content">${highlightedContent}</span></span>`
     }).join("\n")
 
     const langBadge = lang ? `<span class="lang-badge">${escapeHtml(lang)}</span>` : ""
@@ -599,7 +586,7 @@ export function convertBlockToHtml(
     const customMaxHeight = normalizeMaxHeight(String(rawMaxHeight || ""))
     const heightStyle = customMaxHeight ? ` style="max-height:${escapeHtml(customMaxHeight)};overflow-y:auto;"` : ""
 
-    return `<div class="${containerClass}"${motionStyle}><pre class="${codeClass}"${heightStyle}>${filenameHtml}${langBadge}<code>${formattedLines}</code></pre></div>`
+    return `<div class="${containerClass}"${motionStyle}><pre class="${codeClass}"${digitsAttr}${heightStyle}>${filenameHtml}${langBadge}<code>${formattedLines}</code></pre></div>`
   }
 
   // 6. Markdown 表格

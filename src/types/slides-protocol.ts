@@ -51,6 +51,7 @@ export const ATTR_ELEM_ALIGN = "custom-slides-align"
 export const ATTR_ELEM_NOTE = "custom-slides-note"
 export const ATTR_ELEM_ROLE = "custom-slides-role"
 export const ATTR_ELEM_MAX_HEIGHT = "custom-slides-max-height"
+export const ATTR_ELEM_LINE_NUMBERS = "custom-slides-line-numbers"
 export const ATTR_ELEM_FACT_BAR = "custom-slides-fact-bar"
 export const ATTR_ELEM_MOTION_PATH = "custom-slides-motion-path"
 export const ATTR_VIDEO_AUTOPLAY = "custom-slides-autoplay"
@@ -69,6 +70,14 @@ export interface ISlidesPluginConfig {
   colorSchema: "auto" | "dark" | "light"
   /** 运行时由宿主注入的思源当前明暗模式（不持久化到块属性） */
   hostThemeMode?: "light" | "dark"
+  /** 运行时由宿主注入的思源亮色代码块主题名（来自 window.siyuan.config.appearance.codeBlockThemeLight） */
+  codeBlockThemeLight?: string
+  /** 运行时由宿主注入的思源暗色代码块主题名（来自 window.siyuan.config.appearance.codeBlockThemeDark） */
+  codeBlockThemeDark?: string
+  /** 运行时由宿主注入的思源代码字体族（--b3-font-family-editor-code / --b3-font-family-code） */
+  codeBlockFontFamily?: string
+  /** 运行时由宿主注入的思源 Protyle 静态资源根路径（默认 /stage/protyle） */
+  protyleCdn?: string
   /** 运行时由宿主注入的放映批注工具开关（annotation 构建期开关取值，不持久化到块属性） */
   annotationEnabled?: boolean
   /** 运行时由宿主注入的手机遥控器开关（remote 构建期开关取值，不持久化到块属性） */
@@ -450,6 +459,8 @@ export interface ISlidesBlockItem {
   motion?: ISlidesMotionConfig
   anim?: ISlideAnimConfig
   shikiLines?: string
+  /** 代码块是否显示行号（默认 true；显式设置为 "false" 时关闭） */
+  showLineNumbers?: boolean
   /** 元素级 CSS Motion Path 路径字符串（P2-3，与 motion 组合使用；motion JSON 内 path 字段等价） */
   motionPath?: string
   maxHeight?: string
@@ -474,6 +485,27 @@ export interface ISlidesBlockItem {
   isParentMarkerStripped?: boolean
   /** 块级独立水平对齐覆盖（覆盖页面/分栏默认对齐） */
   align?: TSlideElemAlign
+}
+
+/**
+ * 解析代码块是否显示行号（默认开启 true；仅当显式配置为 false/0/off 时关闭）
+ */
+export function resolveCodeLineNumbers(block?: {
+  showLineNumbers?: boolean
+  attributes?: Record<string, string>
+  attrs?: Record<string, string>
+  ial?: Record<string, string>
+} | null): boolean {
+  if (!block) return true
+  if (block.showLineNumbers === false) return false
+  const attrs = block.attributes || block.attrs || block.ial
+  const raw = attrs?.[ATTR_ELEM_LINE_NUMBERS]
+  if (raw !== undefined && raw !== null) {
+    const v = String(raw).trim().toLowerCase()
+    if (v === "false" || v === "0" || v === "off") return false
+    if (v === "true" || v === "1" || v === "on") return true
+  }
+  return block.showLineNumbers ?? true
 }
 
 export type ISlidesBlock = ISlidesBlockItem

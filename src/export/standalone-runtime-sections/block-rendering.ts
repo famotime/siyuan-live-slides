@@ -341,8 +341,60 @@ export function getBlockRenderingSection(): string {
             else if (/^(\\d+(?:\\.\\d+)?)vh$/.test(sMaxH)) customMaxHeight = sMaxH.replace("vh", "cqh");
             else customMaxHeight = sMaxH;
           }
-          const heightStyle = customMaxHeight ? ' style="max-height:' + customMaxHeight + ';overflow-y:auto;"' : "";
-          div.innerHTML = "<pre" + heightStyle + "><code>" + md.slice(3, -3) + "</code></pre>";
+          var heightStyle = customMaxHeight ? ' style="max-height:' + customMaxHeight + ';overflow-y:auto;"' : "";
+          var lines = md.split("\\n");
+          var headerLine = lines[0].slice(3).trim();
+          var langMatch = headerLine.match(/^([^\\s{\\[]+)/);
+          var lang = langMatch ? langMatch[1] : "";
+          var fnMatch = headerLine.match(/\\[([^\\]]+)\\]/);
+          var filename = fnMatch ? fnMatch[1] : "";
+          var shikiStr = block?.shikiLines || (headerLine.match(/\\{([^}]+)\\}/)?.[1] || "");
+          var focusSet = null;
+          if (shikiStr && shikiStr.trim() && shikiStr.trim() !== "all") {
+            focusSet = new Set();
+            var parts = shikiStr.split("|");
+            for (var pi = 0; pi < parts.length; pi++) {
+              var pTrim = parts[pi].trim();
+              if (!pTrim) continue;
+              var segs = pTrim.split(",");
+              for (var si = 0; si < segs.length; si++) {
+                var sub = segs[si].trim();
+                if (sub.indexOf("-") !== -1) {
+                  var bounds = sub.split("-");
+                  var stN = parseInt(bounds[0], 10);
+                  var edN = parseInt(bounds[1], 10);
+                  if (!isNaN(stN) && !isNaN(edN)) {
+                    for (var ln = stN; ln <= edN; ln++) focusSet.add(ln);
+                  }
+                } else {
+                  var singleN = parseInt(sub, 10);
+                  if (!isNaN(singleN)) focusSet.add(singleN);
+                }
+              }
+            }
+          }
+          var rawCodeLines = lines.length > 2
+            ? (lines[lines.length - 1] === "\\x60\\x60\\x60" ? lines.slice(1, -1) : lines.slice(1))
+            : [md.slice(3).replace(/\\x60\\x60\\x60$/, "")];
+          var lineNumAttr = block?.attributes?.["custom-slides-line-numbers"] ?? block?.attrs?.["custom-slides-line-numbers"];
+          var showLineNums = block?.showLineNumbers !== false && !["false", "0", "off"].includes(String(lineNumAttr || "").trim().toLowerCase());
+          var digitsAttr = showLineNums ? ' data-lineno-digits="' + String(Math.max(1, rawCodeLines.length)).length + '"' : "";
+          var preHighlighted = Array.isArray(block?.highlightedLines) ? block.highlightedLines : null;
+          var escCode = function(s) {
+            return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+          };
+          var formattedLines = rawCodeLines.map(function(line, idx) {
+            var lineNo = idx + 1;
+            var isFocused = !focusSet || focusSet.has(lineNo);
+            var lineCls = isFocused ? "code-line shiki-focus" : "code-line shiki-dimmed";
+            var lineNoHtml = showLineNums ? '<span class="line-no">' + lineNo + '</span>' : "";
+            var lineHtml = preHighlighted && preHighlighted[idx] !== undefined ? preHighlighted[idx] : escCode(line);
+            return '<span class="' + lineCls + '">' + lineNoHtml + '<span class="line-content">' + lineHtml + '</span></span>';
+          }).join("\\n");
+          var preCls = filename ? "shiki-container has-filename" : "shiki-container";
+          var fnHtml = filename ? '<span class="code-filename">' + escCode(filename) + '</span>' : "";
+          var badgeHtml = lang ? '<span class="lang-badge">' + escCode(lang) + '</span>' : "";
+          div.innerHTML = '<pre class="' + preCls + '"' + digitsAttr + heightStyle + '>' + fnHtml + badgeHtml + '<code>' + formattedLines + '</code></pre>';
         }
         else if (md.startsWith("> ")) div.innerHTML = "<blockquote><p>" + formatInlineStandalone(md.slice(2)) + "</p></blockquote>";
         else if ((/<video\\b/i.test(md) || (block && (block.type === "video" || block.type === "NodeVideo"))) && !/^(\\s*)([-*+]|\\d+\\.)\\s+/m.test(md) && !hasHeadingTag && !md.includes("\\n")) {
