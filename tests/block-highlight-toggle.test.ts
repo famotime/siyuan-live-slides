@@ -36,6 +36,14 @@ describe("Block Selection Highlight Toggle (演示与预览界面块级蓝色边
     it("页码切换 (watch currentPageIndex) 时应自动重置清除高亮", () => {
       expect(indexHtml).toMatch(/watch\(currentPageIndex,\s*\(newVal,\s*oldVal\)\s*=>\s*\{[\s\S]*?if\s*\(highlightedBlockId\.value\)\s*\{[\s\S]*?highlightedBlockId\.value\s*=\s*""/)
     })
+
+    it("选中高亮辉光应通过 ::before 伪元素仅动画 opacity，避免主体 box-shadow 重绘导致缩放层文本抖动", () => {
+      expect(indexHtml).toContain("transition: background-color 0.2s ease;")
+      expect(indexHtml).toContain(".slide-block.highlighted::before")
+      expect(indexHtml).toContain("@keyframes slidesHighlightPulse")
+      expect(indexHtml).not.toMatch(/\.slide-block\.highlighted\s*\{[^}]*animation:\s*pulse\b/)
+      expect(indexHtml).not.toMatch(/@keyframes\s+pulse\s*\{/)
+    })
   })
 
   describe("2. 宿主 InspectorSyncCoordinator 协调逻辑", () => {

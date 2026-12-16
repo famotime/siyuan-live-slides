@@ -2405,7 +2405,7 @@
       display: flex !important;
       flex-direction: column !important;
       justify-content: flex-start !important;
-      padding: 2px 4px !important;
+      padding: 4px 8px !important;
       box-sizing: border-box !important;
       overflow: hidden !important;
       overflow-wrap: break-word !important;
@@ -3440,7 +3440,8 @@
       cursor: pointer;
       border-radius: 4px;
       padding: 4px 6px;
-      transition: all 0.2s ease;
+      /* 仅过渡背景色，避免 transition: all 触发选中态切换时的全属性重排与闪烁 */
+      transition: background-color 0.2s ease;
     }
 
     .slide-block:hover {
@@ -3457,15 +3458,34 @@
       outline: 2px solid var(--slide-accent) !important;
       outline-offset: 0 !important;
       background: rgba(59, 130, 246, 0.15) !important;
-      animation: pulse 1s infinite alternate !important;
     }
 
-    @keyframes pulse {
+    /* 辉光呼吸拆至独立合成层伪元素，仅动画 opacity，杜绝 box-shadow 每帧重绘引发缩放层文本亚像素抖动 */
+    .slide-block.highlighted::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      box-shadow: 0 0 8px var(--slide-accent), inset 0 0 3px rgba(59, 130, 246, 0.3);
+      will-change: opacity;
+      animation: slidesHighlightPulse 1s ease-in-out infinite alternate;
+    }
+
+    @keyframes slidesHighlightPulse {
       from {
-        box-shadow: 0 0 4px var(--slide-accent), inset 0 0 2px rgba(59, 130, 246, 0.2);
+        opacity: 0.35;
       }
       to {
-        box-shadow: 0 0 14px var(--slide-accent), inset 0 0 4px rgba(59, 130, 246, 0.35);
+        opacity: 1;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .slide-block.highlighted::before {
+        animation: none;
+        opacity: 0.85;
       }
     }
 
