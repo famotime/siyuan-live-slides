@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import fs from "fs"
+import path from "path"
 import { buildPrintableHtml, triggerPdfExport } from "../src/export/pdf-exporter"
 import {
   buildStandaloneHtml,
@@ -55,12 +57,22 @@ describe("Single-File HTML Exporter (单文件离线 HTML 导出)", () => {
     expect(html).toContain("layout-cover")
   })
 
-  it("导出的独立 HTML 应包含 980px 基础画布尺寸与动态自适应缩放 updateScale 逻辑", () => {
+  it("导出的独立 HTML 应包含 980px 基础画布尺寸与 CSS zoom 自适应缩放及兜底回退逻辑", () => {
     const html = buildStandaloneHtml(dummyDoc)
     expect(html).toContain("const baseWidth = 980")
     expect(html).toContain("function updateScale()")
     expect(html).toContain("--slides-slide-scale")
-    expect(html).toContain("translate(-50%, -50%) scale(")
+    expect(html).toContain("zoom: var(--slides-slide-scale, 1);")
+    expect(html).toContain("@supports not (zoom: 1)")
+    expect(html).toContain("transform: translate(-50%, -50%) scale(var(--slides-slide-scale, 1));")
+    expect(html).not.toContain('viewport.style.transform = "translate(-50%, -50%) scale("')
+
+    const sandboxHtml = fs.readFileSync(path.join(__dirname, "../public/slides-client/index.html"), "utf8")
+    expect(sandboxHtml).toContain("zoom: var(--slides-slide-scale, 1);")
+    expect(sandboxHtml).toContain("zoom: 1 !important;")
+    expect(sandboxHtml).toContain("@supports not (zoom: 1)")
+    expect(sandboxHtml).not.toMatch(/\.slide-viewport\s*\{[^}]*will-change:\s*transform/)
+    expect(sandboxHtml).not.toContain("transform: `translate(-50%, -50%) scale(${slideScale.value})`")
   })
 
   it("应支持将本地资产路径内联替换为 Base64 data URL", () => {

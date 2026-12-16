@@ -407,16 +407,26 @@ export function generateStandaloneExportStyles(customInlineStyles?: any): string
       background: #0f1115; font-family: var(--slide-font);
       display: flex; justify-content: center; align-items: center;
     }
-    #app { width: 100%; height: 100%; position: relative; overflow: hidden; }
+    #app {
+      width: 100%; height: 100%; position: relative; overflow: hidden;
+      display: flex; justify-content: center; align-items: center;
+    }
+    /* 使用原生 CSS zoom 缩放视口，避免 will-change + transform: scale() 将整页锁定为低分辨率 GPU 纹理导致图片发糊 */
     .slide-viewport {
-      position: absolute; left: 50%; top: 50%;
+      position: relative;
       background: var(--slide-bg); color: var(--slide-text);
       box-shadow: 0 10px 30px rgba(0,0,0,0.5); border-radius: 8px; overflow: hidden;
       display: flex; flex-direction: column; flex-shrink: 0;
-      transform: translate(-50%, -50%) scale(var(--slides-slide-scale, 1));
-      transform-origin: center center; will-change: transform;
+      zoom: var(--slides-slide-scale, 1);
       transition: background 0.3s ease, color 0.3s ease, border-radius 0.2s ease, box-shadow 0.2s ease;
       container-type: size;
+    }
+    @supports not (zoom: 1) {
+      .slide-viewport {
+        position: absolute; left: 50%; top: 50%;
+        transform: translate(-50%, -50%) scale(var(--slides-slide-scale, 1));
+        transform-origin: center center;
+      }
     }
     :fullscreen .slide-viewport, .is-fullscreen .slide-viewport {
       border-radius: 0 !important; box-shadow: none !important;

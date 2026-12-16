@@ -228,7 +228,7 @@ export function getStandaloneExtraStyles(): string {
     }
     .v-click-visible {
       opacity: 1 !important;
-      transform: translateY(0);
+      transform: none;
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
     @media (prefers-reduced-motion: reduce) {
