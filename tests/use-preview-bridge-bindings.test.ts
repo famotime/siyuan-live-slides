@@ -58,6 +58,8 @@ describe('RF-052: usePreviewBridgeBindings 与 WebSandboxBridge 订阅收口', (
       fullscreenElement: null,
       addEventListener: vi.fn((ev: string, fn: Function) => { docListeners[ev] = fn }),
       removeEventListener: vi.fn((ev: string) => { delete docListeners[ev] }),
+      querySelector: vi.fn(() => null),
+      querySelectorAll: vi.fn(() => []),
     }
     ;(globalThis as any).window = {
       addEventListener: vi.fn(),
@@ -89,6 +91,8 @@ describe('RF-052: usePreviewBridgeBindings 与 WebSandboxBridge 订阅收口', (
     const cursorTracker = { setActiveBlockId: vi.fn(), destroy: vi.fn() }
     const onToggleFullscreen = vi.fn()
     const onOpenPresenter = vi.fn()
+    const handleToggleEditDrawer = vi.fn()
+    const onEditBlockClicked = vi.fn()
 
     const cleanup = bindPreviewBridgeLifecycle({
       sandboxBridge: bridge,
@@ -99,6 +103,8 @@ describe('RF-052: usePreviewBridgeBindings 与 WebSandboxBridge 订阅收口', (
       isFullscreen,
       cursorTracker,
       handleOpenPeekDrawer: vi.fn(async () => {}),
+      handleToggleEditDrawer,
+      onEditBlockClicked,
       onToggleFullscreen,
       onOpenPresenter,
     })
@@ -116,6 +122,28 @@ describe('RF-052: usePreviewBridgeBindings 与 WebSandboxBridge 订阅收口', (
       data: { source: 'siyuan-slides-client', action: 'CLIENT_READY', payload: {} },
     })
     expect(updateSlidesSpy).toHaveBeenCalledTimes(1)
+
+    // 模拟沙箱触发原位编辑开关与点击切块
+    ;(bridge as any).handleWindowMessage({
+      data: {
+        source: 'siyuan-slides-client',
+        action: 'TOGGLE_EDIT_DRAWER',
+        payload: { currentPage: 2, blockId: 'blk-2' },
+      },
+    })
+    expect(handleToggleEditDrawer).toHaveBeenCalledWith({ currentPage: 2, blockId: 'blk-2' })
+
+    ;(bridge as any).handleWindowMessage({
+      data: {
+        source: 'siyuan-slides-client',
+        action: 'BLOCK_CLICKED',
+        payload: { currentPage: 2, clickedBlockId: 'blk-3' },
+      },
+    })
+    expect(onEditBlockClicked).toHaveBeenCalledWith('blk-3', 2)
+
+    bridge.notifyEditModeChanged(true)
+    expect(postSpy).toHaveBeenCalledWith('EDIT_MODE_CHANGED', { isEditing: true })
 
     // 模拟全屏变化事件
     ;(globalThis as any).document.fullscreenElement = mockIframe

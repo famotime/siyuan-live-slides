@@ -3,7 +3,11 @@ import { getRuntimeModule } from '@/engine/runtime-node'
 import { fileUrlToPath } from '@/utils/peek-url'
 import { mirrorBlockSelection, clearBlockSelectionHighlight } from '@/sync/selection-mirror'
 import { detectSiYuanThemeMode, observeSiYuanThemeMode } from '@/utils/color-utils'
-import type { WebSandboxBridge, IOpenPeekDrawerDetail } from '@/engine/web-sandbox-bridge'
+import type {
+  WebSandboxBridge,
+  IOpenPeekDrawerDetail,
+  IToggleEditDrawerDetail,
+} from '@/engine/web-sandbox-bridge'
 import type { ISlidesDocument } from '@/types/slides-protocol'
 
 /**
@@ -42,6 +46,8 @@ export interface IPreviewBridgeLifecycleOptions {
   isFullscreen: { value: boolean }
   cursorTracker: { setActiveBlockId: (id: string) => void; destroy: () => void }
   handleOpenPeekDrawer: (detail: IOpenPeekDrawerDetail) => Promise<void>
+  handleToggleEditDrawer?: (detail: IToggleEditDrawerDetail) => void
+  onEditBlockClicked?: (blockId: string, page: number) => void
   onToggleFullscreen: () => void
   onOpenPresenter: () => void
 }
@@ -61,6 +67,8 @@ export function bindPreviewBridgeLifecycle(opts: IPreviewBridgeLifecycleOptions)
     isFullscreen,
     cursorTracker,
     handleOpenPeekDrawer,
+    handleToggleEditDrawer,
+    onEditBlockClicked,
     onToggleFullscreen,
     onOpenPresenter,
   } = opts
@@ -104,6 +112,9 @@ export function bindPreviewBridgeLifecycle(opts: IPreviewBridgeLifecycleOptions)
     sandboxBridge.onBlockClicked((blockId, page) => {
       currentPage.value = page
       cursorTracker.setActiveBlockId(blockId)
+      if (blockId && onEditBlockClicked) {
+        onEditBlockClicked(blockId, page)
+      }
       if (!blockId) {
         clearBlockSelectionHighlight()
       }
@@ -120,6 +131,9 @@ export function bindPreviewBridgeLifecycle(opts: IPreviewBridgeLifecycleOptions)
     }),
     sandboxBridge.onOpenPeekDrawer(async (detail) => {
       await handleOpenPeekDrawer(detail)
+    }),
+    sandboxBridge.onToggleEditDrawer((detail) => {
+      handleToggleEditDrawer?.(detail)
     }),
     sandboxBridge.onRequestToggleFullscreen(() => {
       onToggleFullscreen()

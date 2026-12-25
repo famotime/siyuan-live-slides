@@ -124,6 +124,16 @@
           </div>
         </div>
 
+        <!-- 原位编辑当前页 -->
+        <button
+          class="spm-icon-btn b3-tooltips b3-tooltips__s"
+          :class="{ 'is-primary': isDrawerOpen && drawerMode === 'edit' }"
+          :aria-label="isDrawerOpen && drawerMode === 'edit' ? '退出放映编辑 (Alt+E)' : '放映态原位编辑当前页 (Alt+E)'"
+          @click="onToggleEditMode"
+        >
+          <SlidesIcon name="edit" />
+        </button>
+
         <!-- 重新编译 -->
         <button
           class="spm-icon-btn b3-tooltips b3-tooltips__s"
@@ -149,6 +159,7 @@
     <div
       ref="fullscreenContainerRef"
       class="spm-slides-tab__viewport spm-slides-fullscreen-container"
+      :class="{ 'is-editing-split': isDrawerOpen && drawerMode === 'edit' && !isDrawerMaximized }"
       @wheel="onViewportWheel"
     >
       <iframe
@@ -159,19 +170,25 @@
         allow="fullscreen; autoplay"
       ></iframe>
 
-      <!-- 沉浸式浮层抽屉 -->
+      <!-- 沉浸式浮层 / 分屏编辑抽屉 -->
       <ImmersionDrawerContainer
         v-model:visible="isDrawerOpen"
         v-model:is-maximized="isDrawerMaximized"
         :title="drawerTitle"
+        :layout-mode="drawerMode === 'edit' ? 'split' : 'overlay'"
+        :close-title="drawerMode === 'edit' ? '完成编辑 (Alt+E / Ctrl+Enter)' : '关闭速览 (ESC)'"
         @close="onDrawerClose"
       >
-        <!-- 思源 Protyle 速览轨 -->
+        <!-- 思源 Protyle 速览 / 放映编辑轨 -->
         <ProtylePeekDrawer
           v-if="peekType === 'siyuan' && peekBlockId"
           :block-id="peekBlockId"
           :title="drawerTitle"
           :plugin="plugin!"
+          :mode="drawerMode"
+          :initial-editable="peekInitialEditable"
+          :initial-focus-mode="peekInitialFocusMode"
+          :hide-gutter="drawerMode === 'edit'"
           @external-jump="onExternalJump"
         />
 
@@ -198,7 +215,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted, inject } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted, inject } from 'vue'
 import type { Plugin } from 'siyuan'
 import { sql } from '@/api'
 import { WebSandboxBridge } from '@/engine/web-sandbox-bridge'
@@ -231,17 +248,22 @@ const showImageExportMenu = ref(false)
 // 当前编译文档快照：由宿主 defineExpose.updateDocument 写入，导出编排与速览抽屉共享读取
 let latestDoc: ISlidesDocument | null = null
 
-// 沉浸式速览抽屉状态机抽离：双通道状态迁移与键盘冻结由 usePeekDrawerState 提供
+// 沉浸式速览 / 放映编辑抽屉状态机抽离：双通道状态迁移与键盘冻结由 usePeekDrawerState 提供
 const {
   isDrawerOpen,
   isDrawerMaximized,
+  drawerMode,
   peekType,
   peekBlockId,
   peekUrl,
   drawerTitle,
   hasOpenedWeb,
+  peekInitialEditable,
+  peekInitialFocusMode,
   handleOpenPeekDrawer,
-  closeDrawer: onDrawerClose,
+  handleToggleEditDrawer,
+  syncEditBlock,
+  closeDrawer,
 } = usePeekDrawerState({
   sandboxBridge,
   getLatestDoc: () => latestDoc,
@@ -275,8 +297,34 @@ const pageJumpInput = createPageJumpInput({
   },
 })
 
+function onDrawerClose() {
+  closeDrawer()
+  nextTick(() => {
+    sandboxIframeRef.value?.focus()
+  })
+}
+
+function onToggleEditMode() {
+  const wasEdit = isDrawerOpen.value && drawerMode.value === 'edit'
+  handleToggleEditDrawer({
+    currentPage: currentPage.value,
+  })
+  if (wasEdit) {
+    nextTick(() => {
+      sandboxIframeRef.value?.focus()
+    })
+  }
+}
+
 // 页签聚焦（iframe 未聚焦）时的按键补位入口：消费成功才 preventDefault
 function onTabKeydown(e: KeyboardEvent) {
+  // Alt+E：放映原位编辑抽屉双向开关（仅组合键，防演讲误触）
+  if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'e' || e.key === 'E' || e.code === 'KeyE')) {
+    if (e.isComposing) return
+    e.preventDefault()
+    onToggleEditMode()
+    return
+  }
   // o 键呼出缩略图总览：转发给沙箱并把焦点移交 iframe，后续键盘全由总览层接管
   if (e.key === 'o' || e.key === 'O') {
     if (isDrawerOpen.value || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || isEditableTarget(e.target)) return
@@ -329,6 +377,21 @@ onMounted(() => {
     isFullscreen,
     cursorTracker,
     handleOpenPeekDrawer,
+    handleToggleEditDrawer: (detail) => {
+      const wasEdit = isDrawerOpen.value && drawerMode.value === 'edit'
+      handleToggleEditDrawer({
+        currentPage: detail.currentPage || currentPage.value,
+        blockId: detail.blockId,
+      })
+      if (wasEdit) {
+        nextTick(() => {
+          sandboxIframeRef.value?.focus()
+        })
+      }
+    },
+    onEditBlockClicked: (blockId, page) => {
+      syncEditBlock(blockId, page)
+    },
     onToggleFullscreen: onFullscreen,
     onOpenPresenter,
   })
@@ -513,6 +576,8 @@ defineExpose({
     return renderedDocId || latestDoc?.docId || ''
   },
   navigateToBlock(blockId: string) {
+    // 抽屉打开期间（速览或原位编辑）屏蔽主编辑器光标反向跳页，避免打断当前放映页
+    if (isDrawerOpen.value) return
     cursorTracker.onCursorFocusBlock(blockId)
   },
   isPinned,
@@ -657,6 +722,11 @@ defineExpose({
   height: 100%;
   border: none;
   display: block;
+  transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.spm-slides-tab__viewport.is-editing-split .spm-slides-tab__iframe {
+  width: calc(100% - max(45%, 360px));
 }
 
 /* 「数字+回车」跳页输入角标：样式对齐沙箱底部控制条质感 */

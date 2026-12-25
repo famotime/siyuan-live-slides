@@ -8,12 +8,13 @@
  */
 
 import { ref } from 'vue'
-import type { WebSandboxBridge, IOpenPeekDrawerDetail } from '@/engine/web-sandbox-bridge'
+import type { WebSandboxBridge, IOpenPeekDrawerDetail, IToggleEditDrawerDetail } from '@/engine/web-sandbox-bridge'
 import type { ISlidesDocument } from '@/types/slides-protocol'
+import { resolveEditTarget } from './edit-target-resolver'
 
 /** 速览抽屉状态机的宿主上下文与底层服务（注入以便单测） */
 export interface IPeekDrawerOptions {
-  sandboxBridge: Pick<WebSandboxBridge, 'freezeKeyboardNav'>
+  sandboxBridge: Pick<WebSandboxBridge, 'freezeKeyboardNav'> & Partial<Pick<WebSandboxBridge, 'notifyEditModeChanged'>>
   getLatestDoc: () => ISlidesDocument | null
   getSettings: () => { enableWebServeJump: boolean; webServeUrl: string }
   buildWebUrl: (base: string, target: string, opts: { focus: boolean }) => string
@@ -27,14 +28,17 @@ export interface IPeekDrawerOptions {
 export function usePeekDrawerState(options: IPeekDrawerOptions) {
   const { sandboxBridge, getLatestDoc, getSettings, buildWebUrl, resolveUrl, detectDocBlock, openExternalUrl } = options
 
-  // 沉浸式速览抽屉状态
+  // 沉浸式速览 / 放映编辑抽屉状态
   const isDrawerOpen = ref(false)
   const isDrawerMaximized = ref(false)
+  const drawerMode = ref<'peek' | 'edit'>('peek')
   const peekType = ref<'siyuan' | 'web'>('siyuan')
   const peekBlockId = ref('')
   const peekUrl = ref('')
   const drawerTitle = ref('')
   const hasOpenedWeb = ref(false)
+  const peekInitialEditable = ref(false)
+  const peekInitialFocusMode = ref<boolean | undefined>(undefined)
 
   /** 打开请求代际号：SQL 探测期间有更新请求发起时，先发起请求的陈旧完成不得覆写状态（P1-E2） */
   let openDrawerSeq = 0
@@ -45,12 +49,28 @@ export function usePeekDrawerState(options: IPeekDrawerOptions) {
   }
 
   function closeDrawer() {
+    const wasEdit = drawerMode.value === 'edit'
     isDrawerOpen.value = false
+    isDrawerMaximized.value = false
+    drawerMode.value = 'peek'
+    peekInitialEditable.value = false
+    peekInitialFocusMode.value = undefined
     sandboxBridge.freezeKeyboardNav(false)
+    if (wasEdit) {
+      sandboxBridge.notifyEditModeChanged?.(false)
+    }
   }
 
   async function handleOpenPeekDrawer(detail: IOpenPeekDrawerDetail) {
     const mySeq = ++openDrawerSeq
+    const wasEdit = drawerMode.value === 'edit'
+    drawerMode.value = 'peek'
+    peekInitialEditable.value = false
+    peekInitialFocusMode.value = undefined
+    if (wasEdit) {
+      sandboxBridge.notifyEditModeChanged?.(false)
+    }
+
     const settings = getSettings()
     if (detail.peekType === 'siyuan' && settings.enableWebServeJump) {
       // 检测目标是否为文档块（非文档块需要追加 &focus=1 参数）
@@ -99,15 +119,64 @@ export function usePeekDrawerState(options: IPeekDrawerOptions) {
     }
   }
 
+  /**
+   * 切换放映原位编辑抽屉：
+   * - 已在编辑态时关闭抽屉回到放映
+   * - 未在编辑态时解析目标块并以原生 Protyle 可编辑分屏打开（绕过 enableWebServeJump）
+   */
+  function handleToggleEditDrawer(detail: IToggleEditDrawerDetail = {}) {
+    if (isDrawerOpen.value && drawerMode.value === 'edit') {
+      closeDrawer()
+      return
+    }
+    const target = resolveEditTarget(getLatestDoc(), detail.currentPage || 1, detail.blockId)
+    if (!target) {
+      return
+    }
+    // 递增代际号，作废此前飞行中的速览 SQL 探测
+    ++openDrawerSeq
+    drawerMode.value = 'edit'
+    isDrawerMaximized.value = false
+    peekType.value = 'siyuan'
+    peekInitialEditable.value = true
+    peekInitialFocusMode.value = target.initialFocusMode
+    peekBlockId.value = target.blockId
+    drawerTitle.value = target.title
+    openDrawer()
+    sandboxBridge.notifyEditModeChanged?.(true)
+  }
+
+  /**
+   * 分屏编辑态下点击左侧幻灯片其他块时，右侧 Protyle 跟随切换目标块
+   */
+  function syncEditBlock(blockId: string, currentPage?: number) {
+    if (!isDrawerOpen.value || drawerMode.value !== 'edit' || !blockId) {
+      return
+    }
+    const target = resolveEditTarget(getLatestDoc(), currentPage || 1, blockId)
+    if (!target) {
+      return
+    }
+    peekInitialEditable.value = true
+    peekInitialFocusMode.value = target.initialFocusMode
+    peekBlockId.value = target.blockId
+    drawerTitle.value = target.title
+  }
+
   return {
     isDrawerOpen,
     isDrawerMaximized,
+    drawerMode,
     peekType,
     peekBlockId,
     peekUrl,
     drawerTitle,
     hasOpenedWeb,
+    peekInitialEditable,
+    peekInitialFocusMode,
     handleOpenPeekDrawer,
+    handleToggleEditDrawer,
+    syncEditBlock,
     closeDrawer,
   }
 }

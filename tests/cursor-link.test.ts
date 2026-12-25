@@ -65,6 +65,18 @@ describe("handleEditorClick (编辑器点击光标联动)", () => {
     expect(ctx.syncInspectorBlock).not.toHaveBeenCalled()
   })
 
+  it("点击源自速览/放映编辑抽屉内部时应隔离，不触发全局光标联动", async () => {
+    const blockEl = {
+      getAttribute: (k: string) => (k === "data-node-id" ? "drawer-b1" : k === "data-type" ? "p" : null),
+      closest: (sel: string) => (sel === ".spm-immersion-container" ? {} : sel === "[data-node-id]" ? blockEl : null),
+    }
+    const ctx = makeCtx()
+    await handleEditorClick(ctx, { target: blockEl } as any)
+    expect(ctx.switchToDocGlobalInspector).not.toHaveBeenCalled()
+    expect(navigateDockToBlock).not.toHaveBeenCalled()
+    expect(ctx.syncInspectorBlock).not.toHaveBeenCalled()
+  })
+
   it("点击文档头（标题/背景）且块未激活时切换全局检查器", async () => {
     const titleEl = { closest: () => null, querySelector: () => null, innerText: " 文档标题 " }
     const target = {
@@ -182,6 +194,21 @@ describe("handleSelectionChange (选区光标联动)", () => {
     expect(ctx.setActiveCursorBlockId).toHaveBeenCalledWith("block-2")
     expect(navigateDockToBlock).toHaveBeenCalledWith("block-2")
     expect(ctx.syncInspectorBlock).toHaveBeenCalledWith(blockEl, "block-2", "h")
+    vi.unstubAllGlobals()
+  })
+
+  it("选区位于速览/放映编辑抽屉内部时应隔离，不触发预览跳页", async () => {
+    const el = {
+      nodeType: 1,
+      closest: (sel: string) => (sel === ".spm-immersion-container" ? {} : null),
+    }
+    vi.stubGlobal("window", { getSelection: () => ({ rangeCount: 1, anchorNode: el }) })
+    const ctx = makeCtx()
+
+    await handleSelectionChange(ctx)
+
+    expect(navigateDockToBlock).not.toHaveBeenCalled()
+    expect(ctx.syncInspectorBlock).not.toHaveBeenCalled()
     vi.unstubAllGlobals()
   })
 

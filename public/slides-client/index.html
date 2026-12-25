@@ -6796,6 +6796,12 @@
             <line x1="12" y1="18" x2="12.01" y2="18"></line>
           </svg>
         </button>
+        <button v-if="isEmbeddedInHost" :class="{ 'is-active': isEditMode }" @click="toggleEditMode" title="放映态原位编辑 (Alt+E)">
+          <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+        </button>
         <button @click="openPresenter" title="打开双屏演讲者控制台 (P)">
           <svg viewBox="0 0 24 24" width="1.15em" height="1.15em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 3h20"></path>
@@ -8126,6 +8132,8 @@
 
         const stageContainerRef = ref(null)
         const slideScale = ref(1)
+        const isEmbeddedInHost = Boolean(window.parent && window.parent !== window)
+        const isEditMode = ref(false)
         const isFullscreenMode = ref(false)
         const baseWidth = 980
         const baseHeight = computed(() => {
@@ -11205,6 +11213,18 @@
           manualThemeOverride.value = nextDark ? "dark" : "light"
         }
 
+        function toggleEditMode() {
+          if (!isEmbeddedInHost) return
+          window.parent.postMessage({
+            source: "siyuan-slides-client",
+            action: "TOGGLE_EDIT_DRAWER",
+            payload: {
+              currentPage: currentPageIndex.value,
+              blockId: highlightedBlockId.value || ""
+            }
+          }, "*")
+        }
+
         function toggleFullScreen() {
           if (window.parent && window.parent !== window) {
             window.parent.postMessage({
@@ -11499,7 +11519,15 @@
                   config.value = { ...config.value, ...e.data.config }
                   applyConfigThemeMode(config.value)
                 }
-                if (e.data.slides) slides.value = e.data.slides
+                if (e.data.slides) {
+                  slides.value = e.data.slides
+                  if (currentPageIndex.value > slides.value.length) {
+                    currentPageIndex.value = Math.max(1, slides.value.length)
+                  }
+                  if (currentStep.value > maxStepInCurrentSlide.value) {
+                    currentStep.value = maxStepInCurrentSlide.value
+                  }
+                }
               } else if (e.data?.type === "SYNC_CONFIG") {
                 if (e.data.config) {
                   config.value = { ...config.value, ...e.data.config }
@@ -12277,6 +12305,20 @@
             }
             return
           }
+          // Alt+E：放映原位编辑抽屉双向开关（仅组合键防误触；置于 isKeyboardFrozen 之前，便于分屏聚焦左侧画布时再次按 Alt+E 关闭）
+          if (
+            isEmbeddedInHost &&
+            !showOverview.value &&
+            !e.isComposing &&
+            e.altKey &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            (e.key === "e" || e.key === "E" || e.code === "KeyE")
+          ) {
+            e.preventDefault()
+            toggleEditMode()
+            return
+          }
           if (isKeyboardFrozen.value) {
             return
           }
@@ -12886,6 +12928,9 @@
                 if (currentPageIndex.value > slides.value.length) {
                   currentPageIndex.value = Math.max(1, slides.value.length)
                 }
+                if (currentStep.value > maxStepInCurrentSlide.value) {
+                  currentStep.value = maxStepInCurrentSlide.value
+                }
                 broadcastSync()
                 notifySlideChanged()
                 nextTick(() => {
@@ -12976,6 +13021,13 @@
             case "FULLSCREEN_CHANGED":
               isFullscreenMode.value = !!data.payload?.isFullscreen
               nextTick(() => updateScale())
+              break
+
+            case "EDIT_MODE_CHANGED":
+              isEditMode.value = !!data.payload?.isEditing
+              nextTick(() => updateScale())
+              setTimeout(updateScale, 120)
+              setTimeout(updateScale, 320)
               break
 
             case "TOGGLE_OVERVIEW":
@@ -13773,7 +13825,10 @@
           nextStepOrSlide,
           prevStepOrSlide,
           toggleTheme,
+          toggleEditMode,
           toggleFullScreen,
+          isEmbeddedInHost,
+          isEditMode,
           onBlockClick,
           currentSpacing,
           activeLightbox,

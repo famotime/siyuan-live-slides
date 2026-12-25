@@ -16,9 +16,9 @@
 
         <span
           class="spm-protyle-badge"
-          :class="{ 'is-focus': isFocusMode && !isDoc }"
+          :class="{ 'is-focus': isFocusMode && !isDoc, 'is-edit': mode === 'edit' }"
         >
-          {{ isFocusMode && !isDoc ? '思源块聚焦' : '思源文档速览' }}
+          {{ badgeLabel }}
         </span>
         <span class="spm-protyle-id" :title="currentTitle || currentBlockId">
           {{ currentTitle || currentBlockId }}
@@ -38,8 +38,9 @@
           <span>{{ isFocusMode ? '块聚焦' : '展开全文' }}</span>
         </button>
 
-        <!-- 只读 / 即时编辑切换 -->
+        <!-- 只读 / 即时编辑切换（速览模式保留；放映编辑模式默认常驻编辑态） -->
         <button
+          v-if="mode !== 'edit'"
           class="spm-icon-btn b3-tooltips b3-tooltips__s"
           :class="{ 'is-primary': isEditable }"
           :aria-label="isEditable ? '当前为即时编辑模式（点击切回只读）' : '当前为只读速览模式（点击解锁即时编辑）'"
@@ -51,6 +52,7 @@
 
         <!-- 置顶独立窗口打开 -->
         <button
+          v-if="mode !== 'edit'"
           class="spm-icon-btn b3-tooltips b3-tooltips__s"
           aria-label="在置顶独立窗口中打开 (保留完整侧边栏与插件)"
           @click="openInStandaloneWindow"
@@ -61,7 +63,7 @@
 
         <!-- 外跳至外部浏览器 (本地网络伺服开启时) -->
         <button
-          v-if="globalSettings.enableWebServeJump"
+          v-if="mode !== 'edit' && globalSettings.enableWebServeJump"
           class="spm-icon-btn b3-tooltips b3-tooltips__s"
           aria-label="在系统默认浏览器中打开 (外跳)"
           @click="openInSystemBrowser"
@@ -76,14 +78,14 @@
     <div
       ref="mountEl"
       class="spm-protyle-mount"
-      :class="{ 'is-focus-mode': isFocusMode && !isDoc }"
+      :class="{ 'is-focus-mode': isFocusMode && !isDoc, 'is-hide-gutter': hideGutter }"
       @click="handleProtyleClick"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import type { Plugin } from 'siyuan'
 import { Protyle, openWindow } from 'siyuan'
 import { sql } from '@/api'
@@ -95,19 +97,38 @@ const emit = defineEmits<{
   (e: 'external-jump', url: string): void
 }>()
 
-const props = defineProps<{
-  blockId: string
-  title?: string
-  plugin: Plugin
-}>()
+const props = withDefaults(
+  defineProps<{
+    blockId: string
+    title?: string
+    plugin: Plugin
+    mode?: 'peek' | 'edit'
+    initialEditable?: boolean
+    initialFocusMode?: boolean
+    hideGutter?: boolean
+  }>(),
+  {
+    mode: 'peek',
+    initialEditable: false,
+    initialFocusMode: undefined,
+    hideGutter: false,
+  }
+)
 
 const currentBlockId = ref(props.blockId)
 const currentTitle = ref(props.title || '')
-const isEditable = ref(false)
-const isFocusMode = ref(true)
+const isEditable = ref(Boolean(props.initialEditable))
+const isFocusMode = ref(props.initialFocusMode ?? true)
 const isDoc = ref(false)
 const rootDocId = ref('')
 const globalSettings = globalSettingsState
+
+const badgeLabel = computed(() => {
+  if (props.mode === 'edit') {
+    return isFocusMode.value && !isDoc.value ? '放映编辑 · 块聚焦' : '放映编辑 · 文档上下文'
+  }
+  return isFocusMode.value && !isDoc.value ? '思源块聚焦' : '思源文档速览'
+})
 
 const historyStack = ref<Array<{
   blockId: string
@@ -118,22 +139,43 @@ const historyStack = ref<Array<{
 
 const mountEl = ref<HTMLElement | null>(null)
 let protyleInstance: any = null
+let loadSeq = 0
 
 watch(
-  () => props.blockId,
-  (newId) => {
-    if (newId && newId !== currentBlockId.value) {
+  () => [props.blockId, props.title, props.mode, props.initialEditable, props.initialFocusMode, props.hideGutter] as const,
+  ([newId, newTitle, newMode, newEditable, newFocusMode, newHideGutter], oldVal) => {
+    const [oldId, , oldMode, oldEditable, oldFocusMode, oldHideGutter] = oldVal || []
+    if (newTitle !== undefined) {
+      currentTitle.value = newTitle || ''
+    }
+    if (newEditable !== oldEditable || newMode !== oldMode) {
+      isEditable.value = Boolean(newEditable)
+    }
+    const needReload =
+      Boolean(newId) &&
+      (newId !== currentBlockId.value ||
+        newId !== oldId ||
+        newFocusMode !== oldFocusMode ||
+        newHideGutter !== oldHideGutter ||
+        newMode !== oldMode)
+    if (needReload) {
       currentBlockId.value = newId
-      currentTitle.value = props.title || ''
       historyStack.value = []
-      loadProtyle(newId)
+      loadProtyle(newId, newFocusMode)
+    } else if (protyleInstance && newEditable !== oldEditable) {
+      if (isEditable.value) {
+        protyleInstance.enable?.()
+        protyleInstance.focus?.()
+      } else {
+        protyleInstance.disable?.()
+      }
     }
   }
 )
 
 onMounted(() => {
   if (currentBlockId.value) {
-    loadProtyle(currentBlockId.value)
+    loadProtyle(currentBlockId.value, props.initialFocusMode)
   }
 })
 
@@ -166,9 +208,11 @@ async function detectBlockType(id: string) {
 
 async function loadProtyle(id: string, forceFocus?: boolean) {
   if (!mountEl.value || !id) return
+  const mySeq = ++loadSeq
   destroyProtyle()
 
   await detectBlockType(id)
+  if (mySeq !== loadSeq || !mountEl.value) return
 
   if (typeof forceFocus === 'boolean') {
     isFocusMode.value = !isDoc.value && forceFocus
@@ -177,6 +221,7 @@ async function loadProtyle(id: string, forceFocus?: boolean) {
   // 区分“块聚焦”与“文档全文”模式
   let action: string[]
   let renderOpts: any
+  const showGutter = !props.hideGutter
 
   if (isFocusMode.value && !isDoc.value) {
     // 🎯 块链接：聚焦模式，只加载当前块内容，不含上下文全文，不渲染文档大标题与封面背景
@@ -184,7 +229,7 @@ async function loadProtyle(id: string, forceFocus?: boolean) {
     renderOpts = {
       background: false,
       title: false,
-      gutter: true,
+      gutter: showGutter,
       breadcrumbDocName: true,
       scroll: true,
     }
@@ -194,7 +239,7 @@ async function loadProtyle(id: string, forceFocus?: boolean) {
     renderOpts = {
       background: true,
       title: true,
-      gutter: true,
+      gutter: showGutter,
       breadcrumbDocName: true,
       scroll: true,
     }
@@ -205,9 +250,18 @@ async function loadProtyle(id: string, forceFocus?: boolean) {
       blockId: id,
       action,
       render: renderOpts,
+      after: (protyle: any) => {
+        if (mySeq !== loadSeq) return
+        if (isEditable.value) {
+          protyle?.enable?.()
+          protyle?.focus?.()
+        } else {
+          protyle?.disable?.()
+        }
+      },
     })
 
-    // 默认以只读模式载入，防止演讲现场误触
+    // 默认以只读模式载入，防止演讲现场误触；编辑态在加载就绪后自动聚焦
     if (!isEditable.value && protyleInstance && typeof protyleInstance.disable === 'function') {
       protyleInstance.disable()
     }
@@ -382,6 +436,12 @@ function handleProtyleClick(e: MouseEvent) {
     color: #10b981;
     border: 1px solid rgba(16, 185, 129, 0.3);
   }
+
+  &.is-edit {
+    background: rgba(245, 158, 11, 0.14);
+    color: #d97706;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
 }
 
 .spm-protyle-id {
@@ -418,6 +478,12 @@ function handleProtyleClick(e: MouseEvent) {
   &.is-focus-mode {
     :deep(.protyle-content) {
       padding: 20px 24px;
+    }
+  }
+
+  &.is-hide-gutter {
+    :deep(.protyle-gutters) {
+      display: none !important;
     }
   }
 }

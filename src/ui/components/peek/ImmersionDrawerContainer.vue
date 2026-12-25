@@ -2,11 +2,12 @@
   <div
     v-show="visible"
     class="spm-immersion-container"
-    :class="{ 'is-maximized': isMaximized }"
+    :class="{ 'is-maximized': isMaximized, 'is-split': layoutMode === 'split' }"
     @keydown.stop="onKeyDown"
   >
-    <!-- 暗色背景遮罩 -->
+    <!-- 暗色背景遮罩（分屏编辑态不渲染，保证左侧实时预览无遮挡且可点击切块） -->
     <div
+      v-if="layoutMode !== 'split'"
       class="spm-immersion-mask"
       @click="handleMaskClick"
     />
@@ -14,7 +15,7 @@
     <!-- 右侧滑出抽屉本体 -->
     <div
       class="spm-immersion-drawer"
-      :class="{ 'is-maximized': isMaximized }"
+      :class="{ 'is-maximized': isMaximized, 'is-split': layoutMode === 'split' }"
     >
       <!-- 抽屉顶部通用控制条 -->
       <div class="spm-immersion-header">
@@ -34,7 +35,7 @@
           <!-- 最大化 / 还原切换 -->
           <button
             class="spm-icon-btn b3-tooltips b3-tooltips__s"
-            :aria-label="isMaximized ? '还原抽屉宽度 (70%)' : '最大化填满视口 (100%)'"
+            :aria-label="isMaximized ? (layoutMode === 'split' ? '还原分屏宽度 (45%)' : '还原抽屉宽度 (70%)') : '最大化填满视口 (100%)'"
             @click="toggleMaximize"
           >
             <SlidesIcon :name="isMaximized ? 'minimize' : 'maximize'" />
@@ -43,7 +44,7 @@
           <!-- 关闭抽屉 -->
           <button
             class="spm-icon-btn b3-tooltips b3-tooltips__s"
-            aria-label="关闭速览 (ESC)"
+            :aria-label="closeTitle"
             @click="handleClose"
           >
             <SlidesIcon name="close" />
@@ -68,12 +69,16 @@ const props = withDefaults(
     isMaximized?: boolean
     title?: string
     closeOnClickMask?: boolean
+    layoutMode?: 'overlay' | 'split'
+    closeTitle?: string
   }>(),
   {
     visible: false,
     isMaximized: false,
     title: '速览',
     closeOnClickMask: true,
+    layoutMode: 'overlay',
+    closeTitle: '关闭速览 (ESC)',
   }
 )
 
@@ -101,6 +106,17 @@ function toggleMaximize() {
 }
 
 function onKeyDown(e: KeyboardEvent) {
+  // 分屏编辑态快捷键：Alt+E 或 Ctrl/Cmd+Enter 退出编辑（全屏下不被浏览器拦截）
+  if (props.layoutMode === 'split') {
+    const isAltE = e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'e' || e.key === 'E' || e.code === 'KeyE')
+    const isCtrlEnter = (e.ctrlKey || e.metaKey) && !e.altKey && e.key === 'Enter'
+    if (isAltE || isCtrlEnter) {
+      e.preventDefault()
+      e.stopPropagation()
+      handleClose()
+      return
+    }
+  }
   // 阻止常见快捷键冒泡触发幻灯片翻页
   if (
     e.key === ' ' ||
@@ -131,6 +147,10 @@ function onKeyDown(e: KeyboardEvent) {
   overflow: hidden;
   display: flex;
   pointer-events: auto;
+
+  &.is-split {
+    pointer-events: none;
+  }
 }
 
 .spm-immersion-mask {
@@ -160,10 +180,18 @@ function onKeyDown(e: KeyboardEvent) {
   flex-direction: column;
   overflow: hidden;
   border-left: 1px solid var(--b3-border-color, #e2e8f0);
+  pointer-events: auto;
   transition: width 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s ease;
+
+  &.is-split {
+    width: 45%;
+    min-width: 360px;
+    box-shadow: -4px 0 20px rgba(0, 0, 0, 0.22);
+  }
 
   &.is-maximized {
     width: 100%;
+    min-width: 0;
     border-left: none;
   }
 }

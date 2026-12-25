@@ -35,6 +35,13 @@ export interface IOpenPeekDrawerDetail {
 
 export type TOpenPeekDrawerHandler = (detail: IOpenPeekDrawerDetail) => void
 
+export interface IToggleEditDrawerDetail {
+  currentPage?: number
+  blockId?: string
+}
+
+export type TToggleEditDrawerHandler = (detail: IToggleEditDrawerDetail) => void
+
 export class WebSandboxBridge {
   private iframe: HTMLIFrameElement | null = null
   private isReady = false
@@ -45,6 +52,7 @@ export class WebSandboxBridge {
   private openInEditorHandlers: TOpenInEditorHandler[] = []
   private clientReadyHandlers: TClientReadyHandler[] = []
   private openPeekDrawerHandlers: TOpenPeekDrawerHandler[] = []
+  private toggleEditDrawerHandlers: TToggleEditDrawerHandler[] = []
   private toggleFullscreenHandlers: (() => void)[] = []
   private openPresenterHandlers: TOpenPresenterHandler[] = []
   private captureProgressHandlers: TCaptureProgressHandler[] = []
@@ -285,6 +293,13 @@ export class WebSandboxBridge {
   }
 
   /**
+   * 通知沙箱当前放映原位编辑模式开关状态
+   */
+  public notifyEditModeChanged(isEditing: boolean): void {
+    this.postMessage("EDIT_MODE_CHANGED", { isEditing })
+  }
+
+  /**
    * 切换缩略图总览层显隐（o 键 / 工具栏按钮入口）
    */
   public toggleOverview(): void {
@@ -352,6 +367,10 @@ export class WebSandboxBridge {
 
   public onOpenPeekDrawer(handler: TOpenPeekDrawerHandler): () => void {
     return this.subscribeHandler(this.openPeekDrawerHandlers, handler)
+  }
+
+  public onToggleEditDrawer(handler: TToggleEditDrawerHandler): () => void {
+    return this.subscribeHandler(this.toggleEditDrawerHandlers, handler)
   }
 
   public onRequestToggleFullscreen(handler: () => void): () => void {
@@ -459,6 +478,17 @@ export class WebSandboxBridge {
           }
         }
         break
+
+      case "TOGGLE_EDIT_DRAWER": {
+        const detail: IToggleEditDrawerDetail = {
+          currentPage: data.payload.currentPage,
+          blockId: data.payload.blockId || data.payload.clickedBlockId || "",
+        }
+        for (const handler of this.toggleEditDrawerHandlers) {
+          handler(detail)
+        }
+        break
+      }
 
       case "REQUEST_TOGGLE_FULLSCREEN":
         for (const handler of this.toggleFullscreenHandlers) {

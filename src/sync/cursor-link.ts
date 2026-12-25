@@ -77,12 +77,21 @@ async function syncBlockCursor(
 }
 
 /**
+ * 判断 DOM 节点是否位于放映速览 / 原位编辑抽屉内
+ * 抽屉内嵌 Protyle 的点击与光标移动不得反向污染全局 currentDocId 或触发预览跳页
+ */
+function isInsideImmersionDrawer(el: HTMLElement | null): boolean {
+  return Boolean(el?.closest?.(".spm-immersion-container"))
+}
+
+/**
  * 编辑器点击联动（document capture click）
  * 多选状态下保持当前设置界面与预览不跳转
  */
 export async function handleEditorClick(ctx: ICursorLinkCtx, e: MouseEvent): Promise<void> {
   const target = e.target as HTMLElement | null
   if (!target) return
+  if (isInsideImmersionDrawer(target)) return
 
   // 若当前编辑区处于多选状态（包含思源整块多选或跨块文本连续划选），保持当前设置界面与预览不跳转
   const protyleRoot = target.closest?.(".protyle") || target.closest?.(".protyle-wysiwyg")
@@ -125,6 +134,7 @@ export async function handleSelectionChange(ctx: ICursorLinkCtx): Promise<void> 
   // Node.ELEMENT_NODE === 1（标准 DOM 常量，Node 测试环境无 Node 全局，用字面量比较）
   const el = (anchor.nodeType === 1 ? (anchor as Element) : anchor.parentElement) as HTMLElement | null
   if (!el) return
+  if (isInsideImmersionDrawer(el)) return
 
   // 若当前编辑区处于多选状态（包含思源整块多选或跨块文本连续划选），保持当前设置界面与预览不跳转
   const protyleRoot = el.closest?.(".protyle") || el.closest?.(".protyle-wysiwyg")

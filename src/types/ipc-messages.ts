@@ -15,6 +15,7 @@ export type THostToSlidesAction =
   | "PREV_STEP"
   | "FREEZE_KEYBOARD_NAV"
   | "FULLSCREEN_CHANGED"
+  | "EDIT_MODE_CHANGED"
   | "TOGGLE_OVERVIEW"
   | "TOGGLE_REMOTE_OVERLAY"
   | "START_IMAGE_EXPORT"
@@ -46,6 +47,8 @@ export interface IHostToSlidesMessage {
     frozen?: boolean
     // 是否全屏状态变更通知
     isFullscreen?: boolean
+    // 是否处于放映原位编辑模式通知
+    isEditing?: boolean
     // 思源主题与字体样式 CSS 变量定义
     customThemeCss?: string
     // 图片导出选项
@@ -82,6 +85,7 @@ export type TSlidesToHostAction =
   | "EXPORT_TRIGGER"
   | "CLIENT_READY"
   | "OPEN_PEEK_DRAWER"
+  | "TOGGLE_EDIT_DRAWER"
   | "REQUEST_TOGGLE_FULLSCREEN"
   | "OPEN_PRESENTER"
   | "CAPTURE_PROGRESS"
