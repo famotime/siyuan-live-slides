@@ -6,6 +6,7 @@ import {
   ATTR_ELEM_CLICK,
   ATTR_ELEM_MOTION,
   ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
   ATTR_VIDEO_AUTOPLAY,
   ATTR_VIDEO_CONTROLS,
   ATTR_VIDEO_LOOP,
@@ -65,7 +66,7 @@ export async function unifyTransitionsForDocument(
   const idSet = new Set<string>()
   const safeDocId = docId.replace(/'/g, "''")
   const rows = (await sqlFn(
-    `SELECT DISTINCT block_id FROM attributes WHERE root_id = '${safeDocId}' AND type = 'b' AND name = '${ATTR_PAGE_TRANSITION}' AND value != '' LIMIT 9999`,
+    `SELECT DISTINCT block_id FROM attributes WHERE root_id = '${safeDocId}' AND type = 'b' AND name IN ('${ATTR_PAGE_TRANSITION}', '${ATTR_PAGE_TRANSITION_DURATION}') AND value != '' LIMIT 9999`,
   ).catch(() => [])) || []
 
   if (Array.isArray(rows)) {
@@ -92,11 +93,14 @@ export async function unifyTransitionsForDocument(
   return await new Promise((resolve) => {
     confirmFn(
       "统一转场动效",
-      `将清除 ${targetIds.length} 页的单页自定义转场设置，使所有页面统一跟随全局默认转场，是否继续？`,
+      `将清除 ${targetIds.length} 页的单页自定义转场与时长设置，使所有页面统一跟随全局默认转场，是否继续？`,
       async () => {
         let successCount = 0
         let errorCount = 0
-        const clearPayload = { [ATTR_PAGE_TRANSITION]: "" }
+        const clearPayload = {
+          [ATTR_PAGE_TRANSITION]: "",
+          [ATTR_PAGE_TRANSITION_DURATION]: "",
+        }
 
         for (const id of targetIds) {
           try {
@@ -296,7 +300,7 @@ export function createLayoutActions(ctx: IInspectorActionsContext, deps: ILayout
     }
 
     const extraCandidateIds = (ctx.latestDoc.value?.slides || [])
-      .filter(s => Boolean(s?.frontmatter?.transition) && Boolean(s?.startBlockId))
+      .filter(s => Boolean(s?.frontmatter?.transition || s?.frontmatter?.transitionDuration) && Boolean(s?.startBlockId))
       .map(s => s.startBlockId as string)
 
     if (deps.isBatchProcessing) {
@@ -316,10 +320,12 @@ export function createLayoutActions(ctx: IInspectorActionsContext, deps: ILayout
         for (const slide of ctx.latestDoc.value?.slides || []) {
           if (slide?.frontmatter && res.targetIds.includes(slide.startBlockId || "")) {
             delete slide.frontmatter.transition
+            delete slide.frontmatter.transitionDuration
           }
         }
         if (ctx.activeBlockId.value && res.targetIds.includes(ctx.activeBlockId.value)) {
           delete ctx.activeBlockAttrs.value[ATTR_PAGE_TRANSITION]
+          delete ctx.activeBlockAttrs.value[ATTR_PAGE_TRANSITION_DURATION]
         }
       }
     } finally {

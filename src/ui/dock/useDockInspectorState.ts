@@ -8,6 +8,7 @@ import {
   ATTR_DOC_THEME,
   ATTR_DOC_ASPECT_RATIO,
   ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_DEFAULT_TRANSITION_DURATION,
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
   ATTR_DOC_MOTION_STAGGER,
@@ -27,6 +28,7 @@ import {
   ATTR_PAGE_MASK_INITIAL,
   ATTR_PAGE_HIDE,
   ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
   ATTR_PAGE_SPACING,
   ATTR_ELEM_CLICK,
   ATTR_ELEM_MOTION,
@@ -187,6 +189,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
   // 分页符基础属性绑定
   const pageLayout = computed(() => activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || 'default')
   const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION] || '')
+  const pageTransitionDuration = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION_DURATION] || '')
   const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
   const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
   const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')
@@ -315,6 +318,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
   const docTheme = computed(() => latestDoc.value?.config?.theme || activeBlockAttrs.value[ATTR_DOC_THEME] || 'apple-basic')
   const docAspectRatio = computed(() => latestDoc.value?.config?.aspectRatio || activeBlockAttrs.value[ATTR_DOC_ASPECT_RATIO] || '16/9')
   const docDefaultTransition = computed(() => latestDoc.value?.config?.defaultTransition || activeBlockAttrs.value[ATTR_DOC_DEFAULT_TRANSITION] || 'slide-left')
+  const docDefaultTransitionDuration = computed(() => latestDoc.value?.config?.defaultTransitionDuration || activeBlockAttrs.value[ATTR_DOC_DEFAULT_TRANSITION_DURATION] || '')
   const docSpacing = computed(() => latestDoc.value?.config?.spacing || activeBlockAttrs.value[ATTR_DOC_SPACING] || 'normal')
   const docBackground = computed(() => latestDoc.value?.config?.background || activeBlockAttrs.value[ATTR_DOC_BACKGROUND] || '')
   const docStagger = computed(() => latestDoc.value?.config?.stagger || activeBlockAttrs.value[ATTR_DOC_MOTION_STAGGER] || '')
@@ -355,6 +359,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
     targetTagClass,
     pageLayout,
     pageTransition,
+    pageTransitionDuration,
     pageStagger,
     pageBgMotion,
     pageBgKenburns,
@@ -385,6 +390,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
     docTheme,
     docAspectRatio,
     docDefaultTransition,
+    docDefaultTransitionDuration,
     docSpacing,
     docBackground,
     docStagger,

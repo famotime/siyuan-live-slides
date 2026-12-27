@@ -74,6 +74,8 @@
         :detected-sb-ratio="detectedSbRatio"
         :detected-sb-info="detectedSbInfo"
         :page-transition="pageTransition"
+        :page-transition-duration="pageTransitionDuration"
+        :doc-default-transition-duration="docDefaultTransitionDuration"
         :page-stagger="pageStagger"
         :page-bg-motion="pageBgMotion"
         :page-bg-kenburns="pageBgKenburns"
@@ -96,6 +98,7 @@
         @apply-super-block-layout="onApplySuperBlockLayout"
         @reset-superblock-ratio="onResetSuperBlockRatio"
         @update:page-transition="onTransitionChange"
+        @update:page-transition-duration="onTransitionDurationChange"
         @update:page-stagger="onStaggerChange"
         @update:page-bg-motion="onBgMotionChange"
         @update:page-bg-kenburns="onBgKenburnsChange"
@@ -177,6 +180,7 @@
         :doc-background="docBackground"
         :doc-aspect-ratio="docAspectRatio"
         :doc-default-transition="docDefaultTransition"
+        :doc-default-transition-duration="docDefaultTransitionDuration"
         :doc-spacing="docSpacing"
         :doc-stagger="docStagger"
         :doc-bg-motion="docBgMotion"
@@ -187,6 +191,7 @@
         @update:doc-background="saveDocAttr(ATTR_DOC_BACKGROUND, $event)"
         @update:doc-aspect-ratio="saveDocAttr(ATTR_DOC_ASPECT_RATIO, $event)"
         @update:doc-default-transition="saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION, $event)"
+        @update:doc-default-transition-duration="saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION_DURATION, $event)"
         @unify-transitions="onUnifyTransitions"
         @update:doc-spacing="saveDocAttr(ATTR_DOC_SPACING, $event)"
         @update:doc-stagger="saveDocAttr(ATTR_DOC_MOTION_STAGGER, $event)"
@@ -237,6 +242,7 @@ import {
   ATTR_DOC_THEME,
   ATTR_DOC_ASPECT_RATIO,
   ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_DEFAULT_TRANSITION_DURATION,
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
   ATTR_DOC_MOTION_STAGGER,
@@ -256,6 +262,7 @@ import {
   ATTR_PAGE_MASK_INITIAL,
   ATTR_PAGE_HIDE,
   ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
   ATTR_PAGE_BACKGROUND,
   ATTR_PAGE_IMAGE,
   ATTR_PAGE_SPACING,
@@ -323,6 +330,7 @@ const {
   targetTagClass,
   pageLayout,
   pageTransition,
+  pageTransitionDuration,
   pageStagger,
   pageBgMotion,
   pageBgKenburns,
@@ -351,6 +359,7 @@ const {
   docTheme,
   docAspectRatio,
   docDefaultTransition,
+  docDefaultTransitionDuration,
   docSpacing,
   docBackground,
   docStagger,
@@ -550,6 +559,10 @@ async function onResetSuperBlockRatio() {
 
 function onTransitionChange(val: string) {
   saveAttr(ATTR_PAGE_TRANSITION, val)
+}
+
+function onTransitionDurationChange(val: string) {
+  saveAttr(ATTR_PAGE_TRANSITION_DURATION, val)
 }
 
 function onStaggerChange(val: string) {

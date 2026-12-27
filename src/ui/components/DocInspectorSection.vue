@@ -182,8 +182,10 @@
       </div>
       <TransitionSelector
         :model-value="docDefaultTransition"
+        :duration="docDefaultTransitionDuration"
         :hide-header="true"
         @change="$emit('update:docDefaultTransition', $event)"
+        @change:duration="$emit('update:docDefaultTransitionDuration', $event)"
       />
     </div>
 
@@ -414,6 +416,7 @@ defineProps<{
   docBackground?: string
   docAspectRatio: string
   docDefaultTransition: string
+  docDefaultTransitionDuration?: string
   docSpacing?: string
   docStagger?: string
   docBgMotion?: string
@@ -427,6 +430,7 @@ defineEmits<{
   (e: 'update:docBackground', val: string): void
   (e: 'update:docAspectRatio', val: string): void
   (e: 'update:docDefaultTransition', val: string): void
+  (e: 'update:docDefaultTransitionDuration', val: string): void
   (e: 'unifyTransitions'): void
   (e: 'update:docSpacing', val: string): void
   (e: 'update:docStagger', val: string): void

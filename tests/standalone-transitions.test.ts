@@ -157,10 +157,10 @@ describe("standalone 转场样式（幽灵节点与 10 种转场词表）", () =
   })
 
   it("slide 类转场提供 backward 方向镜像变量与参数通道", () => {
-    expect(styles).toContain(".tr-backward.tr-slide-left { --tr-in-x: -40px; --tr-out-x: 40px; }")
-    expect(styles).toContain(".tr-backward.tr-slide-right { --tr-in-x: 40px; --tr-out-x: -40px; }")
+    expect(styles).toContain(".tr-backward.tr-slide-left { --tr-in-x: -24%; --tr-out-x: 24%; }")
+    expect(styles).toContain(".tr-backward.tr-slide-right { --tr-in-x: 24%; --tr-out-x: -24%; }")
     expect(styles).toContain(".tr-backward.tr-slide-up { --tr-in-y: -40px; --tr-out-y: 40px; }")
-    expect(styles).toContain("translateX(var(--tr-in-x, 40px))")
+    expect(styles).toContain("translateX(var(--tr-in-x, 24%))")
     expect(styles).toContain("translateY(var(--tr-out-y, -40px))")
   })
 
@@ -182,5 +182,8 @@ describe("standalone 转场样式（幽灵节点与 10 种转场词表）", () =
     expect(rendering).toContain("slides-ink-bleed")
     expect(rendering).toContain("feTurbulence")
     expect(rendering).toContain("feDisplacementMap")
+    // 支持自定义动效时长 via --slides-transition-ms
+    expect(rendering).toContain("resolveTransitionDurationMs")
+    expect(styles).toContain("var(--slides-transition-ms, 300ms)")
   })
 })

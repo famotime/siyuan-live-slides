@@ -4,8 +4,14 @@ import path from "path"
 import TransitionSelector from "../src/ui/components/TransitionSelector.vue"
 import DocInspectorSection from "../src/ui/components/DocInspectorSection.vue"
 import { unifyTransitionsForDocument } from "../src/ui/dock/actions/layout-actions"
-import { DEFAULT_SLIDES_CONFIG, parseDocumentConfig } from "../src/compiler/scope-mapper"
-import { ATTR_DOC_DEFAULT_TRANSITION, ATTR_DOC_THEME, ATTR_PAGE_TRANSITION } from "../src/types/slides-protocol"
+import { DEFAULT_SLIDES_CONFIG, normalizeTransitionDuration, parseDocumentConfig, parsePageAttrs } from "../src/compiler/scope-mapper"
+import {
+  ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_DEFAULT_TRANSITION_DURATION,
+  ATTR_DOC_THEME,
+  ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
+} from "../src/types/slides-protocol"
 
 describe("Transition & Theme Inspector Synergy", () => {
   it("TransitionSelector 组件应成功加载并包含 5 种转场动效及其描述", () => {
@@ -130,10 +136,57 @@ describe("Transition & Theme Inspector Synergy", () => {
     })
     expect(okRes).toEqual({ targetIds: ["div-1", "div-2", "div-3"], successCount: 3, errorCount: 0 })
     expect(setAttrsOk).toHaveBeenCalledTimes(3)
-    expect(setAttrsOk).toHaveBeenCalledWith("div-1", { [ATTR_PAGE_TRANSITION]: "" })
-    expect(setAttrsOk).toHaveBeenCalledWith("div-2", { [ATTR_PAGE_TRANSITION]: "" })
-    expect(setAttrsOk).toHaveBeenCalledWith("div-3", { [ATTR_PAGE_TRANSITION]: "" })
+    expect(setAttrsOk).toHaveBeenCalledWith("div-1", {
+      [ATTR_PAGE_TRANSITION]: "",
+      [ATTR_PAGE_TRANSITION_DURATION]: "",
+    })
+    expect(setAttrsOk).toHaveBeenCalledWith("div-2", {
+      [ATTR_PAGE_TRANSITION]: "",
+      [ATTR_PAGE_TRANSITION_DURATION]: "",
+    })
+    expect(setAttrsOk).toHaveBeenCalledWith("div-3", {
+      [ATTR_PAGE_TRANSITION]: "",
+      [ATTR_PAGE_TRANSITION_DURATION]: "",
+    })
     expect(compileOk).toHaveBeenCalledTimes(1)
     expect(showMsgOk).toHaveBeenCalledWith("已将 3 页转场动效统一为跟随全局")
+  })
+
+  it("转场高级设置折叠栏应仅常驻前 4 种基础动效，并提供时长归一化与恢复默认", () => {
+    const selectorContent = fs.readFileSync(
+      path.resolve(__dirname, "../src/ui/components/TransitionSelector.vue"),
+      "utf8",
+    )
+    expect(selectorContent).toContain("高级设置")
+    expect(selectorContent).toContain("动效时长")
+    expect(selectorContent).toContain("恢复默认")
+    expect(selectorContent).toContain("isAdvancedOpen")
+    expect(selectorContent).toContain("advancedTransitions")
+
+    expect(normalizeTransitionDuration("")).toBe("")
+    expect(normalizeTransitionDuration("50")).toBe("100")
+    expect(normalizeTransitionDuration("450")).toBe("450")
+    expect(normalizeTransitionDuration("9999")).toBe("3000")
+
+    const docCfg = parseDocumentConfig({
+      [ATTR_DOC_DEFAULT_TRANSITION]: "fade",
+      [ATTR_DOC_DEFAULT_TRANSITION_DURATION]: "800",
+    })
+    expect(docCfg.defaultTransitionDuration).toBe("800")
+
+    const pageCfg = parsePageAttrs({
+      [ATTR_PAGE_TRANSITION]: "inkwash",
+      [ATTR_PAGE_TRANSITION_DURATION]: "1500",
+    })
+    expect(pageCfg.frontmatter.transitionDuration).toBe("1500")
+
+    // 确认内嵌预览沙箱（public/slides-client/index.html）同步消费 --slides-transition-ms 与增强动效
+    const sandboxHtml = fs.readFileSync(
+      path.resolve(__dirname, "../public/slides-client/index.html"),
+      "utf8",
+    )
+    expect(sandboxHtml).toContain("var(--slides-transition-ms, 300ms)")
+    expect(sandboxHtml).toContain("transitionDuration || config.value?.defaultTransitionDuration")
+    expect(sandboxHtml).toContain("slides-ink-bleed")
   })
 })

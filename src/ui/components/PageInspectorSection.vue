@@ -288,9 +288,12 @@
       </div>
       <TransitionSelector
         :model-value="pageTransition"
+        :duration="pageTransitionDuration"
+        :placeholder-duration="docDefaultTransitionDuration || ''"
         hide-header
         allow-inherit
         @change="$emit('update:pageTransition', $event)"
+        @change:duration="$emit('update:pageTransitionDuration', $event)"
       />
     </div>
 
@@ -519,6 +522,8 @@ const props = defineProps<{
   pageLayout: string
   pageHeader?: boolean | string
   pageTransition: string
+  pageTransitionDuration?: string
+  docDefaultTransitionDuration?: string
   pageStagger?: string
   pageBgMotion?: string
   pageBgKenburns?: string
@@ -544,6 +549,7 @@ const emit = defineEmits<{
   (e: 'update:pageLayout', val: string): void
   (e: 'update:pageHeader', val: boolean): void
   (e: 'update:pageTransition', val: string): void
+  (e: 'update:pageTransitionDuration', val: string): void
   (e: 'update:pageStagger', val: string): void
   (e: 'update:pageBgMotion', val: string): void
   (e: 'update:pageBgKenburns', val: string): void

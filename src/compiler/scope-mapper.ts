@@ -10,6 +10,7 @@ import {
   ATTR_DOC_ASPECT_RATIO,
   ATTR_DOC_COLOR_SCHEMA,
   ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_DEFAULT_TRANSITION_DURATION,
   ATTR_DOC_THEME,
   ATTR_DOC_SPACING,
   ATTR_DOC_BACKGROUND,
@@ -54,6 +55,7 @@ import {
   ATTR_PAGE_NOTES,
   ATTR_PAGE_SLIDE,
   ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
   ATTR_PAGE_HIDE,
 } from "../types/slides-protocol"
 import { isAnimationEnabled, isElementAnimationEnabled, isFeatureEnabled } from "../feature-flags/feature-flags"
@@ -65,6 +67,7 @@ export const DEFAULT_SLIDES_CONFIG: ISlidesPluginConfig = {
   theme: "apple-basic",
   aspectRatio: "16/9",
   defaultTransition: "slide-left",
+  defaultTransitionDuration: "",
   colorSchema: "auto",
   spacing: "normal",
   background: "",
@@ -74,6 +77,14 @@ export const DEFAULT_SLIDES_CONFIG: ISlidesPluginConfig = {
   normalizeHeadingSizes: false,
   showUnorderedListMarkers: true,
   showOrderedListMarkers: true,
+}
+
+/** 归一化转场动效时长：限定 100~3000ms 整数字符串，无效或空返回空串 */
+export function normalizeTransitionDuration(raw?: string | null): string {
+  if (!raw) return ""
+  const n = Math.round(parseFloat(String(raw).trim()))
+  if (!Number.isFinite(n) || n <= 0) return ""
+  return String(Math.min(3000, Math.max(100, n)))
 }
 
 /**
@@ -118,6 +129,7 @@ export function parseDocumentConfig(
     theme: attrs[ATTR_DOC_THEME]?.trim() || DEFAULT_SLIDES_CONFIG.theme,
     aspectRatio: (attrs[ATTR_DOC_ASPECT_RATIO]?.trim() as any) || DEFAULT_SLIDES_CONFIG.aspectRatio,
     defaultTransition: attrs[ATTR_DOC_DEFAULT_TRANSITION]?.trim() || DEFAULT_SLIDES_CONFIG.defaultTransition,
+    defaultTransitionDuration: normalizeTransitionDuration(attrs[ATTR_DOC_DEFAULT_TRANSITION_DURATION]),
     colorSchema: (attrs[ATTR_DOC_COLOR_SCHEMA]?.trim() as any) || DEFAULT_SLIDES_CONFIG.colorSchema,
     spacing: (attrs[ATTR_DOC_SPACING]?.trim() as any) || DEFAULT_SLIDES_CONFIG.spacing,
     background: attrs[ATTR_DOC_BACKGROUND]?.trim() || "",
@@ -182,6 +194,11 @@ export function parsePageAttrs(
 
   if (attrs[ATTR_PAGE_TRANSITION]) {
     frontmatter.transition = attrs[ATTR_PAGE_TRANSITION].trim()
+  }
+
+  const pageTrDuration = normalizeTransitionDuration(attrs[ATTR_PAGE_TRANSITION_DURATION])
+  if (pageTrDuration) {
+    frontmatter.transitionDuration = pageTrDuration
   }
 
   if (attrs[ATTR_PAGE_BACKGROUND]) {
@@ -285,6 +302,7 @@ export function parsePageAttrs(
         ATTR_PAGE_MASK_STYLE,
         ATTR_PAGE_MASK_INITIAL,
         ATTR_PAGE_TRANSITION,
+  ATTR_PAGE_TRANSITION_DURATION,
         ATTR_PAGE_BACKGROUND,
         ATTR_PAGE_IMAGE,
         ATTR_PAGE_CLASS,

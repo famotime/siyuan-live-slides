@@ -9,6 +9,7 @@ import {
   ATTR_DOC_BG_MOTION,
   ATTR_DOC_CARD_STYLE,
   ATTR_DOC_DEFAULT_TRANSITION,
+  ATTR_DOC_DEFAULT_TRANSITION_DURATION,
   ATTR_DOC_MOTION_STAGGER,
   ATTR_DOC_SPACING,
   ATTR_DOC_THEME,
@@ -301,6 +302,7 @@ export function createAttrPersistence(ctx: IInspectorActionsContext): IAttrPersi
       if (ATTR_DOC_THEME in updates) ctx.latestDoc.value.config.theme = updates[ATTR_DOC_THEME]
       if (ATTR_DOC_ASPECT_RATIO in updates) ctx.latestDoc.value.config.aspectRatio = updates[ATTR_DOC_ASPECT_RATIO] as any
       if (ATTR_DOC_DEFAULT_TRANSITION in updates) ctx.latestDoc.value.config.defaultTransition = updates[ATTR_DOC_DEFAULT_TRANSITION]
+      if (ATTR_DOC_DEFAULT_TRANSITION_DURATION in updates) ctx.latestDoc.value.config.defaultTransitionDuration = updates[ATTR_DOC_DEFAULT_TRANSITION_DURATION]
       if (ATTR_DOC_BACKGROUND in updates) ctx.latestDoc.value.config.background = updates[ATTR_DOC_BACKGROUND]
       if (ATTR_DOC_SPACING in updates) ctx.latestDoc.value.config.spacing = updates[ATTR_DOC_SPACING] as any
       if (ATTR_DOC_MOTION_STAGGER in updates) ctx.latestDoc.value.config.stagger = updates[ATTR_DOC_MOTION_STAGGER]

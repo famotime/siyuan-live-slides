@@ -46,6 +46,15 @@ export function getSlideRenderingSection(): string {
         return SLIDES_TRANSITION_FALLBACK_MS;
       }
 
+      // 解析自定义转场时长（单页优先，其次全局默认），范围 100~3000ms，未配置返回 null
+      function resolveTransitionDurationMs(slideData) {
+        const fm = (slideData && slideData.frontmatter) || {};
+        const raw = fm.transitionDuration || (data.config && data.config.defaultTransitionDuration) || "";
+        const n = Math.round(parseFloat(raw));
+        if (!isFinite(n) || n <= 0) return null;
+        return Math.min(3000, Math.max(100, n));
+      }
+
       // 转场收尾：移除幽灵节点与入场类；若转场期间缓存了目标页则直达
       function finishSlideTransition() {
         if (transitionCleanupTimer !== null) {
@@ -57,6 +66,7 @@ export function getSlideRenderingSection(): string {
         }
         transitionGhostEl = null;
         container.classList.remove("entering", "tr-backward");
+        container.style.removeProperty("--slides-transition-ms");
         for (let i = 0; i < SLIDES_TRANSITION_NAMES.length; i++) {
           container.classList.remove("tr-" + SLIDES_TRANSITION_NAMES[i]);
         }
@@ -156,12 +166,18 @@ export function getSlideRenderingSection(): string {
         // 按 scale( 前缀判定而非任意 transform——P2-1 视差页的 rotateX/rotateY 微旋转不应误触发降级
         const hasZoomTransform = /scale\\(/.test(container.style.transform || "");
         if (trName && hasZoomTransform && SLIDES_TRANSFORM_TRANSITIONS.indexOf(trName) !== -1) trName = "fade";
+        const trDurationMs = trName ? resolveTransitionDurationMs(slide) : null;
         if (trName && container.childElementCount > 0 && viewport) {
           const ghost = container.cloneNode(true);
           ghost.removeAttribute("id");
           const ghostIds = ghost.querySelectorAll("[id]");
           for (let gi = 0; gi < ghostIds.length; gi++) ghostIds[gi].removeAttribute("id");
           ghost.className = container.className + " slides-transition-ghost tr-" + trName + " leaving" + (isBackward ? " tr-backward" : "");
+          if (trDurationMs !== null) {
+            ghost.style.setProperty("--slides-transition-ms", trDurationMs + "ms");
+          } else {
+            ghost.style.removeProperty("--slides-transition-ms");
+          }
           transitionGhostEl = ghost;
           viewport.appendChild(ghost);
           // 幽灵节点离场动画结束后提前移除（节流状态与入场类由统一超时收尾，避免打断更长的入场动画）
@@ -174,6 +190,11 @@ export function getSlideRenderingSection(): string {
 
         container.className = "slide-content layout-" + (slide.frontmatter?.layout || "default") + " spacing-" + currentSpacing
           + (trName ? " tr-" + trName + " entering" + (isBackward ? " tr-backward" : "") : "");
+        if (trDurationMs !== null) {
+          container.style.setProperty("--slides-transition-ms", trDurationMs + "ms");
+        } else {
+          container.style.removeProperty("--slides-transition-ms");
+        }
         if (viewport) viewport.setAttribute("data-spacing", currentSpacing);
         container.innerHTML = "";
 

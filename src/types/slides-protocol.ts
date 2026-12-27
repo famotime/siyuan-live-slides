@@ -7,6 +7,7 @@
 export const ATTR_DOC_THEME = "custom-slides-theme"
 export const ATTR_DOC_ASPECT_RATIO = "custom-slides-aspect-ratio"
 export const ATTR_DOC_DEFAULT_TRANSITION = "custom-slides-default-transition"
+export const ATTR_DOC_DEFAULT_TRANSITION_DURATION = "custom-slides-default-transition-duration"
 export const ATTR_DOC_COLOR_SCHEMA = "custom-slides-color-schema"
 export const ATTR_DOC_SPACING = "custom-slides-spacing"
 export const ATTR_DOC_BACKGROUND = "custom-slides-background"
@@ -20,6 +21,7 @@ export const ATTR_DOC_SHOW_ORDERED_LIST_MARKERS = "custom-slides-show-ordered-li
 export const ATTR_PAGE_SLIDE = "custom-slides-slide"
 export const ATTR_PAGE_LAYOUT = "custom-slides-layout"
 export const ATTR_PAGE_TRANSITION = "custom-slides-transition"
+export const ATTR_PAGE_TRANSITION_DURATION = "custom-slides-transition-duration"
 export const ATTR_PAGE_BACKGROUND = "custom-slides-background"
 export const ATTR_PAGE_IMAGE = "custom-slides-image"
 export const ATTR_PAGE_NOTES = "custom-slides-notes"
@@ -67,6 +69,8 @@ export interface ISlidesPluginConfig {
   theme: string
   aspectRatio: "16/9" | "4/3" | "16/10" | string
   defaultTransition: string
+  /** 全局默认转场时长（毫秒字符串，100~3000；留空按各动效内置默认时长） */
+  defaultTransitionDuration?: string
   colorSchema: "auto" | "dark" | "light"
   /** 运行时由宿主注入的思源当前明暗模式（不持久化到块属性） */
   hostThemeMode?: "light" | "dark"
@@ -231,6 +235,8 @@ export interface ISlidePageFrontmatter {
   layout?: TSlideLayout
   header?: boolean
   transition?: string
+  /** 单页自定义转场时长（毫秒字符串，100~3000；留空继承全局默认） */
+  transitionDuration?: string
   background?: string
   image?: string
   class?: string
