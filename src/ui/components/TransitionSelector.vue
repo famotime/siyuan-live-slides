@@ -55,6 +55,7 @@ function selectTransition(name: string) {
 <style scoped>
 .spm-transition-selector {
   padding: 8px;
+  container-type: inline-size;
 }
 
 .spm-transition-selector.spm-transition-selector--no-header {
@@ -69,15 +70,23 @@ function selectTransition(name: string) {
 }
 
 .spm-transition-list {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+}
+
+@container (min-width: 220px) {
+  .spm-transition-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .spm-transition-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
   padding: 6px 8px;
   border-radius: 4px;
   cursor: pointer;
@@ -118,11 +127,15 @@ function selectTransition(name: string) {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
   font-size: 12px;
 }
 
 .spm-transition-label {
   color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   transition: color 0.15s ease;
 }
 
@@ -136,6 +149,7 @@ function selectTransition(name: string) {
 .spm-transition-preview-box {
   width: 24px;
   height: 18px;
+  flex-shrink: 0;
   background: var(--b3-border-color, #e2e8f0);
   border-radius: 2px;
   overflow: hidden;

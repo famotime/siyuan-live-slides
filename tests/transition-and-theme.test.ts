@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest"
+import fs from "fs"
+import path from "path"
 import TransitionSelector from "../src/ui/components/TransitionSelector.vue"
 import DocInspectorSection from "../src/ui/components/DocInspectorSection.vue"
 import { DEFAULT_SLIDES_CONFIG, parseDocumentConfig } from "../src/compiler/scope-mapper"
@@ -30,6 +32,17 @@ describe("Transition & Theme Inspector Synergy", () => {
     const configDefault = parseDocumentConfig({})
     expect(configDefault.theme).toBe(DEFAULT_SLIDES_CONFIG.theme)
     expect(configDefault.defaultTransition).toBe(DEFAULT_SLIDES_CONFIG.defaultTransition)
+  })
+
+  it("TransitionSelector 应使用容器查询实现双列/单列自适应布局", () => {
+    const sfcPath = path.resolve(__dirname, "../src/ui/components/TransitionSelector.vue")
+    const content = fs.readFileSync(sfcPath, "utf8")
+    expect(content).toContain("container-type: inline-size;")
+    expect(content).toMatch(/@container\s*\(min-width:\s*220px\)/)
+    expect(content).toContain("grid-template-columns: 1fr;")
+    expect(content).toContain("grid-template-columns: repeat(2, minmax(0, 1fr));")
+    expect(content).toContain("flex-shrink: 0;")
+    expect(content).toContain("text-overflow: ellipsis;")
   })
 
   it("DocInspectorSection 组件应成功定义并导出", () => {
