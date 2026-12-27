@@ -6,7 +6,7 @@ export default antfu(
     type: 'lib',
     stylistic: {
       indent: 2, // 4, or 'tab'
-      quotes: 'single', // or 'double'
+      // 引号规则已在下方关闭（style/quotes: 'off'），以代码库现状为准
     },
 
     vue: true,

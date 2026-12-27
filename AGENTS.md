@@ -65,17 +65,16 @@ Stack: Vue 3, TypeScript, Vite, Vitest, Sass, SiYuan Plugin API.
   - `tab/SlidesPresenterTab.vue`: Dual-screen presenter console view with external SCSS and timer/sync composables.
   - `tab/usePresenterTimer.ts` & `tab/usePresenterSync.ts`: FSM-8 drift-proof timer and cross-window BroadcastChannel sync composables.
 - **Testing & Mocks**: `tests/`
-  - 153 test suites (1497 tests) covering compiler, cleaner, renderer, inspector state, actions (facade + domain modules), coordinator, engine (including remote QR/SSE), export runtime sections & shared styles, import composable, peek, presenter, and synergy.
+  - Automated test suites (`tests/**/*.test.ts`) covering compiler, cleaner, renderer, inspector state, actions (facade + domain modules), coordinator, engine (including remote QR/SSE), export runtime sections & shared styles, import composable, peek, presenter, and synergy.
   - `tests/mocks/siyuan.ts`: Host plugin mock aliased in `vitest.config.ts` for running tests in pure Node environments.
 
 ---
 
 ## 4. Coding & Contribution Rules
 
-1. **Commit & Push Constraint**: NEVER run `git commit` or `git push` unless explicitly instructed by the user.
-2. **Testing First**: Before and after modifying compiler, renderer, or state logic, run `pnpm test` to ensure 0 regressions.
-3. **Build Validation**: Always run `pnpm run build` after changes to verify that Vite bundle and `package.zip` build cleanly.
-4. **Style**: Use 2-space indentation, semicolons as configured, and Chinese comments for internal business logic.
+1. **Commit & Push Constraint**: 遵循全局提交与确认规范（未经用户明确确认不得执行 `git commit` 或 `git push`）。
+2. **Validation**: 修改源码、编译/渲染/状态逻辑或构建配置时，运行 `pnpm test` 确保 0 回归，并在改动完成后运行 `pnpm run build` 验证 Vite 产物与 `package.zip` 打包正常；纯文档改动只需核对路径与链接。
+3. **Style**: Use 2-space indentation and Chinese comments for internal business logic. 引号与分号等风格以 `eslint.config.mjs` 及所在文件现状为准。
 
 ## Reference Projects
 
@@ -83,14 +82,14 @@ Stack: Vue 3, TypeScript, Vite, Vitest, Sass, SiYuan Plugin API.
 
 路径按开发机器取用其一（两套路径指向同一批参考工程，不同机器布局不同）：
 
-| 参考工程 | Windows 开发机 | Linux 开发机（本机） |
+| 参考工程 | Windows 开发机 | Linux 开发机 |
 | --- | --- | --- |
 | siyuan-note（思源笔记本体项目源码） | `D:\MyCodingProjects\siyuan-note` | `../siyuan` |
 | siyuan-property-manager | `D:\MyCodingProjects\siyuan-property-manager` | — |
 | Slidev | `D:\GitHub\slidev` | — |
 | Slidev Templates | `D:\GitHub\slidev-templates` | — |
 
-- `developer_docs/`：思源笔记插件开发者文档。本机为指向 `../siyuan-plugin-template/developer_docs` 的符号链接（仅本机参考，已列入 `.gitignore`，不入库、不推送）。
-- 核对内核行为时以 `../siyuan` 的 Go 源码为准（`kernel/server/serve.go`、`kernel/model/assets.go`），`app/src` 为前端实现参考；developer_docs 未覆盖的细节不要凭猜测推断。
+- `developer_docs/`：思源笔记插件开发者文档（指向 `siyuan-plugin-template/developer_docs`；Windows 下为 Junction，Linux 下为符号链接；仅本地参考，已列入 `.gitignore`，不入库、不推送）。
+- 核对内核行为时以 `siyuan-note`（Linux 下 `../siyuan`）的 Go 源码为准（`kernel/server/serve.go`、`kernel/model/assets.go`），`app/src` 为前端实现参考；developer_docs 未覆盖的细节不要凭猜测推断。
 
 
