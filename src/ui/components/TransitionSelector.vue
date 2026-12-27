@@ -234,16 +234,16 @@ function selectTransition(name: string) {
   animation: previewZoom 0.8s infinite ease-in-out;
 }
 .spm-transition-item:hover .anim-dip {
-  animation: previewDip 1.1s infinite ease-in-out;
+  animation: previewDip 1.2s infinite ease-in-out;
 }
 .spm-transition-item:hover .anim-flash {
   animation: previewFlash 1s infinite ease-out;
 }
 .spm-transition-item:hover .anim-dissolve {
-  animation: previewDissolve 1.2s infinite ease-in-out;
+  animation: previewDissolve 1.1s infinite ease-in-out;
 }
 .spm-transition-item:hover .anim-inkwash {
-  animation: previewInkwash 1.3s infinite ease-in-out;
+  animation: previewInkwash 1.3s infinite cubic-bezier(0.4, 0, 0.2, 1);
 }
 .spm-transition-item:hover .anim-wipe {
   animation: previewWipe 1s infinite ease-in-out;
@@ -279,9 +279,9 @@ function selectTransition(name: string) {
 }
 
 @keyframes previewDip {
-  0% { transform: translateY(4px) scale(0.7); opacity: 0; filter: brightness(0); }
-  50% { transform: translateY(0) scale(1); opacity: 1; filter: brightness(1); }
-  100% { transform: translateY(-4px) scale(0.7); opacity: 0; filter: brightness(0); }
+  0% { opacity: 1; filter: brightness(1); }
+  38%, 62% { opacity: 1; filter: brightness(0); }
+  100% { opacity: 1; filter: brightness(1); }
 }
 
 @keyframes previewFlash {
@@ -291,15 +291,15 @@ function selectTransition(name: string) {
 }
 
 @keyframes previewDissolve {
-  0% { opacity: 0; filter: blur(4px); }
+  0%, 100% { opacity: 0.12; filter: blur(5px); }
   50% { opacity: 1; filter: blur(0); }
-  100% { opacity: 0.2; filter: blur(0); }
 }
 
 @keyframes previewInkwash {
-  0% { opacity: 0; filter: blur(4px) saturate(0.2); }
-  55% { opacity: 1; filter: blur(0) saturate(1); }
-  100% { opacity: 0.2; filter: blur(0) saturate(1); }
+  0% { opacity: 0; clip-path: circle(0% at 28% 62%); filter: grayscale(1) contrast(1.35) blur(1.5px); }
+  35% { opacity: 1; clip-path: circle(65% at 28% 62%); filter: grayscale(0.85) contrast(1.2) blur(0.8px); }
+  70% { opacity: 1; clip-path: circle(140% at 28% 62%); filter: grayscale(0) contrast(1) blur(0); }
+  100% { opacity: 0; clip-path: circle(140% at 28% 62%); filter: grayscale(1) blur(1.5px); }
 }
 
 @keyframes previewWipe {

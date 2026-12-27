@@ -167,4 +167,20 @@ describe("standalone 转场样式（幽灵节点与 10 种转场词表）", () =
   it("reduced-motion 下转场静态直切（幽灵节点隐藏、动画禁用）", () => {
     expect(styles).toMatch(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.slides-transition-ghost \{\s*display: none !important;/)
   })
+
+  it("黑场过渡为两段式纯黑沉没停留，水墨晕染具备径向扩散、灰阶显影与 SVG 宣纸扰动滤镜", () => {
+    // dip: 旧页压黑不重叠 + 纯黑背景兜底
+    expect(styles).toMatch(/@keyframes slidesTrDipOut \{[\s\S]*?background-color: #000000/)
+    expect(styles).toMatch(/@keyframes slidesTrDipIn \{[\s\S]*?0%, 49% \{ opacity: 0; filter: brightness\(0\); \}/)
+    // dissolve: 强化光学失焦模糊幅度
+    expect(styles).toContain("blur(16px)")
+    // inkwash: 径向 clip-path 扩散 + 灰阶显影 + SVG feTurbulence 宣纸边缘扰动
+    const rendering = getSlideRenderingSection()
+    expect(styles).toContain("clip-path: circle(0% at 28% 62%)")
+    expect(styles).toContain("url(#slides-ink-bleed)")
+    expect(styles).toContain("grayscale(1)")
+    expect(rendering).toContain("slides-ink-bleed")
+    expect(rendering).toContain("feTurbulence")
+    expect(rendering).toContain("feDisplacementMap")
+  })
 })

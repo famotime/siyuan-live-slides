@@ -1464,6 +1464,15 @@
         // 幽灵节点转场编排：克隆旧页静态快照覆盖于视口（蒙版层之上、总览/灯箱之下）播放离场动画，
         // 新内容挂 entering 类播放入场动画；首屏（容器为空）无旧内容可克隆，直接渲染不启用转场
         const trName = resolveTransitionName(slide, direction);
+        if (trName === "inkwash" && typeof document !== "undefined" && !document.getElementById("slides-ink-bleed")) {
+          const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("aria-hidden", "true");
+          svg.setAttribute("width", "0");
+          svg.setAttribute("height", "0");
+          svg.style.cssText = "position:fixed;width:0;height:0;overflow:hidden;pointer-events:none;";
+          svg.innerHTML = '<defs><filter id="slides-ink-bleed" x="-15%" y="-15%" width="130%" height="130%"><feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="noise" /><feDisplacementMap in="SourceGraphic" in2="noise" scale="18" xChannelSelector="R" yChannelSelector="G" /></filter></defs>';
+          (document.body || document.documentElement).appendChild(svg);
+        }
         const isBackward = direction === "backward";
         // 旧页若处于 zoom 缩放态（内联 scale transform），transform 类转场同样会覆盖幽灵节点缩放，降级为 fade；
         // 按 scale( 前缀判定而非任意 transform——P2-1 视差页的 rotateX/rotateY 微旋转不应误触发降级

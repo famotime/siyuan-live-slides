@@ -1212,22 +1212,55 @@ ${ENTRANCE_EFFECT_KEYS.map((name) => {
     @keyframes slidesTrSlideYOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(var(--tr-out-y, -40px)); } }
     @keyframes slidesTrZoomIn { from { opacity: 0; transform: scale(0.85); } to { opacity: 1; transform: scale(1); } }
     @keyframes slidesTrZoomOut { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.15); } }
-    @keyframes slidesTrDipIn { from { opacity: 0; filter: brightness(0); } to { opacity: 1; filter: brightness(1); } }
-    @keyframes slidesTrDipOut { from { opacity: 1; filter: brightness(1); } to { opacity: 0; filter: brightness(0); } }
+    /* 黑场过渡：两段式（旧页先沉入纯黑停留 → 新页从纯黑亮起，前后页不透明重叠） */
+    @keyframes slidesTrDipIn {
+      0%, 49% { opacity: 0; filter: brightness(0); }
+      50% { opacity: 1; filter: brightness(0); }
+      58% { opacity: 1; filter: brightness(0); }
+      100% { opacity: 1; filter: brightness(1); }
+    }
+    @keyframes slidesTrDipOut {
+      0% { opacity: 1; filter: brightness(1); background-color: transparent; }
+      42% { opacity: 1; filter: brightness(0); background-color: #000000; }
+      56% { opacity: 1; filter: brightness(0); background-color: #000000; }
+      57%, 100% { opacity: 0; filter: brightness(0); background-color: #000000; }
+    }
     @keyframes slidesTrFlashIn {
       0% { opacity: 0; filter: brightness(6) contrast(1.6); }
       35% { opacity: 1; filter: brightness(2.4) contrast(1.2); }
       100% { opacity: 1; filter: brightness(1); }
     }
     @keyframes slidesTrFlashOut { from { opacity: 1; } to { opacity: 0; } }
-    @keyframes slidesTrDissolveIn { from { opacity: 0; filter: blur(10px); } to { opacity: 1; filter: blur(0); } }
-    @keyframes slidesTrDissolveOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(6px); } }
+    /* 模糊溶解：全屏均匀光学失焦与透明度同步渐变 */
+    @keyframes slidesTrDissolveIn { from { opacity: 0; filter: blur(16px); } to { opacity: 1; filter: blur(0); } }
+    @keyframes slidesTrDissolveOut { from { opacity: 1; filter: blur(0); } to { opacity: 0; filter: blur(14px); } }
+    /* 水墨晕染：落墨径向扩散 + 灰阶高对比墨色显影 + SVG 宣纸边缘微扰动（末帧归零无残留） */
     @keyframes slidesTrInkwashIn {
-      0% { opacity: 0; filter: blur(8px) saturate(0.2); }
-      55% { opacity: 1; filter: blur(3px) saturate(0.7); }
-      100% { opacity: 1; filter: blur(0) saturate(1); }
+      0% {
+        opacity: 0;
+        clip-path: circle(0% at 28% 62%);
+        filter: url(#slides-ink-bleed) grayscale(1) contrast(1.35) brightness(0.92) blur(4px);
+      }
+      28% {
+        opacity: 1;
+        clip-path: circle(48% at 28% 62%);
+        filter: url(#slides-ink-bleed) grayscale(0.92) contrast(1.25) brightness(0.95) blur(2.5px);
+      }
+      65% {
+        opacity: 1;
+        clip-path: circle(112% at 28% 62%);
+        filter: url(#slides-ink-bleed) grayscale(0.45) contrast(1.08) brightness(0.98) blur(0.8px);
+      }
+      100% {
+        opacity: 1;
+        clip-path: circle(150% at 28% 62%);
+        filter: grayscale(0) contrast(1) brightness(1) blur(0);
+      }
     }
-    @keyframes slidesTrInkwashOut { from { opacity: 1; filter: blur(0) saturate(1); } to { opacity: 0; filter: blur(5px) saturate(0.4); } }
+    @keyframes slidesTrInkwashOut {
+      from { opacity: 1; filter: grayscale(0) contrast(1) blur(0); }
+      to { opacity: 0; filter: grayscale(1) contrast(1.15) blur(6px); }
+    }
     @keyframes slidesTrWipeIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
     @keyframes slidesTrWipeOut { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 0 100%); } }
 
