@@ -143,6 +143,7 @@ export function useInspectorActions(ctx: IInspectorActionsContext) {
     applyCloverLayout: layout.applyCloverLayout,
     onAutoAnimateDocument: layout.onAutoAnimateDocument,
     onClearAnimationsDocument: layout.onClearAnimationsDocument,
+    onUnifyTransitions: layout.onUnifyTransitions,
     isExportingImages,
     onExportHtml,
     onExportPdf,

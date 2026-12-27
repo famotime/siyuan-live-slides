@@ -169,6 +169,16 @@
             <span>全局默认转场</span>
           </div>
         </div>
+        <button
+          type="button"
+          class="spm-unify-btn b3-tooltips b3-tooltips__sw"
+          aria-label="将所有页面的转场效果重置为跟随全局"
+          :disabled="isBatchProcessing"
+          @click="$emit('unifyTransitions')"
+        >
+          <SlidesIcon name="reset" />
+          <span>统一动效</span>
+        </button>
       </div>
       <TransitionSelector
         :model-value="docDefaultTransition"
@@ -417,6 +427,7 @@ defineEmits<{
   (e: 'update:docBackground', val: string): void
   (e: 'update:docAspectRatio', val: string): void
   (e: 'update:docDefaultTransition', val: string): void
+  (e: 'unifyTransitions'): void
   (e: 'update:docSpacing', val: string): void
   (e: 'update:docStagger', val: string): void
   (e: 'update:docBgMotion', val: string): void
@@ -456,3 +467,41 @@ function getBgPreviewStyle(bgValue: string): Record<string, string> {
   return { background: bg }
 }
 </script>
+
+<style scoped>
+.spm-unify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 9px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--b3-theme-primary, #3b82f6);
+  background: var(--b3-theme-primary, #3b82f6);
+  color: var(--b3-theme-on-primary, #ffffff);
+  box-shadow: 0 1px 2px rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.25);
+  cursor: pointer;
+  transition: filter 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+
+.spm-unify-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 2px 6px rgba(var(--b3-theme-primary-rgb, 59, 130, 246), 0.35);
+}
+
+.spm-unify-btn:active:not(:disabled) {
+  filter: brightness(0.95);
+}
+
+.spm-unify-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+</style>

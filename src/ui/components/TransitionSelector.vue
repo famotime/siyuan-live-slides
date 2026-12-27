@@ -3,17 +3,31 @@
     <div v-if="!hideHeader" class="spm-transition-selector__header">{{ title || '转场动效' }}</div>
     <div class="spm-transition-list">
       <div
-        v-for="trans in transitions"
-        :key="trans.name"
+        v-for="trans in displayedTransitions"
+        :key="trans.name || '__inherit__'"
         class="spm-transition-item"
-        :class="{ active: modelValue === trans.name }"
+        :class="{
+          active: (modelValue || '') === trans.name,
+          'is-inherit': trans.name === '',
+        }"
+        :aria-label="trans.desc"
         @click="selectTransition(trans.name)"
       >
         <div class="spm-transition-meta">
           <span class="spm-transition-label">{{ trans.label }}</span>
         </div>
-        <!-- 悬停动效预览小方块 -->
-        <div class="spm-transition-preview-box">
+        <!-- 跟随全局图标 / 悬停动效预览小方块 -->
+        <div
+          v-if="trans.name === ''"
+          class="spm-transition-preview-box spm-transition-preview-box--inherit"
+          aria-hidden="true"
+        >
+          <svg viewBox="0 0 16 16" class="spm-inherit-icon" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 8a5 5 0 1 1-1.46-3.54" />
+            <polyline points="13 3 13 6 10 6" />
+          </svg>
+        </div>
+        <div v-else class="spm-transition-preview-box">
           <div class="spm-anim-cube" :class="'anim-' + trans.name"></div>
         </div>
       </div>
@@ -22,16 +36,26 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue'
+
 const props = defineProps<{
   modelValue?: string
   hideHeader?: boolean
   title?: string
+  /** 是否在顶部显示“跟随全局”默认选项（页面级转场启用，全局默认转场不启用） */
+  allowInherit?: boolean
 }>()
 
 const emit = defineEmits<{
   (e: 'update:modelValue', value: string): void
   (e: 'change', value: string): void
 }>()
+
+const inheritOption = {
+  name: '',
+  label: '跟随全局',
+  desc: '跟随全局：继承文档级的默认转场动效设置',
+}
 
 const transitions = [
   { name: 'slide-left', label: '向左滑入', desc: '向左滑入：页面从右侧向左平滑推入，最通用标准的横向幻灯片动效' },
@@ -45,6 +69,10 @@ const transitions = [
   { name: 'inkwash', label: '水墨晕染', desc: '水墨晕染：墨色由淡至浓再晕开，中式意境切换，适合国风主题' },
   { name: 'wipe', label: '擦除切换', desc: '擦除切换：旧页横向擦出、新页横向擦入，利落的方向性切换' },
 ]
+
+const displayedTransitions = computed(() =>
+  props.allowInherit ? [inheritOption, ...transitions] : transitions,
+)
 
 function selectTransition(name: string) {
   emit('update:modelValue', name)
@@ -94,6 +122,10 @@ function selectTransition(name: string) {
   background: var(--b3-theme-background, #ffffff);
   color: var(--b3-theme-on-surface, #475569);
   transition: all 0.15s ease;
+}
+
+.spm-transition-item.is-inherit {
+  grid-column: 1 / -1;
 }
 
 .spm-transition-item:hover {
@@ -157,6 +189,26 @@ function selectTransition(name: string) {
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.spm-transition-preview-box--inherit {
+  background: transparent;
+  border: 1px dashed var(--b3-border-color, #cbd5e1);
+  color: var(--b3-theme-on-surface, #64748b);
+  opacity: 0.78;
+}
+
+.spm-transition-item.active .spm-transition-preview-box--inherit,
+.spm-transition-item:hover .spm-transition-preview-box--inherit {
+  border-color: var(--b3-theme-primary, #3b82f6);
+  color: var(--b3-theme-primary, #3b82f6);
+  opacity: 1;
+}
+
+.spm-inherit-icon {
+  width: 12px;
+  height: 12px;
+  display: block;
 }
 
 .spm-anim-cube {
@@ -257,7 +309,27 @@ function selectTransition(name: string) {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spm-transition-item:hover .spm-anim-cube {
+  .spm-transition-item:hover .spm-transition-preview-box--inherit {
+  background: transparent;
+  border: 1px dashed var(--b3-border-color, #cbd5e1);
+  color: var(--b3-theme-on-surface, #64748b);
+  opacity: 0.78;
+}
+
+.spm-transition-item.active .spm-transition-preview-box--inherit,
+.spm-transition-item:hover .spm-transition-preview-box--inherit {
+  border-color: var(--b3-theme-primary, #3b82f6);
+  color: var(--b3-theme-primary, #3b82f6);
+  opacity: 1;
+}
+
+.spm-inherit-icon {
+  width: 12px;
+  height: 12px;
+  display: block;
+}
+
+.spm-anim-cube {
     animation: none !important;
   }
 }

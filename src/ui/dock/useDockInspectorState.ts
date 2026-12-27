@@ -186,7 +186,7 @@ export function useDockInspectorState(opts: IUseDockInspectorStateOptions) {
 
   // 分页符基础属性绑定
   const pageLayout = computed(() => activeBlockAttrs.value[ATTR_PAGE_LAYOUT] || 'default')
-  const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION] || 'slide-left')
+  const pageTransition = computed(() => activeBlockAttrs.value[ATTR_PAGE_TRANSITION] || '')
   const pageStagger = computed(() => activeBlockAttrs.value[ATTR_PAGE_MOTION_STAGGER] || '')
   const pageBgMotion = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_MOTION] || '')
   const pageBgKenburns = computed(() => activeBlockAttrs.value[ATTR_PAGE_BG_KENBURNS] || '')

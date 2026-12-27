@@ -1,8 +1,11 @@
-import { showMessage } from "siyuan"
-import { deleteBlock, insertBlock } from "@/api"
+import { confirm, showMessage } from "siyuan"
+import { deleteBlock, insertBlock, setBlockAttrs, sql } from "@/api"
+import { globalDocumentCompiler } from "@/compiler/document-compiler"
+import { syncDomBlockAttrs } from "@/sync/dom-attr-sync"
 import {
   ATTR_ELEM_CLICK,
   ATTR_ELEM_MOTION,
+  ATTR_PAGE_TRANSITION,
   ATTR_VIDEO_AUTOPLAY,
   ATTR_VIDEO_CONTROLS,
   ATTR_VIDEO_LOOP,
@@ -33,6 +36,99 @@ export interface ILayoutActionsDeps {
  * - 图片角色、配图版式同步、超级块宽度重置与四叶草版式编排
  *   委托 page-layout-actions.ts。
  */
+export interface IUnifyTransitionsDeps {
+  sqlFn?: (stmt: string) => Promise<any[]>
+  setBlockAttrsFn?: (id: string, attrs: Record<string, string>) => Promise<any>
+  confirmFn?: (title: string, text: string, confirmCallback?: () => void, cancelCallback?: () => void) => void
+  showMessageFn?: (text: string) => void
+  onSuccessNotice?: (msg?: string) => void
+  compileCurrentDocFn?: () => Promise<void>
+  extraCandidateIds?: string[]
+  syncDomFn?: (id: string, attrs: Record<string, string>) => void
+  setOverrideFn?: (id: string, attrs: Record<string, string>) => void
+}
+
+/**
+ * 将当前文档内所有单页自定义转场属性清空，使全部页面统一跟随全局默认转场
+ */
+export async function unifyTransitionsForDocument(
+  docId: string,
+  deps?: IUnifyTransitionsDeps,
+): Promise<{ targetIds: string[]; successCount: number; errorCount: number }> {
+  const showMsg = deps?.showMessageFn || showMessage
+  const sqlFn = deps?.sqlFn || sql
+  const setAttrsFn = deps?.setBlockAttrsFn || setBlockAttrs
+  const confirmFn = deps?.confirmFn || confirm
+  const syncDom = deps?.syncDomFn || syncDomBlockAttrs
+  const setOverride = deps?.setOverrideFn || ((id, attrs) => globalDocumentCompiler.setBlockAttrOverride(id, attrs))
+
+  const idSet = new Set<string>()
+  const safeDocId = docId.replace(/'/g, "''")
+  const rows = (await sqlFn(
+    `SELECT DISTINCT block_id FROM attributes WHERE root_id = '${safeDocId}' AND type = 'b' AND name = '${ATTR_PAGE_TRANSITION}' AND value != '' LIMIT 9999`,
+  ).catch(() => [])) || []
+
+  if (Array.isArray(rows)) {
+    for (const row of rows) {
+      const id = row?.block_id
+      if (typeof id === "string" && id.trim()) {
+        idSet.add(id.trim())
+      }
+    }
+  }
+
+  for (const extraId of deps?.extraCandidateIds || []) {
+    if (extraId && extraId.trim()) {
+      idSet.add(extraId.trim())
+    }
+  }
+
+  const targetIds = Array.from(idSet)
+  if (targetIds.length === 0) {
+    showMsg("当前文档所有页面已为跟随全局，无需统一")
+    return { targetIds: [], successCount: 0, errorCount: 0 }
+  }
+
+  return await new Promise((resolve) => {
+    confirmFn(
+      "统一转场动效",
+      `将清除 ${targetIds.length} 页的单页自定义转场设置，使所有页面统一跟随全局默认转场，是否继续？`,
+      async () => {
+        let successCount = 0
+        let errorCount = 0
+        const clearPayload = { [ATTR_PAGE_TRANSITION]: "" }
+
+        for (const id of targetIds) {
+          try {
+            setOverride(id, clearPayload)
+            syncDom(id, clearPayload)
+            await setAttrsFn(id, clearPayload)
+            successCount++
+          } catch {
+            errorCount++
+          }
+        }
+
+        if (deps?.compileCurrentDocFn) {
+          await deps.compileCurrentDocFn()
+        }
+
+        const msg = errorCount > 0
+          ? `已统一 ${successCount} 页转场动效（${errorCount} 页失败）`
+          : `已将 ${successCount} 页转场动效统一为跟随全局`
+        showMsg(msg)
+        if (deps?.onSuccessNotice) {
+          deps.onSuccessNotice(msg)
+        }
+        resolve({ targetIds, successCount, errorCount })
+      },
+      () => {
+        resolve({ targetIds, successCount: 0, errorCount: 0 })
+      },
+    )
+  })
+}
+
 export function createLayoutActions(ctx: IInspectorActionsContext, deps: ILayoutActionsDeps) {
   const { saveAttr, saveAttrs } = deps
 
@@ -188,6 +284,51 @@ export function createLayoutActions(ctx: IInspectorActionsContext, deps: ILayout
     }
   }
 
+  async function onUnifyTransitions() {
+    const docId = ctx.currentDocId.value || ctx.plugin?.currentDocId
+    if (!docId) {
+      showMessage("请先在主编辑区打开幻灯片文档")
+      return
+    }
+    if (deps.isBatchProcessing?.value) {
+      showMessage("正在批量处理中，请稍候...")
+      return
+    }
+
+    const extraCandidateIds = (ctx.latestDoc.value?.slides || [])
+      .filter(s => Boolean(s?.frontmatter?.transition) && Boolean(s?.startBlockId))
+      .map(s => s.startBlockId as string)
+
+    if (deps.isBatchProcessing) {
+      deps.isBatchProcessing.value = true
+    }
+    try {
+      const res = await unifyTransitionsForDocument(docId, {
+        extraCandidateIds,
+        onSuccessNotice: deps.triggerSaveNotice,
+        compileCurrentDocFn: async () => {
+          if (ctx.plugin) {
+            await ctx.plugin.compileCurrentDocument(docId)
+          }
+        },
+      })
+      if (res.successCount > 0) {
+        for (const slide of ctx.latestDoc.value?.slides || []) {
+          if (slide?.frontmatter && res.targetIds.includes(slide.startBlockId || "")) {
+            delete slide.frontmatter.transition
+          }
+        }
+        if (ctx.activeBlockId.value && res.targetIds.includes(ctx.activeBlockId.value)) {
+          delete ctx.activeBlockAttrs.value[ATTR_PAGE_TRANSITION]
+        }
+      }
+    } finally {
+      if (deps.isBatchProcessing) {
+        deps.isBatchProcessing.value = false
+      }
+    }
+  }
+
   return {
     onToggleVideoAutoplay,
     onToggleVideoLoop,
@@ -201,5 +342,6 @@ export function createLayoutActions(ctx: IInspectorActionsContext, deps: ILayout
     onConvertToSuperBlock,
     onAutoAnimateDocument,
     onClearAnimationsDocument,
+    onUnifyTransitions,
   }
 }

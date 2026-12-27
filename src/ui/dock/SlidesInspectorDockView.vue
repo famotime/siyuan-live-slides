@@ -187,6 +187,7 @@
         @update:doc-background="saveDocAttr(ATTR_DOC_BACKGROUND, $event)"
         @update:doc-aspect-ratio="saveDocAttr(ATTR_DOC_ASPECT_RATIO, $event)"
         @update:doc-default-transition="saveDocAttr(ATTR_DOC_DEFAULT_TRANSITION, $event)"
+        @unify-transitions="onUnifyTransitions"
         @update:doc-spacing="saveDocAttr(ATTR_DOC_SPACING, $event)"
         @update:doc-stagger="saveDocAttr(ATTR_DOC_MOTION_STAGGER, $event)"
         @update:doc-bg-motion="saveDocAttr(ATTR_DOC_BG_MOTION, $event)"
@@ -429,6 +430,7 @@ const {
   onAddOrIdentifyNotesBlocks,
   onAutoAnimateDocument,
   onClearAnimationsDocument,
+  onUnifyTransitions,
   toggleElemClick,
   onElemClickStepChange,
   onElemMotionChange,

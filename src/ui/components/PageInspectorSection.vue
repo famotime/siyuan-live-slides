@@ -289,6 +289,7 @@
       <TransitionSelector
         :model-value="pageTransition"
         hide-header
+        allow-inherit
         @change="$emit('update:pageTransition', $event)"
       />
     </div>
