@@ -106,4 +106,13 @@ describe("LayoutPicker 版式悬停示例卡片测试", () => {
   it("浮层浮现动画应尊重 prefers-reduced-motion 降级", () => {
     expect(cardContent).toContain("@media (prefers-reduced-motion: reduce)")
   })
+
+  it("封面与图文版式应体现全屏背景图构图，介绍/大字报/章节页应具象化核心视觉要素", () => {
+    expect(cardContent).toContain("spm-lp-cover__bg")
+    expect(cardContent).toContain("spm-lp-cover__scrim")
+    expect(cardContent).toContain("spm-lp-img__art")
+    expect(cardContent).toContain("spm-lp-avatar__svg")
+    expect(cardContent).toContain("spm-lp-fact__num")
+    expect(cardContent).toMatch(/\.spm-lp-chapter \{[^}]*align-items:\s*center/)
+  })
 })
