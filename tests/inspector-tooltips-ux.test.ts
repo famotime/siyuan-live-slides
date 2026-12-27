@@ -105,4 +105,39 @@ describe('Inspector & Dock Tooltips UX Defensive System (侧栏检查器 Tooltip
     expect(blockInspectorContent).not.toMatch(/class="spm-control-header[^"]*b3-tooltips/)
     expect(docInspectorContent).not.toMatch(/class="spm-control-header[^"]*b3-tooltips/)
   })
+
+  it('10. 主题/背景 3 列卡片网格及微动效网格必须按列自适应防左右裁切，并提升 hover 层叠避免遮挡', () => {
+    // DocInspectorSection：主题与背景网格按 3 列取模分配 ne / n / nw
+    const moduloMatches = docInspectorContent.match(/idx % 3 === 0 \? 'b3-tooltips__ne' : idx % 3 === 2 \? 'b3-tooltips__nw' : 'b3-tooltips__n'/g) || []
+    expect(moduloMatches.length).toBeGreaterThanOrEqual(2)
+
+    // PageNotesCard：标题栏右侧 AI 讲稿按钮使用 sw 防止右侧溢出
+    const notesCardContent = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/PageNotesCard.vue'), 'utf8')
+    expect(notesCardContent).toMatch(/class="spm-btn-primary\s+b3-tooltips\s+b3-tooltips__sw"/)
+
+    // 全局 SCSS：侧栏容器宽基准 cqi、3 列卡片网格与微动效网格边界对齐、ne/nw 宽度约束、hover 提层
+    expect(scssContent).toContain('container-type: inline-size;')
+    expect(scssContent).toContain('.b3-tooltips__ne::after')
+    expect(scssContent).toContain('.b3-tooltips__nw::after')
+    expect(scssContent).toContain('calc(100cqi - 32px)')
+    expect(scssContent).toMatch(/\.spm-theme-card-grid,\s*\.spm-bg-swatch-grid[\s\S]*?nth-child\(3n\+1\)/)
+    expect(scssContent).toMatch(/\.spm-motion-grid--cols-3[\s\S]*?nth-child\(3n\+1\)/)
+    expect(scssContent).toMatch(/\.spm-motion-grid--cols-2[\s\S]*?nth-child\(2n\+1\)/)
+    expect(scssContent).toMatch(/\.b3-tooltips:hover,[\s\S]*?z-index:\s*30;/)
+  })
+
+  it('11. 侧栏控制选项不再保留常驻 10.5px 底部小字说明，统一收敛至标题 Tooltips', () => {
+    const motionCardsContent = fs.readFileSync(path.resolve(__dirname, '../src/ui/components/PageMotionCards.vue'), 'utf8')
+    expect(motionCardsContent).not.toContain('font-size: 10.5px; opacity: 0.6;')
+    expect(pageInspectorContent).not.toContain('font-size: 10.5px; opacity: 0.6;')
+    expect(blockInspectorContent).not.toContain('font-size: 10.5px; opacity: 0.6;')
+
+    // 合并后的说明文案仍保留在标题 aria-label 中
+    expect(motionCardsContent).toContain('错峰 100ms')
+    expect(motionCardsContent).toContain('24s 缓速往返')
+    expect(motionCardsContent).toContain('±1.5°')
+    expect(motionCardsContent).toContain('PDF/打印与截图自动退化')
+    expect(blockInspectorContent).toContain('坐标相对块起点')
+    expect(blockInspectorContent).toContain('数字位逐位翻滚到位')
+  })
 })

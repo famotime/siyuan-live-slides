@@ -13,7 +13,7 @@
       <div v-if="isAiScriptEnabled" class="spm-notes-header-actions">
         <button
           type="button"
-          class="spm-btn-primary b3-tooltips b3-tooltips__s"
+          class="spm-btn-primary b3-tooltips b3-tooltips__sw"
           :class="{ 'is-loading': isGeneratingNotes }"
           :disabled="isGeneratingNotes"
           aria-label="AI 自动生成本页讲稿提示块"

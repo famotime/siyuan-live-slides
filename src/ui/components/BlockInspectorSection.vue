@@ -242,7 +242,7 @@
             <div class="spm-control-title-group" style="margin-bottom: 6px;">
               <div
                 class="spm-control-title b3-tooltips b3-tooltips__se"
-                aria-label="元素块沿 SVG 路径位移入场：路径叠加在上方入场预设动画之上，时长复用入场耗时；非法路径自动回退常规入场"
+                aria-label="元素块沿 SVG 路径位移入场（坐标相对块起点，叠加在入场预设之上，时长复用入场耗时）；非法路径自动回退常规入场，仅放映端生效"
               >
                 <span>路径运动 (Motion Path)</span>
               </div>
@@ -273,9 +273,6 @@
               :value="currentMotionPath"
               @change="updateMotionPath(($event.target as HTMLInputElement).value)"
             />
-            <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-              坐标为相对块起点的偏移；路径经持久化写入入场动效 JSON，仅放映端生效
-            </div>
           </div>
         </div>
 
@@ -462,7 +459,11 @@
           <!-- P2-4 Odo 翻牌滚轮参数配置（速度面板对齐 countup 持续耗时手法） -->
           <div v-else-if="currentAnimType === 'odo'" class="spm-odo-config" style="background: rgba(125,125,125,0.06); padding: 8px; border-radius: 6px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 11px; opacity: 0.8;">滚动总耗时</span>
+              <span
+                class="b3-tooltips b3-tooltips__se"
+                aria-label="目标文本取自块内容：数字位逐位翻滚到位（左侧数字滚最久），汉字与符号直接淡入"
+                style="font-size: 11px; opacity: 0.8; cursor: help;"
+              >滚动总耗时</span>
               <div class="spm-quick-chips" style="margin: 0;">
                 <button
                   v-for="d in ODO_DURATION_OPTIONS"
@@ -474,9 +475,6 @@
                   {{ (d / 1000).toFixed(1) }}s
                 </button>
               </div>
-            </div>
-            <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-              目标文本取自块内容：数字位逐位翻滚到位（左侧数字滚最久），汉字与符号直接淡入
             </div>
           </div>
         </div>

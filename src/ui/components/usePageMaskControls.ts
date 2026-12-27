@@ -58,7 +58,7 @@ export function usePageMaskControls(source: IPageMaskControlsSource, emit: IPage
   const maskHelpTooltip = computed(() => {
     const m = source.pageMask()
     if (m === 'clockwise' || m === 'counter-clockwise' || m === 'cw' || m === 'ccw') {
-      return '时钟走时规则：\n• 顺时针：左上 → 右上 → 右下 → 左下\n• 逆时针：左上 → 左下 → 右下 → 右上\n• 每次点击时针旋转 90° 并扇形扫开 1/4 象限，全部揭开后翻页'
+      return '时钟走时规则（默认 4 步 1:1:1:1，每步 25% 扇形面积）：\n• 顺时针：左上 → 右上 → 右下 → 左下\n• 逆时针：左上 → 左下 → 右下 → 右上\n• 每次点击时针旋转 90° 并扇形扫开 1/4 象限，全部揭开后翻页'
     }
     return '输入规则：\n• 权重比例（项数决定步数）：如 1:1 (2步等分)、1:1:1 (3步等分)、1:2:1 (按权重累计分段)\n• 绝对百分比：如 25:75:100 或 30:80 (指定每步展开的累计百分比)\n• 每次点击或按空格/向右键展露下一段，全部揭开后翻页'
   })

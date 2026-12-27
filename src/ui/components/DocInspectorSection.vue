@@ -25,7 +25,7 @@
           class="spm-theme-card b3-tooltips"
           :class="[
             'is-' + item.value,
-            idx === 0 ? 'b3-tooltips__ne' : idx === themeOptions.length - 1 ? 'b3-tooltips__nw' : 'b3-tooltips__n',
+            idx % 3 === 0 ? 'b3-tooltips__ne' : idx % 3 === 2 ? 'b3-tooltips__nw' : 'b3-tooltips__n',
             { active: docTheme === item.value },
           ]"
           :aria-label="item.desc"
@@ -61,11 +61,14 @@
       </div>
       <div class="spm-bg-swatch-grid">
         <button
-          v-for="bg in presetBackgrounds"
+          v-for="(bg, idx) in presetBackgrounds"
           :key="bg.value || '__default__'"
           type="button"
-          class="spm-bg-swatch b3-tooltips b3-tooltips__n"
-          :class="{ active: (docBackground || '') === bg.value, 'is-default': !bg.value }"
+          class="spm-bg-swatch b3-tooltips"
+          :class="[
+            idx % 3 === 0 ? 'b3-tooltips__ne' : idx % 3 === 2 ? 'b3-tooltips__nw' : 'b3-tooltips__n',
+            { active: (docBackground || '') === bg.value, 'is-default': !bg.value },
+          ]"
           :aria-label="bg.desc"
           @click="$emit('update:docBackground', bg.value)"
         >

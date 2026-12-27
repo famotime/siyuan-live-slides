@@ -6,7 +6,7 @@
         <div class="spm-control-title-group">
           <div
             class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="页面内带入场动效的块按 DOM 顺序自动错峰依次入场，无需逐块手动设置延迟"
+            aria-label="页面内带入场动效的块按 DOM 顺序自动错峰依次入场，无需逐块手动设置延迟；自动 = 每块错峰 100ms，块上显式设置的「触发延迟」优先于自动交错"
           >
             <SlidesIcon name="sparkles" />
             <span>交错入场</span>
@@ -50,9 +50,6 @@
           300ms
         </button>
       </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        自动 = 每块错峰 100ms 依次入场；块上显式设置的「触发延迟」优先于自动交错
-      </div>
     </div>
 
     <!-- 动态背景（P1-2）：在静态背景之上叠加可选动态层（极光/颗粒/飘雪/地网），Ken Burns 仅对背景图生效 -->
@@ -61,7 +58,7 @@
         <div class="spm-control-title-group">
           <div
             class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="为静态背景叠加动态氛围层：极光光晕 / 胶片颗粒 / 飘雪粒子 / 透视地网；Ken Burns 慢推拉仅在页面背景为图片时生效"
+            aria-label="为静态背景叠加常驻循环动态氛围层（极光/颗粒/飘雪/地网）；背景推拉（Ken Burns）仅对图片背景生效，24s 缓速往返"
           >
             <SlidesIcon name="sparkles" />
             <span>动态背景</span>
@@ -128,9 +125,6 @@
           缓慢缩小
         </button>
       </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        极光/颗粒/飘雪/地网为常驻循环动画；背景推拉仅对「页面背景为图片」的页面生效，24s 缓速往返
-      </div>
     </div>
 
     <!-- 3D 鼠标视差（P2-1）：指针位置驱动整页微旋转，触屏设备与 reduced-motion 自动禁用 -->
@@ -139,7 +133,7 @@
         <div class="spm-control-title-group">
           <div
             class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="鼠标指针位置驱动当前页整体 3D 微旋转（rAF 节流 + lerp 平滑）；转场期间自动暂停，触屏设备与系统减弱动态效果时自动禁用"
+            aria-label="鼠标指针驱动当前页整体 3D 微旋转（开启默认 ±1.5°，中/强/最强逐档放大，翻页自动归零）；转场期间暂停，触屏与减弱动态效果时禁用"
           >
             <SlidesIcon name="motion" />
             <span>3D 鼠标视差</span>
@@ -183,9 +177,6 @@
           最强
         </button>
       </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        「开启」为默认视角系数（±1.5°），中/强/最强逐档放大；翻页后自动归零复位
-      </div>
     </div>
 
     <!-- 卡片风格（P2-2）：玻璃拟态卡片样式，限定卡片类块（fact 卡/clover 象限/列表卡片项） -->
@@ -194,7 +185,7 @@
         <div class="spm-control-title-group">
           <div
             class="spm-control-title b3-tooltips b3-tooltips__se"
-            aria-label="卡片类块应用半透明底色与毛玻璃模糊（backdrop-filter）：fact 数据卡、clover 象限与列表卡片项；aurora 主题默认开启，可经此覆盖"
+            aria-label="卡片类块（fact/clover/列表卡片）应用毛玻璃模糊；「跟随主题」由主题决定（aurora 默认玻璃拟态），PDF/打印与截图自动退化为半透明底色"
           >
             <SlidesIcon name="sparkles" />
             <span>卡片风格</span>
@@ -223,9 +214,6 @@
         >
           关闭
         </button>
-      </div>
-      <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: 6px;">
-        「跟随主题」由主题决定（aurora 默认玻璃拟态）；PDF/打印与截图导出自动退化为半透明底色
       </div>
     </div>
   </div>

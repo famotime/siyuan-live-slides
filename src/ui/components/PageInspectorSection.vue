@@ -393,9 +393,6 @@
           @input="$emit('update:pageMaskRatio', ($event.target as HTMLInputElement).value)"
           @change="$emit('update:pageMaskRatio', ($event.target as HTMLInputElement).value)"
         />
-        <div style="font-size: 10.5px; opacity: 0.6; line-height: 1.35; margin-top: -2px;">
-          {{ (pageMask === 'clockwise' || pageMask === 'counter-clockwise' || pageMask === 'cw' || pageMask === 'ccw') ? '时钟走时蒙版：默认 4 步旋转展露（1:1:1:1，每步 25% 扇形面积）' : '提示：支持权重比（如 1:2:1）或绝对断点（如 25:75:100），冒号项数决定点击步数' }}
-        </div>
 
         <!-- 遮盖样式与初始状态行 -->
         <div style="display: flex; gap: 8px; margin-top: 2px;">

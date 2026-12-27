@@ -32,6 +32,7 @@ svg:has(> use[href="#iconSlides"]),
   flex-direction: column;
   width: 100%;
   height: 100%;
+  container-type: inline-size;
   background: var(--b3-theme-background, #ffffff);
   color: var(--b3-theme-on-background, #2c3e50);
   font-family: var(--b3-font-family, inherit);
@@ -774,12 +775,22 @@ body[data-theme-mode="dark"] .spm-segmented-item.active,
     pointer-events: none !important;
   }
 
-  /* 朝上或朝下弹出时居中气泡防穿墙保护：宽度严格约束在侧栏视口内 */
+  /* 朝上或朝下弹出时防穿墙保护：宽度严格约束在侧栏真实宽度内（含 ne / nw） */
   .b3-tooltips__s::after,
   .b3-tooltips__se::after,
   .b3-tooltips__sw::after,
-  .b3-tooltips__n::after {
+  .b3-tooltips__n::after,
+  .b3-tooltips__ne::after,
+  .b3-tooltips__nw::after {
     max-width: min(220px, 85vw) !important;
+    max-width: min(220px, calc(100cqi - 32px)) !important;
+  }
+
+  /* 悬停或聚焦时提升当前触发元素层叠，防止被后续兄弟卡片（尤其带 transform 的卡片）遮挡 */
+  .b3-tooltips:hover,
+  .b3-tooltips:focus-within {
+    position: relative;
+    z-index: 30;
   }
 
   /* 侧栏卡片标题说明 Tooltip 靠左对齐防溢出 */
@@ -835,6 +846,97 @@ body[data-theme-mode="dark"] .spm-segmented-item.active,
     }
     & > *:last-child.b3-tooltips__s:hover::after,
     & > *:last-child.b3-tooltips__s:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+  }
+
+  /* 3 列可视化卡片网格（幻灯片主题 / 演示背景）边界自适应：左列左对齐、右列右对齐 */
+  .spm-theme-card-grid,
+  .spm-bg-swatch-grid {
+    & > *:nth-child(3n+1).b3-tooltips::after {
+      left: 0 !important;
+      right: auto !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(3n+1).b3-tooltips:hover::after,
+    & > *:nth-child(3n+1).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+
+    & > *:nth-child(3n).b3-tooltips::after {
+      left: auto !important;
+      right: 0 !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(3n).b3-tooltips:hover::after,
+    & > *:nth-child(3n).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+  }
+
+  /* 微动效网格（默认 4 列 / 3 列 / 2 列变体）边界自适应，防止首尾列居中弹出越界截断 */
+  .spm-motion-grid:not(.spm-motion-grid--cols-3):not(.spm-motion-grid--cols-2) {
+    & > *:nth-child(4n+1).b3-tooltips::after {
+      left: 0 !important;
+      right: auto !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(4n+1).b3-tooltips:hover::after,
+    & > *:nth-child(4n+1).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+
+    & > *:nth-child(4n).b3-tooltips::after {
+      left: auto !important;
+      right: 0 !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(4n).b3-tooltips:hover::after,
+    & > *:nth-child(4n).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+  }
+
+  .spm-motion-grid--cols-3 {
+    & > *:nth-child(3n+1).b3-tooltips::after {
+      left: 0 !important;
+      right: auto !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(3n+1).b3-tooltips:hover::after,
+    & > *:nth-child(3n+1).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+
+    & > *:nth-child(3n).b3-tooltips::after {
+      left: auto !important;
+      right: 0 !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(3n).b3-tooltips:hover::after,
+    & > *:nth-child(3n).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+  }
+
+  .spm-motion-grid--cols-2 {
+    & > *:nth-child(2n+1).b3-tooltips::after {
+      left: 0 !important;
+      right: auto !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(2n+1).b3-tooltips:hover::after,
+    & > *:nth-child(2n+1).b3-tooltips:focus-within::after {
+      transform: translateX(0) scale(1) !important;
+    }
+
+    & > *:nth-child(2n).b3-tooltips::after {
+      left: auto !important;
+      right: 0 !important;
+      transform: translateX(0) scale(0.9) !important;
+    }
+    & > *:nth-child(2n).b3-tooltips:hover::after,
+    & > *:nth-child(2n).b3-tooltips:focus-within::after {
       transform: translateX(0) scale(1) !important;
     }
   }
@@ -944,6 +1046,8 @@ body[data-theme-mode="dark"] .spm-segmented-item.active,
   text-align: center;
 
   &:hover {
+    position: relative;
+    z-index: 30;
     border-color: var(--b3-theme-primary, #3b82f6);
     transform: translateY(-1px);
   }
